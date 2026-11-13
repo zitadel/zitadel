@@ -95,17 +95,17 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
     void (async () => {
       let navigating = false;
       try {
-        const publicKey = await requestChallenge(report);
-        if (!publicKey || !isCurrent()) {
+        const challenge = await requestChallenge(report);
+        if (!challenge || !isCurrent()) {
           return;
         }
 
-        const credential = await getCredential(publicKey, controller.signal, report);
+        const credential = await getCredential(challenge.publicKey, controller.signal, report);
         if (!credential || !isCurrent()) {
           return;
         }
 
-        navigating = await submitLogin(credential, isCurrent, report);
+        navigating = await submitLogin(credential, challenge.sessionId, isCurrent, report);
       } finally {
         // While the page navigates away after a successful verification, keep Continue
         // disabled and the ceremony current, so no new challenge replaces the verified one.
@@ -129,7 +129,8 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
     setLoading(false);
   }
 
-  async function requestChallenge(report: ReportError): Promise<any> {
+  // Returns the challenge and the id of the session it was requested on, which must also verify the assertion.
+  async function requestChallenge(report: ReportError): Promise<{ publicKey: any; sessionId?: string } | undefined> {
     // Called directly, without waiting for the page update: no navigation follows, and the
     // passkey prompt that does must open while the user's activation (Continue) still holds.
     const sessionResponse = await updateOrCreateSession({
@@ -162,7 +163,7 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
       return undefined;
     }
 
-    return publicKey;
+    return { publicKey, sessionId: sessionResponse && "sessionId" in sessionResponse ? sessionResponse.sessionId : undefined };
   }
 
   async function getCredential(publicKey: any, signal: AbortSignal, report: ReportError): Promise<JsonObject | undefined> {
@@ -211,12 +212,20 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
   }
 
   // Returns true when the page is navigating away (redirect or SAML post).
-  async function submitLogin(data: JsonObject, isCurrent: () => boolean, report: ReportError): Promise<boolean> {
+  // challengeSessionId: the session the challenge was requested on. Looking it up by the typed
+  // loginName can miss it, because the session cookie stores the user's login name, which may
+  // differ from what was typed (e.g. an email).
+  async function submitLogin(
+    data: JsonObject,
+    challengeSessionId: string | undefined,
+    isCurrent: () => boolean,
+    report: ReportError,
+  ): Promise<boolean> {
     try {
       const response = await runAction(() =>
         sendPasskey({
           loginName,
-          sessionId,
+          sessionId: challengeSessionId ?? sessionId,
           organization,
           checks: {
             webAuthN: { credentialAssertionData: data },
