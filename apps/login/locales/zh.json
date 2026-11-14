@@ -495,6 +495,8 @@
     "couldNotContinueSession": "无法继续会话 - 缺少用户信息",
     "couldNotClearSession": "无法结束会话。请重试。",
     "secondFactorRequired": "请先验证您的第二因素，然后再设置新的身份验证方式。",
-    "authenticatorNotAllowed": "您的组织不允许使用此身份验证方式。"
+    "authenticatorNotAllowed": "您的组织不允许使用此身份验证方式。",
+    "grantRequired": "无法登录，用户需要在应用程序上拥有至少一项授权，请联系您的管理员。",
+    "projectRequired": "无法登录，用户的组织必须授予项目，请联系您的管理员。"
   }
 }

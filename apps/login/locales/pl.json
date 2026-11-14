@@ -495,6 +495,8 @@
     "couldNotContinueSession": "Nie udało się kontynuować sesji - brak informacji o użytkowniku",
     "couldNotClearSession": "Nie udało się zakończyć sesji. Spróbuj ponownie.",
     "secondFactorRequired": "Najpierw zweryfikuj drugi składnik, aby skonfigurować nową metodę uwierzytelniania.",
-    "authenticatorNotAllowed": "Ta metoda uwierzytelniania nie jest dozwolona w Twojej organizacji."
+    "authenticatorNotAllowed": "Ta metoda uwierzytelniania nie jest dozwolona w Twojej organizacji.",
+    "grantRequired": "Logowanie nie jest możliwe. Użytkownik musi posiadać przynajmniej jedno uprawnienie w aplikacji. Skontaktuj się z administratorem.",
+    "projectRequired": "Logowanie nie jest możliwe. Organizacja użytkownika musi zostać udzielona projektowi. Skontaktuj się z administratorem."
   }
 }
