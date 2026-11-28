@@ -447,6 +447,8 @@ describe("server actions resolve the session from the caller's cookie", () => {
     sessionLib.loadSession.mockResolvedValue(authenticatedSession);
     zitadel.getLoginSettings.mockResolvedValue({});
     client.completeFlowOrGetUrl.mockResolvedValue({ redirect: "/signedin" });
+    // clearAllMocks keeps return values, so undo the override from "rejects when the login policy enforces MFA"
+    mfaHelper.shouldEnforceMFA.mockReturnValue(false);
   });
 
   describe("skipMFAAndContinueWithNextUrl", () => {
