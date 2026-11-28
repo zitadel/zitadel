@@ -132,19 +132,17 @@ func TestGetTranslationOutput(t *testing.T) {
 }
 
 func TestGetHostedLoginTranslation(t *testing.T) {
-	query := `SELECT projections.hosted_login_translations.file, projections.hosted_login_translations.aggregate_type, projections.hosted_login_translations.etag
+	query := `SELECT projections.hosted_login_translations.file, projections.hosted_login_translations.aggregate_type, projections.hosted_login_translations.etag, projections.hosted_login_translations.locale
 	FROM projections.hosted_login_translations
 	WHERE projections.hosted_login_translations.aggregate_id = $1
 	AND projections.hosted_login_translations.aggregate_type = $2
 	AND projections.hosted_login_translations.instance_id = $3
-	AND (projections.hosted_login_translations.locale = $4 OR projections.hosted_login_translations.locale = $5)
-	LIMIT 2`
-	queryWithInheritance := `SELECT projections.hosted_login_translations.file, projections.hosted_login_translations.aggregate_type, projections.hosted_login_translations.etag
+	AND (projections.hosted_login_translations.locale = $4 OR projections.hosted_login_translations.locale = $5)`
+	queryWithInheritance := `SELECT projections.hosted_login_translations.file, projections.hosted_login_translations.aggregate_type, projections.hosted_login_translations.etag, projections.hosted_login_translations.locale
 	FROM projections.hosted_login_translations
 	WHERE (projections.hosted_login_translations.aggregate_id = $1 AND projections.hosted_login_translations.aggregate_type = $2 OR projections.hosted_login_translations.aggregate_id = $3 AND projections.hosted_login_translations.aggregate_type = $4)
 	AND projections.hosted_login_translations.instance_id = $5
-	AND (projections.hosted_login_translations.locale = $6 OR projections.hosted_login_translations.locale = $7)
-	LIMIT 2`
+	AND (projections.hosted_login_translations.locale = $6 OR projections.hosted_login_translations.locale = $7)`
 	okTranslation := defaultLoginTranslations
 
 	parsedOKTranslation := map[string]map[string]any{}
@@ -250,7 +248,7 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 					queryWithInheritance,
 					mock.WithQueryArgs("123", "org", "instance-id", "instance", "instance-id", "en-US", "en"),
 					mock.WithQueryResult(
-						[]string{"file", "aggregate_type", "etag"},
+						[]string{"file", "aggregate_type", "etag", "locale"},
 						[][]driver.Value{},
 					),
 				),
@@ -276,7 +274,7 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 					query,
 					mock.WithQueryArgs("123", "org", "instance-id", "en-US", "en"),
 					mock.WithQueryResult(
-						[]string{"file", "aggregate_type", "etag"},
+						[]string{"file", "aggregate_type", "etag", "locale"},
 						[][]driver.Value{},
 					),
 				),
@@ -303,10 +301,10 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 					queryWithInheritance,
 					mock.WithQueryArgs("123", "org", "instance-id", "instance", "instance-id", "en-US", "en"),
 					mock.WithQueryResult(
-						[]string{"file", "aggregate_type", "etag"},
+						[]string{"file", "aggregate_type", "etag", "locale"},
 						[][]driver.Value{
-							{[]byte(`{"test": "translation"}`), "org", "etag-org"},
-							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance"},
+							{[]byte(`{"test": "translation"}`), "org", "etag-org", "en-US"},
+							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance", "en-US"},
 						},
 					),
 				),
@@ -332,9 +330,9 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 					queryWithInheritance,
 					mock.WithQueryArgs("123", "org", "instance-id", "instance", "instance-id", "en-US", "en"),
 					mock.WithQueryResult(
-						[]string{"file", "aggregate_type", "etag"},
+						[]string{"file", "aggregate_type", "etag", "locale"},
 						[][]driver.Value{
-							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance"},
+							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance", "en-US"},
 						},
 					),
 				),
@@ -360,9 +358,9 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 					query,
 					mock.WithQueryArgs("instance-id", "instance", "instance-id", "en-US", "en"),
 					mock.WithQueryResult(
-						[]string{"file", "aggregate_type", "etag"},
+						[]string{"file", "aggregate_type", "etag", "locale"},
 						[][]driver.Value{
-							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance"},
+							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance", "en-US"},
 						},
 					),
 				),
@@ -375,6 +373,37 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 			expectedResult: &settings.GetHostedLoginTranslationResponse{
 				Etag:         "etag-instance",
 				Translations: protoDefaultWithInstanceDBTranslation,
+			},
+		},
+		{
+			testName: "when querying DB returns all four org and instance locale records should prefer exact locale per level regardless of row order",
+
+			defaultInstanceLanguage: language.English,
+			sqlExpectations: []mock.Expectation{
+				mock.ExpectQuery(
+					queryWithInheritance,
+					mock.WithQueryArgs("123", "org", "instance-id", "instance", "instance-id", "en-US", "en"),
+					mock.WithQueryResult(
+						[]string{"file", "aggregate_type", "etag", "locale"},
+						[][]driver.Value{
+							{[]byte(`{"test": "translation"}`), "org", "etag-org", "en-US"},
+							{[]byte(`{"test": "org-parent", "orgParentOnly": "ignored"}`), "org", "etag-org-parent", "en"},
+							{[]byte(`{"test2": "instance-parent", "instanceParentOnly": "ignored"}`), "instance", "etag-instance-parent", "en"},
+							{[]byte(`{"test2": "translation2"}`), "instance", "etag-instance", "en-US"},
+						},
+					),
+				),
+			},
+			inputRequest: &settings.GetHostedLoginTranslationRequest{
+				Locale: "en-US",
+				Level: &settings.GetHostedLoginTranslationRequest_OrganizationId{
+					OrganizationId: "123",
+				},
+			},
+
+			expectedResult: &settings.GetHostedLoginTranslationResponse{
+				Etag:         "etag-org",
+				Translations: protoDefaultWithDBTranslation,
 			},
 		},
 	}

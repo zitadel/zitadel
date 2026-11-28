@@ -173,9 +173,9 @@ func (q *Queries) GetHostedLoginTranslation(ctx context.Context, req *settings.G
 		}
 
 		if tr.LevelType == resourceOwner {
-			requestedTranslation = tr
+			requestedTranslation = selectPreferredTranslation(requestedTranslation, tr, lang.String())
 		} else {
-			parentTranslation = tr
+			parentTranslation = selectPreferredTranslation(parentTranslation, tr, lang.String())
 		}
 	}
 
@@ -222,16 +222,23 @@ func getSystemTranslation(lang, instanceDefaultLang language.Tag) (map[string]an
 	return translation, hex.EncodeToString(hash[:]), nil
 }
 
+func selectPreferredTranslation(current, candidate *HostedLoginTranslation, preferredLocale string) *HostedLoginTranslation {
+	if current.LevelType == "" || (candidate.Locale == preferredLocale && current.Locale != preferredLocale) {
+		return candidate
+	}
+	return current
+}
+
 func prepareHostedLoginTranslationQuery() (sq.SelectBuilder, func(*sql.Rows) ([]*HostedLoginTranslation, error)) {
 	return sq.Select(
 			hostedLoginTranslationColFile.identifier(),
 			hostedLoginTranslationColResourceOwnerType.identifier(),
 			hostedLoginTranslationColEtag.identifier(),
+			hostedLoginTranslationColLocale.identifier(),
 		).From(hostedLoginTranslationTable.identifier()).
-			Limit(2).
 			PlaceholderFormat(sq.Dollar),
 		func(r *sql.Rows) ([]*HostedLoginTranslation, error) {
-			translations := make([]*HostedLoginTranslation, 0, 2)
+			translations := make([]*HostedLoginTranslation, 0, 4)
 			for r.Next() {
 				var rawTranslation json.RawMessage
 				translation := &HostedLoginTranslation{}
@@ -239,6 +246,7 @@ func prepareHostedLoginTranslationQuery() (sq.SelectBuilder, func(*sql.Rows) ([]
 					&rawTranslation,
 					&translation.LevelType,
 					&translation.Etag,
+					&translation.Locale,
 				)
 				if err != nil {
 					return nil, err
