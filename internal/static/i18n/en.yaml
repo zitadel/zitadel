@@ -98,6 +98,7 @@ Errors:
     UsernameNotChanged: "Username not changed"
     InvalidURLTemplate: "URL Template is invalid"
     Locked: "User is locked"
+    UserDisplayNameEmpty: "User display name is empty"
     Profile:
       NotFound: "Profile not found"
       NotChanged: "Profile not changed"

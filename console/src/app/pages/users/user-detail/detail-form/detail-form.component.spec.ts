@@ -15,6 +15,7 @@ describe('DetailFormComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(DetailFormComponent);
     component = fixture.componentInstance;
+    component.disabled = false;
     fixture.detectChanges();
   });
 
@@ -24,6 +25,8 @@ describe('DetailFormComponent', () => {
 
   it('should not emit submitData when form is invalid', () => {
     spyOn(component.submitData, 'emit');
+    component.profileForm.controls.givenName.setValue('Given');
+    component.profileForm.controls.familyName.setValue('Family');
     component.profileForm.controls.displayName.setValue('');
     expect(component.profileForm.invalid).toBeTrue();
 
