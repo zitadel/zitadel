@@ -9,6 +9,8 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	http_util "github.com/zitadel/zitadel/internal/api/http"
 	"github.com/zitadel/zitadel/internal/domain"
@@ -138,6 +140,13 @@ func TestConfig_BeginLogin(t *testing.T) {
 			wantIDs:   [][]byte{[]byte("legacy"), []byte("other-domain")},
 		},
 		{
+			name:      "rpID from context (Login V1), public host differs from instance host",
+			domainCtx: &http_util.DomainCtx{InstanceHost: "instance.com", PublicHost: "login.example.com", Protocol: "https"},
+			rpID:      "",
+			wantRPID:  "login.example.com",
+			wantIDs:   [][]byte{[]byte("legacy"), []byte("same-domain")},
+		},
+		{
 			name:      "explicit rpID (session API)",
 			domainCtx: &http_util.DomainCtx{InstanceHost: "instance.com", Protocol: "https"},
 			rpID:      "login.example.com",
@@ -196,4 +205,47 @@ func TestConfig_BeginRegistration(t *testing.T) {
 			assert.Equal(t, tt.wantExcluded, excluded)
 		})
 	}
+}
+
+// TestConfig_FinishLogin_LoginV1 registers a credential through the session API (explicit RP ID)
+// and authenticates with it through Login V1, which neither passes an RP ID on begin
+// nor stores one on the reconstructed login challenge.
+func TestConfig_FinishLogin_LoginV1(t *testing.T) {
+	const rpID = "login.example.com"
+	w := &Config{DisplayName: "DisplayName", ExternalSecure: true}
+	ctx := http_util.WithDomainContext(context.Background(), &http_util.DomainCtx{InstanceHost: rpID, Protocol: "https"})
+	client := NewClient("DisplayName", rpID, "https://"+rpID)
+	user := testHuman()
+
+	// registration through the session API
+	registration, err := w.BeginRegistration(ctx, user, "accountName", domain.AuthenticatorAttachmentUnspecified, domain.UserVerificationRequirementDiscouraged, rpID)
+	require.NoError(t, err)
+	registration.AggregateID = user.AggregateID
+	attestation, err := client.CreateAttestationResponseData(registration.CredentialCreationData)
+	require.NoError(t, err)
+	token, err := w.FinishRegistration(ctx, user, registration, "token", attestation)
+	require.NoError(t, err)
+	require.Equal(t, rpID, token.RPID)
+	token.State = domain.MFAStateReady
+
+	// login through Login V1
+	login, err := w.BeginLogin(ctx, user, domain.UserVerificationRequirementDiscouraged, "", token)
+	require.NoError(t, err)
+	options := new(structpb.Struct)
+	require.NoError(t, protojson.Unmarshal(login.CredentialAssertionData, options))
+	assertion, err := client.CreateAssertionResponse(options, false)
+	require.NoError(t, err)
+	assertionData, err := protojson.Marshal(assertion)
+	require.NoError(t, err)
+
+	// Login V1 reconstructs the login challenge from the events, which do not contain the RP ID
+	reconstructed := &domain.WebAuthNLogin{
+		ObjectRoot:           es_models.ObjectRoot{AggregateID: user.AggregateID},
+		Challenge:            login.Challenge,
+		AllowedCredentialIDs: login.AllowedCredentialIDs,
+		UserVerification:     login.UserVerification,
+	}
+	credential, err := w.FinishLogin(ctx, user, reconstructed, assertionData, token)
+	require.NoError(t, err)
+	assert.Equal(t, token.KeyID, credential.ID)
 }
