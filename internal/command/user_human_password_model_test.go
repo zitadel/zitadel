@@ -23,19 +23,17 @@ func TestHumanPasswordWriteModel_Query(t *testing.T) {
 	tests := []struct {
 		name                    string
 		checksAfterSequence     uint64
-		passwordChangedSequence uint64
-		wantHashSequenceGreater uint64
+		hashEventsAfterSequence uint64
 	}{
-		{name: "without bounds, all password checks and hash events", checksAfterSequence: 0, passwordChangedSequence: 0, wantHashSequenceGreater: 0},
-		{name: "with reset sequence, only password checks after it", checksAfterSequence: 42, passwordChangedSequence: 0, wantHashSequenceGreater: 0},
-		{name: "with password changed sequence, only hash events from the change on", checksAfterSequence: 42, passwordChangedSequence: 40, wantHashSequenceGreater: 39},
-		{name: "password changed by the first event, all hash events", checksAfterSequence: 1, passwordChangedSequence: 1, wantHashSequenceGreater: 0},
+		{name: "without bounds, all password checks and hash events", checksAfterSequence: 0, hashEventsAfterSequence: 0},
+		{name: "with reset sequence, only password checks after it", checksAfterSequence: 42, hashEventsAfterSequence: 0},
+		{name: "with hash events sequence, only hash events after it", checksAfterSequence: 42, hashEventsAfterSequence: 39},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			wm := NewHumanPasswordWriteModel("user1", "org1")
 			wm.checksAfterSequence = tt.checksAfterSequence
-			wm.passwordChangedSequence = tt.passwordChangedSequence
+			wm.hashEventsAfterSequence = tt.hashEventsAfterSequence
 			query := wm.Query()
 
 			require.Len(t, query.GetQueries(), 3)
@@ -47,7 +45,7 @@ func TestHumanPasswordWriteModel_Query(t *testing.T) {
 
 			assert.Equal(t, []string{"user1"}, hashes.GetAggregateIDs())
 			assert.ElementsMatch(t, humanPasswordHashEventTypes, hashes.GetEventTypes())
-			assert.Equal(t, tt.wantHashSequenceGreater, hashes.GetSequenceGreater())
+			assert.Equal(t, tt.hashEventsAfterSequence, hashes.GetSequenceGreater())
 			assert.True(t, hashes.GetPositionAfter().IsZero(), "positions can disagree with the sequence order of historical events")
 
 			assert.Equal(t, []string{"user1"}, checks.GetAggregateIDs())
@@ -102,33 +100,6 @@ func Test_humanPasswordCheckResetEventTypes(t *testing.T) {
 			assert.Equal(t, isReset, wm.PasswordCheckFailedCount == 0, "failed count after event: %d", wm.PasswordCheckFailedCount)
 		})
 	}
-}
-
-func Test_lastPasswordCheckResetSequence(t *testing.T) {
-	ctx := context.Background()
-	assertQuery := func(query *eventstore.SearchQueryBuilder) {
-		assert.True(t, query.GetDesc())
-		assert.Equal(t, uint64(1), query.GetLimit())
-		require.Len(t, query.GetQueries(), 1)
-		assert.Equal(t, []string{"user1"}, query.GetQueries()[0].GetAggregateIDs())
-		assert.ElementsMatch(t, humanPasswordCheckResetEventTypes, query.GetQueries()[0].GetEventTypes())
-	}
-	t.Run("last reset", func(t *testing.T) {
-		event := eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, &user.NewAggregate("user1", "org1").Aggregate, nil))
-		event.Seq = 42
-		es := expectEventstore(expectFilterQuery(assertQuery, event))(t)
-
-		sequence, err := lastPasswordCheckResetSequence(ctx, es, "user1")
-		require.NoError(t, err)
-		assert.Equal(t, uint64(42), sequence)
-	})
-	t.Run("no reset", func(t *testing.T) {
-		es := expectEventstore(expectFilterQuery(assertQuery))(t)
-
-		sequence, err := lastPasswordCheckResetSequence(ctx, es, "user1")
-		require.NoError(t, err)
-		assert.Zero(t, sequence)
-	})
 }
 
 // Test_humanPasswordHashEventTypes ensures that skipping the hash events before the last password change
@@ -192,52 +163,61 @@ func Test_lastHumanPasswordLoadBounds(t *testing.T) {
 		event.Seq = sequence
 		return event
 	}
+	checkSucceeded := func(sequence uint64) eventstore.Event {
+		return withSequence(eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, userAgg, nil)), sequence)
+	}
+	passwordChanged := func(sequence uint64) eventstore.Event {
+		return withSequence(eventFromEventPusher(user.NewHumanPasswordChangedEvent(ctx, userAgg, "$plain$x$password", false, "")), sequence)
+	}
+	// the last resets without a password change, newest first, as many as the lookup returns at most
+	resetsWithoutChange := make([]eventstore.Event, humanPasswordBoundsLookupLimit)
+	for i := range resetsWithoutChange {
+		resetsWithoutChange[i] = checkSucceeded(uint64(100 - i))
+	}
 	tests := []struct {
-		name                            string
-		events                          []eventstore.Event
-		wantLastResetSequence           uint64
-		wantLastPasswordChangedSequence uint64
+		name                string
+		events              []eventstore.Event
+		wantChecksAfter     uint64
+		wantHashEventsAfter uint64
 	}{
 		{
-			name: "no reset",
+			name: "no reset, unbounded",
 		},
 		{
-			name: "last reset is the password change",
-			events: []eventstore.Event{
-				withSequence(eventFromEventPusher(user.NewHumanPasswordChangedEvent(ctx, userAgg, "$plain$x$password", false, "")), 42),
-				withSequence(eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, userAgg, nil)), 40),
-			},
-			wantLastResetSequence:           42,
-			wantLastPasswordChangedSequence: 42,
+			name:                "last reset is the password change",
+			events:              []eventstore.Event{passwordChanged(42), checkSucceeded(40)},
+			wantChecksAfter:     42,
+			wantHashEventsAfter: 41,
 		},
 		{
-			name: "password change before the last reset",
-			events: []eventstore.Event{
-				withSequence(eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, userAgg, nil)), 45),
-				withSequence(eventFromEventPusher(user.NewHumanPasswordChangedEvent(ctx, userAgg, "$plain$x$password", false, "")), 42),
-				withSequence(eventFromEventPusher(user.NewHumanPasswordChangedEvent(ctx, userAgg, "$plain$x$older", false, "")), 30),
-			},
-			wantLastResetSequence:           45,
-			wantLastPasswordChangedSequence: 42,
+			name:                "password change before the last reset, inside the lookup window",
+			events:              []eventstore.Event{checkSucceeded(45), passwordChanged(42), passwordChanged(30)},
+			wantChecksAfter:     45,
+			wantHashEventsAfter: 41,
 		},
 		{
-			name: "no password change among the last resets",
-			events: []eventstore.Event{
-				withSequence(eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, userAgg, nil)), 45),
-				withSequence(eventFromEventPusher(user.NewHumanPasswordCheckSucceededEvent(ctx, userAgg, nil)), 43),
-			},
-			wantLastResetSequence:           45,
-			wantLastPasswordChangedSequence: 0,
+			name: "password change as the last event of the lookup window",
+			events: append(slices.Clone(resetsWithoutChange[:humanPasswordBoundsLookupLimit-1]),
+				passwordChanged(50),
+			),
+			wantChecksAfter:     100,
+			wantHashEventsAfter: 49,
+		},
+		{
+			name:                "password change outside the lookup window, hash events unbounded",
+			events:              resetsWithoutChange,
+			wantChecksAfter:     100,
+			wantHashEventsAfter: 0,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			es := expectEventstore(expectFilterQuery(assertQuery, tt.events...))(t)
 
-			bounds, err := lastHumanPasswordLoadBounds(ctx, es, "user1")
+			checksAfter, hashEventsAfter, err := lastHumanPasswordLoadBounds(ctx, es, "user1")
 			require.NoError(t, err)
-			assert.Equal(t, tt.wantLastResetSequence, bounds.lastResetSequence)
-			assert.Equal(t, tt.wantLastPasswordChangedSequence, bounds.lastPasswordChangedSequence)
+			assert.Equal(t, tt.wantChecksAfter, checksAfter)
+			assert.Equal(t, tt.wantHashEventsAfter, hashEventsAfter)
 		})
 	}
 }

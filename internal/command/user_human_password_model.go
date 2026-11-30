@@ -26,15 +26,11 @@ type HumanPasswordWriteModel struct {
 
 	UserState domain.UserState
 
-	// checksAfterSequence limits the password check events to the ones after this (aggregate) sequence.
-	// It must be the sequence of the last event resetting the PasswordCheckFailedCount
-	// (see [lastPasswordCheckResetSequence]); 0 loads all password checks.
-	// The sequence is used instead of the position, as historical positions can disagree with the sequence order.
+	// checksAfterSequence limits the password checks to the ones after the last reset of the failed count.
 	checksAfterSequence uint64
-	// passwordChangedSequence limits the password hash events to the ones from this (aggregate) sequence on.
-	// It must be the sequence of the last password change of the user (see [humanPasswordLoadBounds]);
-	// 0 loads all password hash events.
-	passwordChangedSequence uint64
+	// hashEventsAfterSequence limits the password hash events to the ones from the last password change on;
+	// 0 loads all of them.
+	hashEventsAfterSequence uint64
 }
 
 // humanPasswordBoundsLookupLimit is the number of most recent reset events
@@ -44,39 +40,31 @@ type HumanPasswordWriteModel struct {
 // without it, the lookup would scan their whole history to find out there is no change.
 const humanPasswordBoundsLookupLimit = 10
 
-// humanPasswordLoadBounds are the (aggregate) sequences of the last events of a user,
-// which make earlier events irrelevant for the [HumanPasswordWriteModel].
-type humanPasswordLoadBounds struct {
-	events []eventstore.Event
+// passwordLoadBounds receives the last resets of the failed count, newest first.
+type passwordLoadBounds struct{ checksAfter, hashEventsAfter uint64 }
 
-	// lastResetSequence is the sequence of the last event resetting the [HumanPasswordWriteModel.PasswordCheckFailedCount].
-	lastResetSequence uint64
-	// lastPasswordChangedSequence is the sequence of the last password change, if it is one of the looked up resets.
-	lastPasswordChangedSequence uint64
-}
-
-func (b *humanPasswordLoadBounds) AppendEvents(events ...eventstore.Event) {
-	b.events = append(b.events, events...)
-}
-
-func (b *humanPasswordLoadBounds) Reduce() error {
-	for _, event := range b.events {
-		b.lastResetSequence = max(b.lastResetSequence, event.Sequence())
-		if slices.Contains(humanPasswordChangedEventTypes, event.Type()) {
-			b.lastPasswordChangedSequence = max(b.lastPasswordChangedSequence, event.Sequence())
+func (b *passwordLoadBounds) AppendEvents(events ...eventstore.Event) {
+	for _, event := range events {
+		if b.checksAfter == 0 {
+			b.checksAfter = event.Sequence()
+		}
+		if b.hashEventsAfter == 0 && slices.Contains(humanPasswordChangedEventTypes, event.Type()) {
+			// the last change itself must be loaded
+			b.hashEventsAfter = event.Sequence() - 1
 		}
 	}
-	b.events = b.events[:0]
-	return nil
 }
 
-// lastHumanPasswordLoadBounds returns the sequence of the last reset of the [HumanPasswordWriteModel.PasswordCheckFailedCount]
-// (like [lastPasswordCheckResetSequence]) and of the last password change of the user in a single lookup.
-// A password change is a reset as well. If it is not among the last [humanPasswordBoundsLookupLimit] resets,
-// its sequence is 0 and all password hash events are loaded.
-func lastHumanPasswordLoadBounds(ctx context.Context, es *eventstore.Eventstore, userID string) (*humanPasswordLoadBounds, error) {
-	bounds := new(humanPasswordLoadBounds)
-	err := es.FilterToReducer(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
+func (*passwordLoadBounds) Reduce() error { return nil }
+
+// lastHumanPasswordLoadBounds returns the (aggregate) sequences after which the password checks
+// and the password hash events of the user have to be loaded, both exclusive, 0 meaning unbounded:
+// the last reset of the failed password check count and the one before the last password change.
+// The sequence is used instead of the position, as historical positions can disagree with the sequence order.
+// If the last change is not among the last [humanPasswordBoundsLookupLimit] resets, the hash events are unbounded.
+func lastHumanPasswordLoadBounds(ctx context.Context, es *eventstore.Eventstore, userID string) (checksAfter, hashEventsAfter uint64, err error) {
+	var b passwordLoadBounds
+	err = es.FilterToReducer(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
 		OrderDesc().
 		Limit(humanPasswordBoundsLookupLimit).
 		AddQuery().
@@ -84,27 +72,9 @@ func lastHumanPasswordLoadBounds(ctx context.Context, es *eventstore.Eventstore,
 		AggregateIDs(userID).
 		EventTypes(humanPasswordCheckResetEventTypes...).
 		Builder(),
-		bounds,
+		&b,
 	)
-	return bounds, err
-}
-
-// lastPasswordCheckResetSequence returns the aggregate sequence of the last event of the user,
-// which resets the [HumanPasswordWriteModel.PasswordCheckFailedCount], or 0 if there is none.
-func lastPasswordCheckResetSequence(ctx context.Context, es *eventstore.Eventstore, userID string) (uint64, error) {
-	// the [eventstore.WriteModel] keeps the sequence of the reduced event as ProcessedSequence
-	var reset eventstore.WriteModel
-	err := es.FilterToReducer(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
-		OrderDesc().
-		Limit(1).
-		AddQuery().
-		AggregateTypes(user.AggregateType).
-		AggregateIDs(userID).
-		EventTypes(humanPasswordCheckResetEventTypes...).
-		Builder(),
-		&reset,
-	)
-	return reset.ProcessedSequence, err
+	return b.checksAfter, b.hashEventsAfter, err
 }
 
 // loadHumanPasswordWriteModel loads the password state of the user,
@@ -112,13 +82,12 @@ func lastPasswordCheckResetSequence(ctx context.Context, es *eventstore.Eventsto
 // and the password hash events since the last password change,
 // so the cost doesn't grow with every login or password change of the user.
 func loadHumanPasswordWriteModel(ctx context.Context, es *eventstore.Eventstore, userID, resourceOwner string) (*HumanPasswordWriteModel, error) {
-	bounds, err := lastHumanPasswordLoadBounds(ctx, es, userID)
+	wm := NewHumanPasswordWriteModel(userID, resourceOwner)
+	var err error
+	wm.checksAfterSequence, wm.hashEventsAfterSequence, err = lastHumanPasswordLoadBounds(ctx, es, userID)
 	if err != nil {
 		return nil, err
 	}
-	wm := NewHumanPasswordWriteModel(userID, resourceOwner)
-	wm.checksAfterSequence = bounds.lastResetSequence
-	wm.passwordChangedSequence = bounds.lastPasswordChangedSequence
 	if err = es.FilterToQueryReducer(ctx, wm); err != nil {
 		return nil, err
 	}
@@ -262,7 +231,7 @@ var humanPasswordStateEventTypes = []eventstore.EventType{
 
 // humanPasswordChangedEventTypes are the password changes.
 // A change overwrites everything the earlier hash events set in [HumanPasswordWriteModel.Reduce]
-// (the hash, whether a change is required, the code and the failed check count).
+// and [UserV2WriteModel.Reduce] (the hash, whether a change is required, the code and the failed check count).
 var humanPasswordChangedEventTypes = []eventstore.EventType{
 	user.HumanPasswordChangedType,
 	user.UserV1PasswordChangedType,
@@ -314,8 +283,7 @@ func (wm *HumanPasswordWriteModel) Query() *eventstore.SearchQueryBuilder {
 		AggregateTypes(user.AggregateType).
 		AggregateIDs(wm.AggregateID).
 		EventTypes(humanPasswordHashEventTypes...).
-		// the last password change itself must be loaded
-		SequenceGreater(max(wm.passwordChangedSequence, 1) - 1).
+		SequenceGreater(wm.hashEventsAfterSequence).
 		Builder().
 		AddQuery().
 		AggregateTypes(user.AggregateType).
