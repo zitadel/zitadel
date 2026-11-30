@@ -629,6 +629,7 @@ Notifications:
   #     # Limits the emails an instance can send through the provider within a rolling time window.
   #     # Notifications exceeding the limit are rejected, which is stated as event on the user or session.
   #     # The emails are counted per provider by their sent events, up to Count events are read for every email.
+  #     # A provider which is removed and added again starts a new count.
   #     # The limit is therefore meant for small numbers and for credentials the instance cannot use for a provider of its own.
   #     Limit:
   #       Count: 100
