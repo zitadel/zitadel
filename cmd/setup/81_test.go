@@ -1,88 +1,56 @@
 package setup
 
 import (
-	"context"
-	"errors"
-	"regexp"
 	"testing"
 
-	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/zitadel/zitadel/internal/database"
+	"github.com/zitadel/zitadel/internal/migration"
 )
 
-const userGrants5InstanceUserIDCreate = "-- Lets user grant lists of an instance read grant ids ordered by user_id from the index, without sorting the joined rows.\n" +
-	"CREATE INDEX CONCURRENTLY IF NOT EXISTS user_grants5_instance_user_id_idx ON projections.user_grants5 (instance_id, user_id, id);\n"
-
-func TestUserGrants5InstanceUserIDIndex_Execute(t *testing.T) {
-	tests := []struct {
-		name    string
-		expects func(sqlmock.Sqlmock)
-		wantErr bool
-	}{
-		{
-			name: "table missing, no create",
-			expects: func(mock sqlmock.Sqlmock) {
-				expectUserGrants5TableExists(mock, false)
-			},
-		},
-		{
-			name: "table exists, no invalid index, creates index",
-			expects: func(mock sqlmock.Sqlmock) {
-				expectUserGrants5TableExists(mock, true)
-				expectInvalidIndex(mock, userGrants5InstanceUserIDIdx, false)
-				mock.ExpectExec(regexp.QuoteMeta(userGrants5InstanceUserIDCreate)).
-					WillReturnResult(sqlmock.NewResult(0, 0))
-			},
-		},
-		{
-			name: "invalid leftover index, drop then create",
-			expects: func(mock sqlmock.Sqlmock) {
-				expectUserGrants5TableExists(mock, true)
-				expectInvalidIndex(mock, userGrants5InstanceUserIDIdx, true)
-				mock.ExpectExec(regexp.QuoteMeta(dropInvalidIndexConcurrently + userGrants5InstanceUserIDIdx)).
-					WillReturnResult(sqlmock.NewResult(0, 0))
-				mock.ExpectExec(regexp.QuoteMeta(userGrants5InstanceUserIDCreate)).
-					WillReturnResult(sqlmock.NewResult(0, 0))
-			},
-		},
-		{
-			name: "create fails",
-			expects: func(mock sqlmock.Sqlmock) {
-				expectUserGrants5TableExists(mock, true)
-				expectInvalidIndex(mock, userGrants5InstanceUserIDIdx, false)
-				mock.ExpectExec(regexp.QuoteMeta(userGrants5InstanceUserIDCreate)).
-					WillReturnError(errors.New("create failed"))
-			},
-			wantErr: true,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			db, mock, err := sqlmock.New()
-			require.NoError(t, err)
-			defer func() {
-				require.NoError(t, mock.ExpectationsWereMet())
-			}()
-			defer db.Close()
-			tt.expects(mock)
-
-			mig := &UserGrants5InstanceUserIDIndex{
-				dbClient: &database.DB{DB: db},
-			}
-			err = mig.Execute(context.Background(), nil)
-			if tt.wantErr {
-				assert.Error(t, err)
-				return
-			}
-			assert.NoError(t, err)
-		})
-	}
+func TestCommandsToEventsClockTimestamp_String(t *testing.T) {
+	assert.Equal(t, "81_eventstore_commands_to_events_clock_timestamp", new(CommandsToEventsClockTimestamp).String())
+	assert.NotEqual(t, migration.EventstorePositionClockTimestampStep, new(CommandsToEventsClockTimestamp).String())
 }
 
-func expectUserGrants5TableExists(mock sqlmock.Sqlmock, exists bool) {
-	mock.ExpectQuery(regexp.QuoteMeta(userGrants5TableExistsQuery)).
-		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(exists))
+func TestCommandsToEventsClockTimestampSQL(t *testing.T) {
+	assert.NotContains(t, commandsToEventsClockTimestampSQL, "last_owner")
+	assert.Contains(t, commandsToEventsClockTimestampSQL, "i INTEGER")
+	assert.Contains(t, commandsToEventsClockTimestampSQL, "clock_timestamp()")
+	assert.Contains(t, commandsToEventsClockTimestampSQL, "VOLATILE PARALLEL SAFE")
+	assert.Contains(t, commandsToEventsClockTimestampSQL, "CREATE OR REPLACE FUNCTION eventstore.commands_to_events")
+}
+
+func TestOneShotMigrationsOmits77(t *testing.T) {
+	steps := &Steps{
+		s81CommandsToEventsClockTimestamp: &CommandsToEventsClockTimestamp{},
+		s82CurrentStatesInTxOrder:         &CurrentStatesInTxOrder{},
+		s29FillFieldsForProjectGrant:      &FillFieldsForProjectGrant{},
+	}
+	names := make([]string, 0, len(oneShotMigrations(steps)))
+	for _, step := range oneShotMigrations(steps) {
+		if step == nil {
+			continue
+		}
+		names = append(names, step.String())
+	}
+
+	assert.NotContains(t, names, migration.EventstorePositionClockTimestampStep)
+	assert.Contains(t, names, "81_eventstore_commands_to_events_clock_timestamp")
+	assert.Contains(t, names, "82_current_states_in_tx_order")
+	assert.Contains(t, names, "29_init_fields_for_project_grant")
+
+	idx82, idx29 := -1, -1
+	for i, name := range names {
+		switch name {
+		case "82_current_states_in_tx_order":
+			idx82 = i
+		case "29_init_fields_for_project_grant":
+			idx29 = i
+		}
+	}
+	require.GreaterOrEqual(t, idx82, 0)
+	require.GreaterOrEqual(t, idx29, 0)
+	assert.Less(t, idx82, idx29, "82 must add in_tx_order before field handlers query current_states")
 }
