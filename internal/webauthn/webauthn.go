@@ -57,7 +57,8 @@ func (w *Config) BeginRegistration(ctx context.Context, user *domain.Human, acco
 	if err != nil {
 		return nil, err
 	}
-	creds := WebAuthNsToCredentials(ctx, webAuthNs, rpID)
+	// filter by the effective RP ID, since an empty rpID is resolved from the request's domain context
+	creds := WebAuthNsToCredentials(ctx, webAuthNs, webAuthNServer.Config.RPID)
 	existing := make([]protocol.CredentialDescriptor, len(creds))
 	for i, cred := range creds {
 		existing[i] = protocol.CredentialDescriptor{
@@ -134,9 +135,10 @@ func (w *Config) BeginLogin(ctx context.Context, user *domain.Human, userVerific
 	if err != nil {
 		return nil, err
 	}
+	// filter by the effective RP ID, since an empty rpID is resolved from the request's domain context
 	assertion, sessionData, err := webAuthNServer.BeginLogin(&webUser{
 		Human:       user,
-		credentials: WebAuthNsToCredentials(ctx, webAuthNs, rpID),
+		credentials: WebAuthNsToCredentials(ctx, webAuthNs, webAuthNServer.Config.RPID),
 	}, webauthn.WithUserVerification(UserVerificationFromDomain(userVerification)))
 	if err != nil {
 		logging.WithFields("error", tryExtractProtocolErrMsg(err)).Debug("webauthn login could not be started")
