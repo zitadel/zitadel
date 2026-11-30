@@ -628,6 +628,8 @@ Notifications:
   #     RestrictCustomHTML: true
   #     # Headers are added to every email. The names are canonicalized (X-Instance-Id),
   #     # the values can contain text and the placeholders {{.InstanceID}} and {{.OrgID}}.
+  #     # The names are case-insensitive, so define each of them only once.
+  #     # Of names which only differ in case in a config file, only one is used.
   #     Headers:
   #       X-Instance-ID: "{{.InstanceID}}"
   SMTPRules: [] # ZITADEL_NOTIFICATIONS_SMTPRULES
