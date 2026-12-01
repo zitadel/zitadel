@@ -196,7 +196,6 @@ func TestCommandSide_AddUserHuman(t *testing.T) {
 							),
 						),
 					),
-					expectFilterOrganizationSettings("org1", false, false),
 					expectPush(
 						user.NewHumanAddedEvent(context.Background(),
 							&userAgg.Aggregate,

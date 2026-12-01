@@ -253,7 +253,6 @@ func TestCommandSide_AddMachine(t *testing.T) {
 							),
 						),
 					),
-					expectFilterOrganizationSettings("org1", false, false),
 					expectPush(
 						user.NewMachineAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -308,7 +307,6 @@ func TestCommandSide_AddMachine(t *testing.T) {
 							),
 						),
 					),
-					expectFilterOrganizationSettings("org1", false, false),
 					expectPush(
 						user.NewMachineAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
