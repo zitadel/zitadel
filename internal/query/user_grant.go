@@ -582,7 +582,7 @@ func (j *userGrantJoins) add(col Column) bool {
 }
 
 // apply adds the marked joins in the order of the full list query.
-// Grants match if their user has a login name row (see userGrantHasLoginName).
+// Grants match if their user has a primary login name (see userGrantHasLoginName).
 // login_names3 is joined on its primary row only, so it never removes grants.
 func (j userGrantJoins) apply(query sq.SelectBuilder) sq.SelectBuilder {
 	if j.users {
@@ -619,13 +619,23 @@ var (
 
 	// userGrantHasLoginName decides which grants match, in the count, the page and the
 	// returned rows alike. It replaces the former login_names3 join with is_primary = true
-	// in the WHERE clause: login_names3 returns one primary row for every user in
-	// login_names3_users as long as every org with domains has exactly one primary domain,
-	// but this check is a primary key lookup instead of expanding the view for every grant.
-	userGrantHasLoginName = sq.Expr("EXISTS (SELECT 1 FROM " + projection.LoginNameUserProjectionTable +
-		" WHERE " + projection.LoginNameUserProjectionTable + "." + projection.LoginNameUserInstanceIDCol + " = " + UserGrantInstanceID.identifier() +
-		" AND " + projection.LoginNameUserProjectionTable + "." + projection.LoginNameUserIDCol + " = " + UserGrantUserID.identifier() + ")")
+	// in the WHERE clause and keeps its semantics: a grant matches only if its user has a
+	// primary login name. login_names3 marks a row primary if the org's domain is primary,
+	// or if there is no domain to join (must_be_domain is false or the org has no domains).
+	// If the org must use domains but none of its domains is primary yet (a verified domain
+	// is added before one is set as primary), the user has no primary row and the grant
+	// does not match, as before. Unlike the former join, the view is only evaluated for
+	// the user of each grant (a primary key lookup of the user and its org's policy and
+	// domains) instead of being joined to every grant with all other joins.
+	userGrantHasLoginName = sq.Expr("EXISTS (SELECT 1 FROM " + loginNameTable.identifier() + " AS " + userGrantPrimaryLoginNameAlias +
+		" WHERE " + userGrantPrimaryLoginNameAlias + "." + LoginNameInstanceIDCol.name + " = " + UserGrantInstanceID.identifier() +
+		" AND " + userGrantPrimaryLoginNameAlias + "." + LoginNameUserIDCol.name + " = " + UserGrantUserID.identifier() +
+		" AND " + userGrantPrimaryLoginNameAlias + "." + LoginNameIsPrimaryCol.name + ")")
 )
+
+// userGrantPrimaryLoginNameAlias distinguishes login_names3 in userGrantHasLoginName
+// from the joined login_names3 of the same statement.
+const userGrantPrimaryLoginNameAlias = "primary_login_names"
 
 // filterJoins returns the joins needed by the search queries, or all joins if a
 // query references a column the list query does not join itself.

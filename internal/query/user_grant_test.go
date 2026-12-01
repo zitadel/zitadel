@@ -17,6 +17,7 @@ import (
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/database"
 	"github.com/zitadel/zitadel/internal/domain"
+	"github.com/zitadel/zitadel/internal/query/projection"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
@@ -93,10 +94,12 @@ var (
 		"name",           // granted org name
 		"primary_domain", // granted org domain
 	}
-	// userGrantsHasLoginName replaces the login_names3 join of the full query in the page and count statements.
-	userGrantsHasLoginName = "EXISTS (SELECT 1 FROM projections.login_names3_users" +
-		" WHERE projections.login_names3_users.instance_id = projections.user_grants5.instance_id" +
-		" AND projections.login_names3_users.id = projections.user_grants5.user_id)"
+	// userGrantsHasLoginName replaces the login_names3 join with is_primary = true of the
+	// full query in the page and count statements, so it requires a primary login name too.
+	userGrantsHasLoginName = "EXISTS (SELECT 1 FROM projections.login_names3 AS primary_login_names" +
+		" WHERE primary_login_names.instance_id = projections.user_grants5.instance_id" +
+		" AND primary_login_names.user_id = projections.user_grants5.user_id" +
+		" AND primary_login_names.is_primary)"
 	userGrantsSelect = "SELECT projections.user_grants5.id" +
 		", projections.user_grants5.creation_date" +
 		", projections.user_grants5.change_date" +
@@ -1504,6 +1507,24 @@ func TestUserGrantsQueries_prepareUserGrantsQuery_narrowJoins(t *testing.T) {
 			assert.Equal(t, tt.wantArgs, args)
 		})
 	}
+}
+
+// TestUserGrantHasLoginName_requiresPrimaryLoginName guards the eligibility of grants.
+// The former list query joined login_names3 and filtered on is_primary = true, so a grant
+// whose user has no primary login name was neither returned nor counted. This is the case
+// while the org must use domains but none of its domains is primary yet: a verified domain
+// is added as non-primary and the primary domain is set by a separate event, so the user
+// has a row in login_names3_users but only non-primary rows in login_names3 (see
+// projection.TestLoginNameProjection_primaryLoginName). Checking login_names3_users alone
+// would return and count such grants with an empty preferred login name.
+func TestUserGrantHasLoginName_requiresPrimaryLoginName(t *testing.T) {
+	stmt, args, err := userGrantHasLoginName.ToSql()
+	require.NoError(t, err)
+	assert.Empty(t, args)
+	assert.Equal(t, userGrantsHasLoginName, stmt)
+	assert.Contains(t, stmt, "FROM "+projection.LoginNameProjectionTable+" AS ", "must check the view, which knows the primary login name")
+	assert.NotContains(t, stmt, projection.LoginNameUserProjectionTable)
+	assert.Contains(t, stmt, ".is_primary)")
 }
 
 func userGrantsPageStmt(page, orderBy string) string {
