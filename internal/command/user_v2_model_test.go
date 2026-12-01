@@ -44,6 +44,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -85,6 +91,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -125,6 +137,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							newAddMachineEvent(true, domain.OIDCTokenTypeBearer),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newAddMachineEvent(true, domain.OIDCTokenTypeBearer),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -171,6 +189,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -235,6 +259,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -291,6 +321,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
@@ -347,6 +383,12 @@ func TestCommandSide_userExistsWriteModel(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newRegisterHumanEvent("username", "$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 			},
 			args: args{
