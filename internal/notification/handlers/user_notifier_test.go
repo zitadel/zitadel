@@ -10,9 +10,11 @@ import (
 
 	"github.com/riverqueue/river"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"golang.org/x/text/language"
 
+	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
@@ -21,6 +23,7 @@ import (
 	"github.com/zitadel/zitadel/internal/notification/channels/email"
 	"github.com/zitadel/zitadel/internal/notification/channels/set"
 	"github.com/zitadel/zitadel/internal/notification/channels/sms"
+	"github.com/zitadel/zitadel/internal/notification/channels/smtp"
 	"github.com/zitadel/zitadel/internal/notification/channels/webhook"
 	"github.com/zitadel/zitadel/internal/notification/handlers/mock"
 	"github.com/zitadel/zitadel/internal/notification/messages"
@@ -1920,6 +1923,9 @@ type fields struct {
 	es             *eventstore.Eventstore
 	userDataCrypto crypto.EncryptionAlgorithm
 	SMSTokenCrypto crypto.EncryptionAlgorithm
+	smtpRules      smtp.Rules
+	// sentEmails is the amount of emails already sent through the provider
+	sentEmails uint64
 }
 type fieldsWorker struct {
 	queries        *mock.MockQueries
@@ -1929,6 +1935,9 @@ type fieldsWorker struct {
 	SMSTokenCrypto crypto.EncryptionAlgorithm
 	now            nowFunc
 	backOff        func(current time.Duration) time.Duration
+	smtpRules      smtp.Rules
+	// sentEmails is the amount of emails already sent through the provider
+	sentEmails uint64
 }
 type args struct {
 	event eventstore.Event
@@ -1974,12 +1983,19 @@ var _ types.ChannelChains = (*notificationChannels)(nil)
 
 type notificationChannels struct {
 	senders.Chain
-	EmailConfig *email.Config
+	emailConfig *email.Config
 	SMSConfig   *sms.Config
+	SMTPRules   smtp.Rules
+	// sentEmails is the amount of emails already sent through the provider
+	sentEmails uint64
 }
 
-func (c *notificationChannels) Email(context.Context) (*senders.Chain, *email.Config, error) {
-	return &c.Chain, c.EmailConfig, nil
+func (c *notificationChannels) EmailConfig(context.Context) (*email.Config, error) {
+	return c.emailConfig, nil
+}
+
+func (c *notificationChannels) Email(context.Context, *email.Config) (*senders.Chain, error) {
+	return &c.Chain, nil
 }
 
 func (c *notificationChannels) SMS(context.Context) (*senders.Chain, *sms.Config, error) {
@@ -1992,6 +2008,17 @@ func (c *notificationChannels) Webhook(context.Context, webhook.Config) (*sender
 
 func (c *notificationChannels) SecurityTokenEvent(context.Context, set.Config) (*senders.Chain, error) {
 	return &c.Chain, nil
+}
+
+func (c *notificationChannels) SentEmails(context.Context, string, time.Time, uint64) (uint64, error) {
+	return c.sentEmails, nil
+}
+
+func (c *notificationChannels) SMTPRule(ctx context.Context, config *smtp.Config, orgID string) smtp.Rule {
+	return c.SMTPRules.Match(config, smtp.RuleData{
+		InstanceID: authz.GetInstance(ctx).InstanceID(),
+		OrgID:      orgID,
+	})
 }
 
 func expectTemplateQueries(queries *mock.MockQueries, template string) {
@@ -2020,6 +2047,42 @@ func expectTemplateWithNotifyUserQueries(queries *mock.MockQueries, template str
 		VerifiedPhone:      verifiedPhone,
 	}, nil)
 	expectTemplateQueries(queries, template)
+}
+
+// expectTemplateWithReservedNotifyUserQueries returns a user with email addresses of a reserved domain.
+func expectTemplateWithReservedNotifyUserQueries(queries *mock.MockQueries, template string) {
+	queries.EXPECT().GetNotifyUserByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(&query.NotifyUser{
+		ID:                 userID,
+		ResourceOwner:      orgID,
+		LastEmail:          "last@example.com",
+		VerifiedEmail:      "verified@example.com",
+		PreferredLoginName: preferredLoginName,
+		LastPhone:          lastPhone,
+		VerifiedPhone:      verifiedPhone,
+	}, nil)
+	expectTemplateQueries(queries, template)
+}
+
+// limitRules limits the emails sent through the provider to 10 per day.
+func limitRules(t *testing.T) smtp.Rules {
+	rules, err := smtp.CompileRules([]smtp.RuleConfig{{
+		Match: smtp.RuleMatch{Hosts: []string{"host"}},
+		RuleOptions: smtp.RuleOptions{
+			Limit: &smtp.RuleLimit{Count: 10, Window: smtp.RuleDuration(24 * time.Hour)},
+		},
+	}})
+	require.NoError(t, err)
+	return rules
+}
+
+// suppressReservedRecipientDomainsRules returns a rule matching every SMTP provider.
+func suppressReservedRecipientDomainsRules(t *testing.T) smtp.Rules {
+	rules, err := smtp.CompileRules([]smtp.RuleConfig{{
+		Match:       smtp.RuleMatch{Hosts: []string{"host"}},
+		RuleOptions: smtp.RuleOptions{SuppressReservedRecipientDomains: true},
+	}})
+	require.NoError(t, err)
+	return rules
 }
 
 func expectTemplateWithNotifyUserQueriesSMS(queries *mock.MockQueries) {
