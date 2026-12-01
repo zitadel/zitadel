@@ -148,8 +148,7 @@ func orgFilters(orgID string, machine, human, loginClient bool) []expect {
 		filters = append(filters, adminMemberFilters(orgID, "USER")...)
 	}
 	if loginClient {
-		filters = append(filters, loginClientFilters(orgID, true)...)
-		filters = append(filters, instanceMemberFilters(orgID, "USER-LOGIN-CLIENT")...)
+		filters = append(filters, loginClientFilters(orgID, "USER-LOGIN-CLIENT", true)...)
 	}
 
 	return append(filters,
@@ -555,6 +554,7 @@ func machineFilters(orgID string, pat bool) []expect {
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -582,7 +582,7 @@ func instanceSetupMachineConfig() *AddMachine {
 	}
 }
 
-func loginClientFilters(orgID string, pat bool) []expect {
+func loginClientFilters(orgID, userID string, pat bool) []expect {
 	filters := []expect{
 		expectFilter(),
 		expectFilter(
@@ -595,9 +595,12 @@ func loginClientFilters(orgID string, pat bool) []expect {
 			),
 		),
 	}
+	// the instance member is added before the personal access token
+	filters = append(filters, instanceMemberFilters(orgID, userID)...)
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -1002,8 +1005,7 @@ func TestCommandSide_setupAdmins(t *testing.T) {
 						adminMemberFilters("ORG", "USER-MACHINE"),
 						humanFilters("ORG"),
 						adminMemberFilters("ORG", "USER"),
-						loginClientFilters("ORG", true),
-						instanceMemberFilters("ORG", "USER-LOGIN-CLIENT"),
+						loginClientFilters("ORG", "USER-LOGIN-CLIENT", true),
 						[]expect{
 							expectPush(
 								slices.Concat(

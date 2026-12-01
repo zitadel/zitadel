@@ -77,6 +77,7 @@ Errors:
     NotFound: "Gebruiker kon niet worden gevonden"
     AlreadyExists: "Gebruiker bestaat al"
     NotFoundOnOrg: "Gebruiker kon niet worden gevonden op gekozen organisatie"
+    IDAmbiguous: "Gebruikers-ID is meer dan één keer aangemaakt. Er kunnen geen nieuwe inloggegevens worden uitgegeven totdat dit is opgelost"
     NotAllowedOrg: "Gebruiker is geen lid van de vereiste organisatie"
     UserIDMissing: "UserID is leeg"
     UserIDWrong: "Verzoekgebruiker niet gelijk aan geverifieerde gebruiker"

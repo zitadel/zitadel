@@ -78,6 +78,7 @@ Errors:
     NotFound: "사용자를 찾을 수 없습니다"
     AlreadyExists: "사용자가 이미 존재합니다"
     NotFoundOnOrg: "선택한 조직에서 사용자를 찾을 수 없습니다"
+    IDAmbiguous: "사용자 ID가 두 번 이상 생성되었습니다. 이 문제가 정리될 때까지 새 자격 증명을 발급할 수 없습니다"
     NotAllowedOrg: "사용자가 필수 조직의 구성원이 아닙니다"
     UserIDMissing: "사용자 ID가 누락되었습니다"
     UserIDWrong: "요청한 사용자와 인증된 사용자가 일치하지 않습니다"
