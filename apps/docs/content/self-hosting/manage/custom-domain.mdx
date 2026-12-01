@@ -46,6 +46,18 @@ The proxy must either ensure that
 
 Check out the [reverse proxy configuration examples](/self-hosting/manage/reverseproxy/reverse_proxy) for more information.
 
+## Restricting the Listen Address
+
+By default, ZITADEL listens on `Port` on all available network interfaces.
+If ZITADEL should only be reachable through a reverse proxy on the same host, or only from the local machine, set `ListenAddress` to the address of the interface ZITADEL should bind to:
+
+```yaml
+Port: 8080
+ListenAddress: 127.0.0.1 # ZITADEL_LISTENADDRESS
+```
+
+`ListenAddress` does not change how end users reach ZITADEL, so `ExternalDomain`, `ExternalPort` and `ExternalSecure` stay the same.
+
 ## Organization Domains
 
 Note that by default, you cannot access ZITADEL at an organization's domain.
