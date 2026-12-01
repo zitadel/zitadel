@@ -2020,6 +2020,7 @@ func TestCommandSide_SetUpOrg(t *testing.T) {
 					),
 					expectFilterOrganizationSettings("org1", false, false),
 					expectFilter(),
+					expectFilter(), // user created twice check
 					expectFilter(),
 					expectFilter(), // org member check
 					expectFilter(
