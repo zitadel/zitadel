@@ -26,3 +26,12 @@ func EventSortKeyFromEvent(e Event) EventSortKey {
 func (k EventSortKey) IsZero() bool {
 	return k.Position.IsZero()
 }
+
+// IsAfter reports whether event comes after other in the order of the eventstore:
+// by position, then by in_tx_order, because several events can share one position.
+func IsAfter(event, other Event) bool {
+	if c := event.Position().Cmp(other.Position()); c != 0 {
+		return c > 0
+	}
+	return event.InTxOrder() > other.InTxOrder()
+}

@@ -78,6 +78,7 @@ Errors:
     NotFound: "找不到用户"
     AlreadyExists: "用户已存在"
     NotFoundOnOrg: "在所选组织中找不到用户"
+    IDAmbiguous: "用户 ID 已被多次创建。在此问题解决之前，无法颁发新的凭据"
     NotAllowedOrg: "用户不是所需组织的成员"
     UserIDMissing: "缺少用户 ID"
     UserIDWrong: "请求用户不等于经过身份验证的用户"

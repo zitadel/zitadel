@@ -78,6 +78,7 @@ Errors:
     NotFound: "ユーザーが見つかりません"
     AlreadyExists: "既に存在するユーザーです"
     NotFoundOnOrg: "ユーザーが選択した組織内で見つかりません"
+    IDAmbiguous: "ユーザーIDが複数回作成されています。この問題が解消されるまで、新しい認証情報は発行できません"
     NotAllowedOrg: "ユーザーが必要な組織のメンバーでありません"
     UserIDMissing: "ユーザーIDがありません"
     UserIDWrong: "リクエストユーザーが認証されたユーザーと等しくない"
