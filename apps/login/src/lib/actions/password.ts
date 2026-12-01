@@ -205,6 +205,37 @@ async function passwordCheckFailure({
   return { error: t("errors.couldNotCreateSessionForUser") };
 }
 
+/**
+ * True if the session of a cookie entry still belongs to the user the login name stands for.
+ *
+ * The cookie finds a session by the login name the user had when the entry was written. The
+ * user can have been renamed since and the name be taken by another user. The API returns the
+ * current login name of the session's user, which tells the two apart before the password is
+ * checked: on the session of the former owner it would be checked against the wrong account
+ * and count as a failed attempt there.
+ *
+ * A session that cannot be read is not used either, and neither is one the API returns with
+ * another login name of the same user (a user can have several). The caller then looks the
+ * user up by the login name and signs in with a new session, as without a session in the cookie.
+ */
+async function isSessionOfLoginName(
+  serviceConfig: ServiceConfig,
+  sessionCookie: { id: string; token: string },
+  loginName: string,
+): Promise<boolean> {
+  try {
+    const { session } = await getSession({
+      serviceConfig,
+      sessionId: sessionCookie.id,
+      sessionToken: sessionCookie.token,
+    });
+    return session?.factors?.user?.loginName === loginName;
+  } catch {
+    logger.warn("[Password] Could not read the session of the cookie");
+    return false;
+  }
+}
+
 export async function sendPassword(
   command: UpdateSessionCommand,
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {
@@ -218,6 +249,11 @@ export async function sendPassword(
     loginName: command.loginName,
     organization: command.organization,
   });
+
+  if (sessionCookie && !(await isSessionOfLoginName(serviceConfig, sessionCookie, command.loginName))) {
+    // the user is looked up by the login name instead, as without a session in the cookie
+    sessionCookie = undefined;
+  }
 
   let session;
   let user: User | undefined;

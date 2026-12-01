@@ -322,6 +322,7 @@ describe("sendPassword", () => {
   let mockCreateSessionAndUpdateCookie: any;
   let mockSetSessionAndUpdateCookie: any;
   let mockGetLockoutSettings: any;
+  let mockGetSession: any;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -329,7 +330,7 @@ describe("sendPassword", () => {
     const { headers } = await import("next/headers");
     const { getServiceConfig } = await import("@/lib/server/service-url");
     const { getSessionCookieByLoginName } = await import("@/lib/server/cookies");
-    const { getLoginSettings, getLockoutSettings, searchUsers } = await import("@/lib/server/zitadel");
+    const { getLoginSettings, getLockoutSettings, getSession, searchUsers } = await import("@/lib/server/zitadel");
     const { createSessionAndUpdateCookie, setSessionAndUpdateCookie } = await import("@/lib/server/session-cookie");
 
     mockHeaders = vi.mocked(headers);
@@ -342,6 +343,12 @@ describe("sendPassword", () => {
     mockCreateSessionAndUpdateCookie = vi.mocked(createSessionAndUpdateCookie);
     mockSetSessionAndUpdateCookie = vi.mocked(setSessionAndUpdateCookie);
     mockGetLockoutSettings = vi.mocked(getLockoutSettings);
+    mockGetSession = vi.mocked(getSession);
+
+    // Default: the session of the cookie still belongs to the login name of the tests
+    mockGetSession.mockResolvedValue({
+      session: { id: "session123", factors: { user: { id: "user123", loginName: "user@example.com" } } },
+    });
 
     const { completeFlowOrGetUrl } = await import("@/lib/actions/flow");
     vi.mocked(completeFlowOrGetUrl).mockResolvedValue({ redirect: "https://example.com" });
@@ -811,6 +818,91 @@ describe("sendPassword", () => {
 
       expect(result).toEqual({ redirect: "https://example.com" });
       expect(mockSetSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+    });
+
+    // The cookie finds the session by login name. Without the check, the password of the new owner
+    // of a login name is checked against the account of the former owner, and rejected there.
+    describe("that does not belong to the login name anymore", () => {
+      const newOwner = { ...activeUser, userId: "user456" };
+
+      beforeEach(async () => {
+        const { create } = await import("@zitadel/client");
+        vi.mocked(create).mockImplementation((_schema: any, value: any) => value);
+
+        // the former owner of the login name was renamed, another user has the name now
+        mockGetSession.mockResolvedValue({
+          session: { id: "session123", factors: { user: { id: "user123", loginName: "renamed@example.com" } } },
+        });
+        mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true, allowLocalAuthentication: true });
+        mockSearchUsers.mockResolvedValue({ result: [newOwner] });
+
+        const { getUserByID, listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+        vi.mocked(getUserByID).mockResolvedValue({ user: newOwner } as any);
+        vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD],
+        } as any);
+      });
+
+      test("should sign in the user that has the login name now", async () => {
+        mockCreateSessionAndUpdateCookie.mockResolvedValue({
+          session: { id: "newSession", factors: { user: { id: "user456", loginName: "user@example.com" } } },
+          sessionCookie: { id: "newSession", token: "newToken" },
+        });
+
+        const result = await sendPassword({
+          loginName: "user@example.com",
+          checks: { password: { password: "correct" } } as any,
+        });
+
+        expect(result).toEqual({ redirect: "https://example.com" });
+        expect(mockGetSession).toHaveBeenCalledWith(
+          expect.objectContaining({ sessionId: "session123", sessionToken: "token123" }),
+        );
+        expect(mockSetSessionAndUpdateCookie).not.toHaveBeenCalled();
+        expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledWith(
+          expect.objectContaining({
+            checks: {
+              user: { search: { case: "userId", value: "user456" } },
+              password: { password: "correct" },
+            },
+          }),
+        );
+      });
+
+      test("should not count a wrong password for the former owner of the login name", async () => {
+        mockCreateSessionAndUpdateCookie.mockRejectedValue({ error: "Failed to authenticate", failedAttempts: 1 });
+
+        const result = await sendPassword({
+          loginName: "user@example.com",
+          checks: { password: { password: "wrong" } } as any,
+        });
+
+        expect(result).toEqual({ error: "errors.failedToAuthenticateNoLimit" });
+        expect(mockSetSessionAndUpdateCookie).not.toHaveBeenCalled();
+        expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    test("should sign in with a new session when the session of the cookie cannot be read", async () => {
+      mockGetSession.mockRejectedValue(classified("Permission denied (QUERY-dsfr3)", Code.PermissionDenied));
+      mockCreateSessionAndUpdateCookie.mockResolvedValue({
+        session: { id: "newSession", factors: { user: { id: "user123", loginName: "user@example.com" } } },
+        sessionCookie: { id: "newSession", token: "newToken" },
+      });
+      const { getUserByID, listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+      vi.mocked(getUserByID).mockResolvedValue({ user: activeUser } as any);
+      vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD],
+      } as any);
+
+      const result = await sendPassword({
+        loginName: "user@example.com",
+        checks: { password: { password: "correct" } } as any,
+      });
+
+      expect(result).toEqual({ redirect: "https://example.com" });
+      expect(mockSetSessionAndUpdateCookie).not.toHaveBeenCalled();
       expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
     });
 
