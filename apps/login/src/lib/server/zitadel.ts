@@ -33,7 +33,7 @@ import {
   VerifyPasskeyRegistrationRequest,
   VerifyU2FRegistrationRequest,
 } from "@zitadel/proto/zitadel/user/v2/user_service_pb";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { getUserAgent } from "@/lib/server/fingerprint";
 
@@ -475,7 +475,7 @@ export async function addHumanUser({ serviceConfig, email, firstName, lastName, 
       },
     },
     username: email,
-    profile: { givenName: firstName, familyName: lastName },
+    profile: { givenName: firstName, familyName: lastName, preferredLanguage: await getLocale() },
     passwordType: password ? { case: "password", value: { password } } : undefined,
   });
 
@@ -932,6 +932,48 @@ export async function getOrgsByDomain({ serviceConfig, domain }: WithServiceConf
   );
 }
 
+// host[:port] only, with an IPv6 address in brackets: no userinfo, path, query, fragment or backslash
+const PLAIN_HOST = /^(\[[0-9a-f:.]+\]|[a-z0-9._-]+)(:\d+)?$/i;
+
+/**
+ * Ensures that URLs the API redirects the browser to after an IdP flow point to the public host
+ * of this request, and that this host is trusted by the instance.
+ *
+ * The public host comes from request headers. The API checks it against the instance's trusted
+ * domains when it receives it as x-zitadel-public-host, but startIdentityProviderFlow must not
+ * send it (it would change the callback URL registered at the IdP) and the API does not check the
+ * URLs of an intent. So the check is done here, with a call that is not cached and does send the
+ * public host.
+ *
+ * Limit: the API only checks the host it receives. If CUSTOM_REQUEST_HEADERS removes or replaces
+ * x-zitadel-public-host, or the API is configured to not read it (PublicHostHeaders), the host of
+ * the request is not checked, here or for links sent by email. Such a setup has to make sure in
+ * its proxy that clients cannot set the host headers.
+ */
+async function assertUrlsOnTrustedPublicHost(serviceConfig: ServiceConfig, urls: (string | undefined)[]) {
+  const { publicHost } = serviceConfig;
+  if (!publicHost) {
+    throw new Error("No public host to build IdP redirect URLs for");
+  }
+  // a URL built from anything else (e.g. "trusted.example@other.example") can point to another host
+  // than the one that is checked, independent of how the API reads such a value
+  if (!PLAIN_HOST.test(publicHost)) {
+    throw new Error("Public host is not a plain host[:port]");
+  }
+
+  for (const value of urls) {
+    const url = value ? new URL(value) : undefined;
+    // compared as URL hosts of the same scheme, so case and default ports don't matter
+    if (!url || url.host !== new URL(`${url.protocol}//${publicHost}`).host) {
+      throw new Error("IdP redirect URL does not point to the public host of the request");
+    }
+  }
+
+  const settingsService: Client<typeof SettingsService> = await createServiceForHost(SettingsService, serviceConfig);
+  // rejected by the API if the public host is not a trusted domain of the instance
+  await settingsService.getSecuritySettings({});
+}
+
 // RedirectURLs.login_hint is validated with max_len 200 by the API.
 const MAX_LOGIN_HINT_LENGTH = 200;
 
@@ -943,6 +985,8 @@ export async function startIdentityProviderFlow({
   idpId: string;
   urls: RedirectURLsJson;
 }>): Promise<{ url: string; fields?: Record<string, string> } | null> {
+  await assertUrlsOnTrustedPublicHost(serviceConfig, [urls.successUrl, urls.failureUrl]);
+
   // Use empty publicHost to avoid issues with redirect URIs pointing to the login UI instead of the zitadel API
   const userService: Client<typeof UserService> = await createServiceForHost(UserService, {
     ...serviceConfig,
@@ -1397,7 +1441,7 @@ export async function listAuthenticationMethodTypes({
 export interface ServiceConfig {
   baseUrl: string;
   instanceHost?: string; // only for multi-tenant
-  publicHost?: string; // only for multi-tenant
+  publicHost?: string; // the host the user sees, sent to the API as x-zitadel-public-host and required to start an IdP flow
 }
 
 /**

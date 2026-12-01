@@ -242,6 +242,7 @@
       "emailDescription": "Geben Sie den Code ein, den Sie per E-Mail erhalten haben.",
       "noCodeReceived": "Keinen Code erhalten?",
       "resendCode": "Code erneut senden",
+      "resendCodeIn": "Code erneut senden ({seconds}s)",
       "submit": "Weiter",
       "labels": {
         "code": "Code"
@@ -481,9 +482,19 @@
     "noDeviceRequest": " Es wurde keine Geräteanforderung gefunden. Bitte überprüfen Sie die URL.",
     "unknownContext": "Der Kontext des Benutzers konnte nicht ermittelt werden. Stellen Sie sicher, dass Sie zuerst den Benutzernamen eingeben oder einen loginName als Suchparameter angeben.",
     "sessionExpired": "Ihre Sitzung ist abgelaufen oder erfordert eine erneute Authentifizierung. Bitte melden Sie sich erneut an.",
+    "sessionResolution": {
+      "cookieMissing": "Die zum Fortfahren benötigte Browsersitzung wurde nicht gefunden. Bitte starten Sie die Anmeldung erneut.",
+      "cookieInvalid": "Ihre Browsersitzung ist nicht mehr gültig. Bitte starten Sie die Anmeldung erneut.",
+      "entryNotFound": "Die Anmeldesitzung für dieses Konto ist nicht mehr verfügbar. Bitte melden Sie sich erneut an.",
+      "sessionNotFound": "Diese Anmeldesitzung wurde beendet oder ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "lookupFailed": "Ihre Anmeldesitzung konnte nicht überprüft werden. Bitte versuchen Sie es erneut.",
+      "restart": "Anmeldung neu starten"
+    },
     "failedLoading": "Daten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
     "tryagain": "Erneut versuchen",
     "couldNotContinueSession": "Sitzung konnte nicht fortgesetzt werden - fehlende Benutzerinformationen",
-    "couldNotClearSession": "Die Sitzung konnte nicht beendet werden. Bitte versuchen Sie es erneut."
+    "couldNotClearSession": "Die Sitzung konnte nicht beendet werden. Bitte versuchen Sie es erneut.",
+    "secondFactorRequired": "Bestätigen Sie zuerst Ihren zweiten Faktor, um eine neue Authentifizierungsmethode einzurichten.",
+    "authenticatorNotAllowed": "Diese Authentifizierungsmethode ist für Ihre Organisation nicht erlaubt."
   }
 }

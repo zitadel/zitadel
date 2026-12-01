@@ -148,6 +148,10 @@ func prepareAddUserMachineKey(machineKey *MachineKey, keySize int) preparation.V
 			if err != nil {
 				return nil, err
 			}
+			// after the permission check, so a caller without permission does not learn that the ID is duplicated
+			if err := checkUserCreatedTwice(ctx, filter, machineKey.AggregateID); err != nil {
+				return nil, err
+			}
 			if writeModel.Exists() {
 				return nil, zerrors.ThrowAlreadyExists(nil, "COMMAND-091mops", "Errors.User.Machine.Key.AlreadyExists")
 			}

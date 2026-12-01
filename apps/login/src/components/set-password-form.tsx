@@ -3,6 +3,7 @@
 import { lowerCaseValidator, numberValidator, symbolValidator, upperCaseValidator } from "@/helpers/validators";
 import { changePassword, resetPassword, sendPassword } from "@/lib/actions/password";
 import { handleServerActionResponse } from "@/lib/client-utils";
+import { useSettledAction } from "@/lib/settled-action";
 import { create } from "@zitadel/client";
 import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
@@ -11,7 +12,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FieldValues, useForm } from "react-hook-form";
 import { Alert, AlertType } from "./alert";
-import { AutoSubmitForm } from "./auto-submit-form";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
 import { TextInput } from "./input";
@@ -59,12 +59,12 @@ export function SetPasswordForm({
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
-  const [samlData, setSamlData] = useState<{ url: string; fields: Record<string, string> } | null>(null);
   // Pending until the page the password check redirects to is shown. The form stays disabled
   // meanwhile, a second submit would check the password again and rotate the session token.
   const [navigating, startNavigation] = useTransition();
 
   const router = useRouter();
+  const runAction = useSettledAction();
 
   async function resendCode() {
     setError("");
@@ -104,7 +104,7 @@ export function SetPasswordForm({
       payload = { ...payload, code: values.code };
     }
 
-    const changeResponse = await changePassword(payload).catch(() => {
+    const changeResponse = await runAction(() => changePassword(payload)).catch(() => {
       setError(t("set.errors.couldNotSetPassword"));
       setLoading(false);
       return;
@@ -133,14 +133,16 @@ export function SetPasswordForm({
 
     await new Promise((resolve) => setTimeout(resolve, 2000)); // Wait for a second to avoid eventual consistency issues with an initial password being set
 
-    const passwordResponse = await sendPassword({
-      loginName,
-      organization,
-      checks: create(ChecksSchema, {
-        password: { password: values.password },
+    const passwordResponse = await runAction(() =>
+      sendPassword({
+        loginName,
+        organization,
+        checks: create(ChecksSchema, {
+          password: { password: values.password },
+        }),
+        requestId,
       }),
-      requestId,
-    }).catch(() => {
+    ).catch(() => {
       setError(t("set.errors.couldNotVerifyPassword"));
       setLoading(false);
       return;
@@ -150,7 +152,6 @@ export function SetPasswordForm({
     handleServerActionResponse(
       passwordResponse as any,
       { push: (url) => startNavigation(() => router.push(url)) },
-      setSamlData,
       setError,
     );
 
@@ -178,7 +179,6 @@ export function SetPasswordForm({
 
   return (
     <>
-      {samlData && <AutoSubmitForm url={samlData.url} fields={samlData.fields} />}
       <form className="w-full">
         <div className="mb-4 grid grid-cols-1 gap-4 pt-4">
           <input
