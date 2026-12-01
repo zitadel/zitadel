@@ -77,6 +77,7 @@ Errors:
     NotFound: "Benutzer konnte nicht gefunden werden"
     AlreadyExists: "Benutzer existiert bereits"
     NotFoundOnOrg: "Benutzer konnte in der gewünschten Organisation nicht gefunden werden"
+    IDAmbiguous: "Die Benutzer-ID wurde mehr als einmal erstellt. Bis dies bereinigt ist, können keine neuen Anmeldedaten ausgestellt werden"
     NotAllowedOrg: "Benutzer gehört nicht der benötigten Organisation an"
     UserIDMissing: "User ID fehlt"
     UserIDWrong: "Der Anforderungsbenutzer ist nicht gleich dem authentifizierten Benutzer"

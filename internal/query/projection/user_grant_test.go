@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
@@ -144,6 +145,64 @@ func TestUserGrantProjection_reduces(t *testing.T) {
 							false,
 							domain.PrivateLabelingSettingUnspecified,
 						),
+					}),
+			}).reduceAdded,
+			want: wantReduce{
+				aggregateType: usergrant.AggregateType,
+				sequence:      15,
+				executer: &testExecuter{
+					executions: []execution{
+						{
+							expectedStmt: "INSERT INTO projections.user_grants5 (id, resource_owner, instance_id, creation_date, change_date, sequence, user_id, resource_owner_user, project_id, resource_owner_project, grant_id, granted_org, roles, state) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+							expectedArgs: []interface{}{
+								"agg-id",
+								"ro-id",
+								"instance-id",
+								anyArg{},
+								anyArg{},
+								uint64(15),
+								"user-id",
+								"org1",
+								"project-id",
+								"org2",
+								"",
+								"",
+								database.TextArray[string]{"role"},
+								domain.UserGrantStateActive,
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "reduceAdded, user created again later in another org",
+			args: args{
+				event: getEvent(
+					testEvent(
+						usergrant.UserGrantAddedType,
+						usergrant.AggregateType,
+						[]byte(`{
+						"userId": "user-id",
+						"projectId": "project-id",
+						"roleKeys": ["role"]
+					}`),
+						withPosition(10),
+					), usergrant.UserGrantAddedEventMapper),
+			},
+			reduce: (&userGrantProjection{
+				es: newMockEventStore().
+					appendFilterResponse([]eventstore.Event{
+						machineAddedAtPosition("user-id", "org1", 5),
+						project.NewProjectAddedEvent(context.Background(),
+							&project.NewAggregate("project-id", "org2").Aggregate,
+							"project",
+							false,
+							false,
+							false,
+							domain.PrivateLabelingSettingUnspecified,
+						),
+						machineAddedAtPosition("user-id", "org3", 15),
 					}),
 			}).reduceAdded,
 			want: wantReduce{
@@ -656,6 +715,7 @@ func Test_getResourceOwners(t *testing.T) {
 		userID     string
 		projectID  string
 		grantID    string
+		reduced    eventstore.Event
 	}
 	type fields struct {
 		eventstore *eventstore.Eventstore
@@ -760,6 +820,31 @@ func Test_getResourceOwners(t *testing.T) {
 			args: args{
 				instanceID: "instance",
 				userID:     "user",
+			},
+			want: want{
+				userRO:  "org1",
+				wantErr: false,
+			},
+		},
+		{
+			name: "user RO, creation after the reduced event skipped",
+			fields: fields{
+				eventstore: eventstoreExpect(
+					t,
+					expectFilter(
+						eventWithPositionInTx(eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(), &user.NewAggregate("user", "org1").Aggregate, "username", "name", "", false, domain.OIDCTokenTypeBearer),
+						), 1, 1),
+						eventWithPositionInTx(eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(), &user.NewAggregate("user", "org2").Aggregate, "username", "name", "", false, domain.OIDCTokenTypeBearer),
+						), 1, 3),
+					),
+				),
+			},
+			args: args{
+				instanceID: "instance",
+				userID:     "user",
+				reduced:    &eventstore.BaseEvent{Pos: decimal.NewFromInt(1), InTx: 2},
 			},
 			want: want{
 				userRO:  "org1",
@@ -1025,7 +1110,11 @@ func Test_getResourceOwners(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 
-			userRO, projectRO, grantedOrg, err := getResourceOwners(context.Background(), tt.fields.eventstore, tt.args.instanceID, tt.args.userID, tt.args.projectID, tt.args.grantID)
+			reduced := tt.args.reduced
+			if reduced == nil {
+				reduced = &eventstore.BaseEvent{}
+			}
+			userRO, projectRO, grantedOrg, err := getResourceOwners(context.Background(), tt.fields.eventstore, tt.args.instanceID, tt.args.userID, tt.args.projectID, tt.args.grantID, reduced)
 			if tt.want.wantErr {
 				require.Error(t, err)
 			} else {
@@ -1036,4 +1125,21 @@ func Test_getResourceOwners(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGetResourceOwners_userCreationTypes(t *testing.T) {
+	es := newMockEventStore().appendFilterResponse(nil)
+	_, _, _, err := getResourceOwners(context.Background(), es, "instance-id", "user-id", "", "", &eventstore.BaseEvent{})
+	require.NoError(t, err)
+	require.Len(t, es.filterQueries, 1)
+	queries := es.filterQueries[0].GetQueries()
+	require.Len(t, queries, 1)
+	// legacy creations map to the same Go types, a user created by them must be found too
+	require.ElementsMatch(t, []eventstore.EventType{
+		user.HumanRegisteredType,
+		user.HumanAddedType,
+		user.MachineAddedEventType,
+		user.UserV1AddedType,
+		user.UserV1RegisteredType,
+	}, queries[0].GetEventTypes())
 }

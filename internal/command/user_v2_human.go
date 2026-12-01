@@ -549,6 +549,17 @@ func (c *Commands) userExistsWriteModel(ctx context.Context, userID string) (wri
 	if err != nil {
 		return nil, err
 	}
+	if !isUserStateExists(writeModel.UserState) {
+		return writeModel, nil
+	}
+	exists, err := userExistsInInstance(ctx, c.eventstore.Filter, userID) //nolint:staticcheck
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		// the organizations of the user were removed, start from a model without the state of the old user
+		return NewUserExistsWriteModel(userID, ""), nil
+	}
 	return writeModel, nil
 }
 

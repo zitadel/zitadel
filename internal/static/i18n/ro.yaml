@@ -78,6 +78,7 @@ Errors:
     NotFound: "Utilizatorul nu a putut fi găsit"
     AlreadyExists: "Utilizatorul există deja"
     NotFoundOnOrg: "Utilizatorul nu a putut fi găsit în organizația aleasă"
+    IDAmbiguous: "ID-ul utilizatorului a fost creat de mai multe ori. Nu pot fi emise credențiale noi până când acest lucru nu este remediat"
     NotAllowedOrg: "Utilizatorul nu este membru al organizației cerute"
     UserIDMissing: "ID-ul utilizatorului lipsește"
     UserIDWrong: "Utilizatorul din cerere nu este egal cu utilizatorul autentificat"
