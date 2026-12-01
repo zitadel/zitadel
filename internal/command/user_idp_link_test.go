@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/muhlemmer/gu"
@@ -861,6 +862,9 @@ func TestCommandSide_AddUserIDPLink(t *testing.T) {
 						),
 					),
 					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+					),
+					expectFilter(
 						eventFromEventPusher(
 							org.NewIDPConfigAddedEvent(
 								context.Background(),
@@ -922,6 +926,9 @@ func TestCommandSide_AddUserIDPLink(t *testing.T) {
 						),
 					),
 					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+					),
+					expectFilter(
 						eventFromEventPusher(
 							org.NewIDPConfigAddedEvent(
 								context.Background(),
@@ -951,6 +958,112 @@ func TestCommandSide_AddUserIDPLink(t *testing.T) {
 				ctx:           authz.SetCtxData(context.Background(), authz.CtxData{UserID: "admin1"}),
 				userID:        "user1",
 				resourceOwner: "org1",
+				link: &AddLink{
+					IDPID:         "config1",
+					DisplayName:   "name",
+					IDPExternalID: "externaluser1",
+				},
+			},
+			res: res{},
+		},
+		{
+			name: "user created again in another organization, error",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+					expectFilter(),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx:    authz.SetCtxData(context.Background(), authz.CtxData{UserID: "admin1"}),
+				userID: "user1",
+				link: &AddLink{
+					IDPID:         "config1",
+					DisplayName:   "name",
+					IDPExternalID: "externaluser1",
+				},
+			},
+			res: res{
+				err: func(err error) bool {
+					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Pq7xd", "Errors.User.IDAmbiguous"))
+				},
+			},
+		},
+		{
+			name: "user created again in another organization, no permission",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+				),
+				checkPermission: newMockPermissionCheckNotAllowed(),
+			},
+			args: args{
+				ctx:    authz.SetCtxData(context.Background(), authz.CtxData{UserID: "admin1"}),
+				userID: "user1",
+				link: &AddLink{
+					IDPID:         "config1",
+					DisplayName:   "name",
+					IDPExternalID: "externaluser1",
+				},
+			},
+			res: res{
+				err: zerrors.IsPermissionDenied,
+			},
+		},
+		{
+			name: "user created again in another organization after the first organization was removed, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewIDPConfigAddedEvent(
+								context.Background(),
+								&org.NewAggregate("org2").Aggregate,
+								"config1",
+								"name",
+								domain.IDPConfigTypeOIDC,
+								domain.IDPConfigStylingTypeUnspecified,
+								false,
+							),
+						),
+					),
+					expectPush(
+						user.NewUserIDPLinkAddedEvent(
+							authz.SetCtxData(context.Background(), authz.CtxData{UserID: "admin1"}),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"config1",
+							"name",
+							"externaluser1",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx:    authz.SetCtxData(context.Background(), authz.CtxData{UserID: "admin1"}),
+				userID: "user1",
 				link: &AddLink{
 					IDPID:         "config1",
 					DisplayName:   "name",

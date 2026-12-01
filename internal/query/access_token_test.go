@@ -118,3 +118,13 @@ func TestQueries_ActiveAccessTokenByToken(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionTerminatedModel_Query_org(t *testing.T) {
+	model := &sessionTerminatedModel{resourceOwner: "org1"}
+	queries := model.Query().GetQueries()
+	require.Len(t, queries, 1)
+	assert.Equal(t, []eventstore.AggregateType{org.AggregateType}, queries[0].GetAggregateTypes())
+	assert.Equal(t, []string{"org1"}, queries[0].GetAggregateIDs())
+	// a token of a removed org must not stay active for a user created again with the same ID
+	assert.ElementsMatch(t, []eventstore.EventType{org.OrgDeactivatedEventType, org.OrgRemovedEventType}, queries[0].GetEventTypes())
+}

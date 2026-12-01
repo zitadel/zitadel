@@ -199,6 +199,166 @@ func TestCommands_CreateSchemaUser(t *testing.T) {
 			},
 		},
 		{
+			"user id exists in other org, error",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							schema.NewCreatedEvent(
+								context.Background(),
+								&schema.NewAggregate("id1", "instanceID").Aggregate,
+								"type",
+								json.RawMessage(`{
+								"$schema": "urn:zitadel:schema:v1",
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}`),
+								[]domain.AuthenticatorType{domain.AuthenticatorTypeUsername},
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							schemauser.NewCreatedEvent(
+								context.Background(),
+								&schemauser.NewAggregate("id1", "org2").Aggregate,
+								"type",
+								1,
+								json.RawMessage(`{
+						"name": "user"
+					}`),
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							schemauser.NewCreatedEvent(
+								context.Background(),
+								&schemauser.NewAggregate("id1", "org2").Aggregate,
+								"type",
+								1,
+								json.RawMessage(`{
+						"name": "user"
+					}`),
+							),
+						),
+					),
+					expectFilter(),
+				),
+				// the permission must be checked on the org of the request, not on the org of the existing user
+				checkPermission: func(_ context.Context, _, orgID, _ string) error {
+					if orgID != "org1" {
+						return zerrors.ThrowPermissionDenied(nil, "TEST-org", "wrong org")
+					}
+					return nil
+				},
+			},
+			args{
+				ctx: authz.NewMockContext("instanceID", "", ""),
+				user: &CreateSchemaUser{
+					ResourceOwner:  "org1",
+					ID:             "id1",
+					SchemaID:       "type",
+					schemaRevision: 1,
+					Data: json.RawMessage(`{
+						"name": "user"
+					}`),
+				},
+			},
+			res{
+				err: func(err error) bool {
+					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Nn8CRVlkeZ", "Errors.User.AlreadyExists"))
+				},
+			},
+		},
+		{
+			"user id exists in removed org, user created",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							schema.NewCreatedEvent(
+								context.Background(),
+								&schema.NewAggregate("id1", "instanceID").Aggregate,
+								"type",
+								json.RawMessage(`{
+								"$schema": "urn:zitadel:schema:v1",
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}`),
+								[]domain.AuthenticatorType{domain.AuthenticatorTypeUsername},
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							schemauser.NewCreatedEvent(
+								context.Background(),
+								&schemauser.NewAggregate("id1", "org2").Aggregate,
+								"type",
+								1,
+								json.RawMessage(`{"name": "user"}`),
+							),
+							1,
+						),
+					),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							schemauser.NewCreatedEvent(
+								context.Background(),
+								&schemauser.NewAggregate("id1", "org2").Aggregate,
+								"type",
+								1,
+								json.RawMessage(`{"name": "user"}`),
+							),
+							1,
+						),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org2", 2),
+					),
+					expectPush(
+						schemauser.NewCreatedEvent(
+							context.Background(),
+							&schemauser.NewAggregate("id1", "org1").Aggregate,
+							"type",
+							1,
+							json.RawMessage(`{
+						"name": "user"
+					}`),
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args{
+				ctx: authz.NewMockContext("instanceID", "", ""),
+				user: &CreateSchemaUser{
+					ResourceOwner:  "org1",
+					ID:             "id1",
+					SchemaID:       "type",
+					schemaRevision: 1,
+					Data: json.RawMessage(`{
+						"name": "user"
+					}`),
+				},
+			},
+			res{
+				details: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+					ID:            "id1",
+				},
+			},
+		},
+		{
 			"user created",
 			fields{
 				eventstore: expectEventstore(

@@ -77,6 +77,7 @@ Errors:
     NotFound: "El usuario no pudo encontrarse"
     AlreadyExists: "El usuario ya existe"
     NotFoundOnOrg: "El usuario no pudo encontrarse en la organización elegida"
+    IDAmbiguous: "El ID de usuario se creó más de una vez. No se pueden emitir nuevas credenciales hasta que esto se corrija"
     NotAllowedOrg: "El usuario no es miembro de la organización requerida"
     UserIDMissing: "Falta el ID de usuario"
     UserIDWrong: "Solicitud de usuario no igual al usuario autenticado"
