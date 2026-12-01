@@ -19,6 +19,7 @@ import "google/protobuf/struct.proto";
 import "zitadel/settings/v2/settings.proto";
 import "google/protobuf/timestamp.proto";
 import "zitadel/filter/v2/filter.proto";
+import "zitadel/settings/v2/email_provider.proto";
 
 option go_package = "github.com/zitadel/zitadel/pkg/grpc/settings/v2;settings";
 
@@ -633,6 +634,11 @@ message GetGeneralSettingsResponse {
       example: "[\"en\", \"de\", \"it\"]"
     }
   ];
+
+  // The restrictions the operator of the ZITADEL installation defined for the active email provider,
+  // e.g. a default provider shared by multiple instances. They apply to the notification emails sent by the instance.
+  // The field is not set if the active email provider is not restricted or no email provider is active.
+  EmailProviderRestrictions email_provider_restrictions = 6;
 }
 
 message GetSecuritySettingsRequest{}
