@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
 	"github.com/zitadel/passwap"
 	"github.com/zitadel/passwap/verifier"
 	"go.uber.org/mock/gomock"
@@ -20,6 +21,7 @@ import (
 	"github.com/zitadel/zitadel/internal/execution/target"
 	"github.com/zitadel/zitadel/internal/feature"
 	"github.com/zitadel/zitadel/internal/repository/org"
+	"github.com/zitadel/zitadel/internal/repository/user"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
@@ -165,6 +167,31 @@ func eventFromEventPusherWithInstanceID(instanceID string, event eventstore.Comm
 		ResourceOwner: sql.NullString{String: event.Aggregate().ResourceOwner, Valid: event.Aggregate().ResourceOwner != ""},
 		InstanceID:    instanceID,
 	}
+}
+
+func eventFromEventPusherWithPosition(event eventstore.Command, position int64) *repository.Event {
+	e := eventFromEventPusher(event)
+	e.Pos = decimal.NewFromInt(position)
+	return e
+}
+
+func withInTxOrder(event *repository.Event, inTxOrder uint32) *repository.Event {
+	event.InTx = inTxOrder
+	return event
+}
+
+func machineAddedEventWithPosition(userID, orgID string, position int64) *repository.Event {
+	return eventFromEventPusherWithPosition(
+		user.NewMachineAddedEvent(context.Background(), &user.NewAggregate(userID, orgID).Aggregate, "username", "name", "", true, domain.OIDCTokenTypeBearer),
+		position,
+	)
+}
+
+func orgRemovedEventWithPosition(orgID string, position int64) *repository.Event {
+	return eventFromEventPusherWithPosition(
+		org.NewOrgRemovedEvent(context.Background(), &org.NewAggregate(orgID).Aggregate, orgID, nil, false, nil, nil, nil),
+		position,
+	)
 }
 
 func eventFromEventPusherWithCreationDateNow(event eventstore.Command) *repository.Event {

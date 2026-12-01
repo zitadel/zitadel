@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -149,6 +150,18 @@ func TestCommands_AddMachineKey(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
 					expectPush(
 						user.NewMachineKeyAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -198,6 +211,18 @@ func TestCommands_AddMachineKey(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
 					expectPush(
 						user.NewMachineKeyAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -249,6 +274,277 @@ func TestCommands_AddMachineKey(t *testing.T) {
 			},
 			res{
 				err: zerrors.IsErrorInvalidArgument,
+			},
+		},
+		{
+			"user created again in another organization, error",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "key1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				key: &MachineKey{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Type:           domain.AuthNKeyTypeJSON,
+					ExpirationDate: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+					PublicKey:      []byte(fakePubkey),
+				},
+			},
+			res{
+				err: func(err error) bool {
+					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Pq7xd", "Errors.User.IDAmbiguous"))
+				},
+			},
+		},
+		{
+			"user created again in another organization, no permission",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+					// a check of the duplicate before the permission check would fail on these events
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "key1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				key: &MachineKey{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID: "user1",
+					},
+					PermissionCheck: func(_, _ string) error {
+						return zerrors.ThrowPermissionDenied(nil, "TEST-perm", "Errors.PermissionDenied")
+					},
+					Type:           domain.AuthNKeyTypeJSON,
+					ExpirationDate: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+					PublicKey:      []byte(fakePubkey),
+				},
+			},
+			res{
+				err: zerrors.IsPermissionDenied,
+			},
+		},
+		{
+			"user created again in another organization after the first organization was removed, key added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+					),
+					expectPush(
+						user.NewMachineKeyAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"key1",
+							domain.AuthNKeyTypeJSON,
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]byte(fakePubkey),
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "key1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				key: &MachineKey{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Type:           domain.AuthNKeyTypeJSON,
+					ExpirationDate: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+					PublicKey:      []byte(fakePubkey),
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
+				},
+			},
+		},
+		{
+			"user created in four organizations and the first three removed, key added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+						machineAddedEventWithPosition("user1", "org3", 5),
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+						orgRemovedEventWithPosition("org2", 4),
+						orgRemovedEventWithPosition("org3", 6),
+					),
+					expectPush(
+						user.NewMachineKeyAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org4").Aggregate,
+							"key1",
+							domain.AuthNKeyTypeJSON,
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]byte(fakePubkey),
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "key1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				key: &MachineKey{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org4",
+					},
+					Type:           domain.AuthNKeyTypeJSON,
+					ExpirationDate: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+					PublicKey:      []byte(fakePubkey),
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org4",
+				},
+			},
+		},
+		{
+			"user removed and created again in another organization, key added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewUserRemovedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								nil,
+								true,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectPush(
+						user.NewMachineKeyAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"key1",
+							domain.AuthNKeyTypeJSON,
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]byte(fakePubkey),
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "key1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				key: &MachineKey{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Type:           domain.AuthNKeyTypeJSON,
+					ExpirationDate: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+					PublicKey:      []byte(fakePubkey),
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
+				},
+				key: false,
 			},
 		},
 	}

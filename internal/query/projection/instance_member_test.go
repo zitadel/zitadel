@@ -101,6 +101,187 @@ func TestInstanceMemberProjection_reduces(t *testing.T) {
 			},
 		},
 		{
+			name: "instance MemberAddedType, user created again later in another org",
+			args: args{
+				event: getEvent(
+					testEvent(
+						instance.MemberAddedEventType,
+						instance.AggregateType,
+						[]byte(`{
+					"userId": "user-id",
+					"roles": ["role"]
+				}`),
+						withPosition(10),
+					), instance.MemberAddedEventMapper),
+			},
+			reduce: (&instanceMemberProjection{
+				es: newMockEventStore().appendFilterResponse(
+					[]eventstore.Event{
+						machineAddedAtPosition("user-id", "org1", 5),
+						machineAddedAtPosition("user-id", "org2", 15),
+					},
+				),
+			}).reduceAdded,
+			want: wantReduce{
+				aggregateType: instance.AggregateType,
+				sequence:      15,
+				executer: &testExecuter{
+					executions: []execution{
+						{
+							expectedStmt: "INSERT INTO projections.instance_members4 (user_id, user_resource_owner, roles, creation_date, change_date, sequence, resource_owner, instance_id, id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+							expectedArgs: []interface{}{
+								"user-id",
+								"org1",
+								database.TextArray[string]{"role"},
+								anyArg{},
+								anyArg{},
+								uint64(15),
+								"ro-id",
+								"instance-id",
+								"agg-id",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "instance MemberAddedType, user created at the same position",
+			args: args{
+				event: getEvent(
+					testEvent(
+						instance.MemberAddedEventType,
+						instance.AggregateType,
+						[]byte(`{
+					"userId": "user-id",
+					"roles": ["role"]
+				}`),
+						withPosition(10),
+					), instance.MemberAddedEventMapper),
+			},
+			reduce: (&instanceMemberProjection{
+				es: newMockEventStore().appendFilterResponse(
+					[]eventstore.Event{
+						machineAddedAtPosition("user-id", "org1", 10),
+						machineAddedAtPosition("user-id", "org2", 15),
+					},
+				),
+			}).reduceAdded,
+			want: wantReduce{
+				aggregateType: instance.AggregateType,
+				sequence:      15,
+				executer: &testExecuter{
+					executions: []execution{
+						{
+							expectedStmt: "INSERT INTO projections.instance_members4 (user_id, user_resource_owner, roles, creation_date, change_date, sequence, resource_owner, instance_id, id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+							expectedArgs: []interface{}{
+								"user-id",
+								"org1",
+								database.TextArray[string]{"role"},
+								anyArg{},
+								anyArg{},
+								uint64(15),
+								"ro-id",
+								"instance-id",
+								"agg-id",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "instance MemberAddedType, all at the same position, ordered by in_tx_order",
+			args: args{
+				event: getEvent(
+					testEvent(
+						instance.MemberAddedEventType,
+						instance.AggregateType,
+						[]byte(`{
+					"userId": "user-id",
+					"roles": ["role"]
+				}`),
+						withPosition(10),
+						withInTxOrder(2),
+					), instance.MemberAddedEventMapper),
+			},
+			reduce: (&instanceMemberProjection{
+				es: newMockEventStore().appendFilterResponse(
+					[]eventstore.Event{
+						machineAddedAtPositionInTx("user-id", "org1", 10, 1),
+						machineAddedAtPositionInTx("user-id", "org2", 10, 3),
+					},
+				),
+			}).reduceAdded,
+			want: wantReduce{
+				aggregateType: instance.AggregateType,
+				sequence:      15,
+				executer: &testExecuter{
+					executions: []execution{
+						{
+							expectedStmt: "INSERT INTO projections.instance_members4 (user_id, user_resource_owner, roles, creation_date, change_date, sequence, resource_owner, instance_id, id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+							expectedArgs: []interface{}{
+								"user-id",
+								"org1",
+								database.TextArray[string]{"role"},
+								anyArg{},
+								anyArg{},
+								uint64(15),
+								"ro-id",
+								"instance-id",
+								"agg-id",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "instance MemberAddedType, all creations after the member event, first creation used",
+			args: args{
+				event: getEvent(
+					testEvent(
+						instance.MemberAddedEventType,
+						instance.AggregateType,
+						[]byte(`{
+					"userId": "user-id",
+					"roles": ["role"]
+				}`),
+						withPosition(10),
+					), instance.MemberAddedEventMapper),
+			},
+			reduce: (&instanceMemberProjection{
+				es: newMockEventStore().appendFilterResponse(
+					[]eventstore.Event{
+						machineAddedAtPosition("user-id", "org1", 15),
+						machineAddedAtPosition("user-id", "org2", 20),
+					},
+				),
+			}).reduceAdded,
+			want: wantReduce{
+				aggregateType: instance.AggregateType,
+				sequence:      15,
+				executer: &testExecuter{
+					executions: []execution{
+						{
+							expectedStmt: "INSERT INTO projections.instance_members4 (user_id, user_resource_owner, roles, creation_date, change_date, sequence, resource_owner, instance_id, id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+							expectedArgs: []interface{}{
+								"user-id",
+								"org1",
+								database.TextArray[string]{"role"},
+								anyArg{},
+								anyArg{},
+								uint64(15),
+								"ro-id",
+								"instance-id",
+								"agg-id",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
 			name: "instance MemberAddedType, import",
 			args: args{
 				event: getEvent(

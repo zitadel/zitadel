@@ -185,7 +185,7 @@ func (c *Commands) AddHumanCommand(human *AddHuman, orgID string, hasher *crypto
 		}
 
 		return func(ctx context.Context, filter preparation.FilterToQueryReducer) ([]eventstore.Command, error) {
-			if err := c.addHumanCommandCheckID(ctx, filter, human, orgID); err != nil {
+			if err := c.addHumanCommandCheckID(ctx, filter, human); err != nil {
 				return nil, err
 			}
 			a := user.NewAggregate(human.ID, orgID)
@@ -335,18 +335,18 @@ func (c *Commands) addHumanCommandPhone(ctx context.Context, filter preparation.
 }
 
 // Deprecated: use commands.NewUserHumanWriteModel, to remove deprecated eventstore.Filter
-func (c *Commands) addHumanCommandCheckID(ctx context.Context, filter preparation.FilterToQueryReducer, human *AddHuman, orgID string) (err error) {
+func (c *Commands) addHumanCommandCheckID(ctx context.Context, filter preparation.FilterToQueryReducer, human *AddHuman) (err error) {
 	if human.ID == "" {
 		human.ID, err = c.idGenerator.Next()
 		if err != nil {
 			return err
 		}
 	}
-	existingHuman, err := humanWriteModelByID(ctx, filter, human.ID, orgID)
+	exists, err := userExistsInInstance(ctx, filter, human.ID)
 	if err != nil {
 		return err
 	}
-	if isUserStateExists(existingHuman.UserState) {
+	if exists {
 		return zerrors.ThrowPreconditionFailed(nil, "COMMAND-k2unb", "Errors.User.AlreadyExisting")
 	}
 	return nil
@@ -453,12 +453,12 @@ func (c *Commands) ImportHuman(ctx context.Context, orgID string, human *domain.
 	}
 
 	if human.AggregateID != "" {
-		existing, err := c.getHumanWriteModelByID(ctx, human.AggregateID, human.ResourceOwner)
+		existing, err := c.userExistsWriteModel(ctx, human.AggregateID)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		if existing.UserState.Exists() {
+		if isUserStateExists(existing.UserState) {
 			return nil, nil, zerrors.ThrowPreconditionFailed(nil, "COMMAND-ziuna", "Errors.User.AlreadyExisting")
 		}
 	}
@@ -711,20 +711,6 @@ func (c *Commands) getHumanWriteModelByID(ctx context.Context, userID, resourceo
 		return nil, err
 	}
 	return humanWriteModel, nil
-}
-
-func humanWriteModelByID(ctx context.Context, filter preparation.FilterToQueryReducer, userID, resourceowner string) (*HumanWriteModel, error) {
-	humanWriteModel := NewHumanWriteModel(userID, resourceowner)
-	events, err := filter(ctx, humanWriteModel.Query())
-	if err != nil {
-		return nil, err
-	}
-	if len(events) == 0 {
-		return humanWriteModel, nil
-	}
-	humanWriteModel.AppendEvents(events...)
-	err = humanWriteModel.Reduce()
-	return humanWriteModel, err
 }
 
 func AddHumanFromDomain(user *domain.Human, metadataList []*domain.Metadata, authRequest *domain.AuthRequest, idp *domain.UserIDPLink) *AddHuman {

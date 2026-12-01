@@ -77,6 +77,7 @@ Errors:
     NotFound: "A felhasználó nem található"
     AlreadyExists: "A felhasználó már létezik"
     NotFoundOnOrg: "A felhasználó nem található a kiválasztott szervezetben"
+    IDAmbiguous: "A felhasználói azonosító többször is létre lett hozva. Amíg ez nincs rendezve, nem adható ki új hitelesítő adat"
     NotAllowedOrg: "A felhasználó nem tagja a szükséges szervezetnek"
     UserIDMissing: "Felhasználói ID hiányzik"
     UserIDWrong: "A kért felhasználó nem egyezik meg a hitelesített felhasználóval"

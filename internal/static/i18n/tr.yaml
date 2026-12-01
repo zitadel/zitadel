@@ -78,6 +78,7 @@ Errors:
     NotFound: "Kullanıcı bulunamadı"
     AlreadyExists: "Kullanıcı zaten mevcut"
     NotFoundOnOrg: "Kullanıcı seçilen organizasyonda bulunamadı"
+    IDAmbiguous: "Kullanıcı kimliği birden fazla kez oluşturuldu. Bu durum düzeltilene kadar yeni kimlik bilgileri verilemez"
     NotAllowedOrg: "Kullanıcı gerekli organizasyonun üyesi değil"
     UserIDMissing: "Kullanıcı ID eksik"
     UserIDWrong: "İstek kullanıcısı, kimlik doğrulaması yapılan kullanıcıya eşit değil"
