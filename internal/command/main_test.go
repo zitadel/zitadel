@@ -108,6 +108,26 @@ func expectFilter(events ...eventstore.Event) expect {
 	}
 }
 
+// expectFilterScopedToResourceOwner behaves like the eventstore: it only returns
+// the events which match the resource owner of the query.
+func expectFilterScopedToResourceOwner(events ...eventstore.Event) expect {
+	return func(m *mock.MockRepository) {
+		m.MockQuerier.EXPECT().FilterToReducer(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+			func(_ context.Context, query *eventstore.SearchQueryBuilder, reduce eventstore.Reducer) error {
+				for _, event := range events {
+					if owner := query.GetResourceOwner(); owner != "" && owner != event.Aggregate().ResourceOwner {
+						continue
+					}
+					if err := reduce(event); err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		)
+	}
+}
+
 func expectFilterActiveOrg(orgID string) expect {
 	return expectFilter(
 		org.NewOrgAddedEvent(context.Background(),
