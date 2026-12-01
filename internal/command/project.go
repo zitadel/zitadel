@@ -205,6 +205,10 @@ func (c *Commands) addProjectMemberEvents(ctx context.Context, resourceOwner, pr
 	}
 	events := make([]eventstore.Command, 0)
 	for _, admin := range admins {
+		// same check as AddProjectMember: only PROJECT_ roles may be granted on a project
+		if len(domain.CheckForInvalidRoles(admin.Roles, domain.ProjectRolePrefix, c.zitadelRoles)) > 0 {
+			return nil, zerrors.ThrowInvalidArgument(nil, "PROJECT-9sKqZ", "Errors.Project.Member.Invalid")
+		}
 		_, err := c.checkUserExists(ctx, admin.ID, "")
 		if err != nil {
 			return nil, err

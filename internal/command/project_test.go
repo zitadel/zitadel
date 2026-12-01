@@ -20,11 +20,16 @@ import (
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
+var projectAdminTestRoles = []authz.RoleMapping{
+	{Role: "IAM_OWNER"}, {Role: "SYSTEM_OWNER"}, {Role: "PROJECT_OWNER"}, {Role: "PROJECT_OWNER_VIEWER"},
+}
+
 func TestCommandSide_AddProject(t *testing.T) {
 	type fields struct {
 		eventstore      func(t *testing.T) *eventstore.Eventstore
 		idGenerator     id.Generator
 		checkPermission domain.PermissionCheck
+		zitadelRoles    []authz.RoleMapping
 	}
 	type args struct {
 		ctx     context.Context
@@ -288,11 +293,12 @@ func TestCommandSide_AddProject(t *testing.T) {
 						project.NewProjectMemberAddedEvent(
 							context.Background(),
 							&project.NewAggregate("project1", "org1").Aggregate,
-							"user1", []string{"role1", "role2"}...,
+							"user1", []string{"PROJECT_OWNER_VIEWER", "PROJECT_OWNER"}...,
 						),
 					),
 				),
 				checkPermission: newMockPermissionCheckAllowed(),
+				zitadelRoles:    projectAdminTestRoles,
 			},
 			args: args{
 				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
@@ -306,7 +312,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 					Admins: []*AddProjectAdmin{
 						{
 							ID:    "user1",
-							Roles: []string{"role1", "role2"},
+							Roles: []string{"PROJECT_OWNER_VIEWER", "PROJECT_OWNER"},
 						},
 					},
 				},
@@ -318,6 +324,31 @@ func TestCommandSide_AddProject(t *testing.T) {
 			},
 		},
 		{
+			name: "project, admin with non-project roles, invalid argument",
+			fields: fields{
+				eventstore:      expectEventstore(expectFilter()),
+				checkPermission: newMockPermissionCheckAllowed(),
+				zitadelRoles:    projectAdminTestRoles,
+			},
+			args: args{
+				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
+				project: &AddProject{
+					ObjectRoot:             models.ObjectRoot{AggregateID: "project1", ResourceOwner: "org1"},
+					Name:                   "project",
+					PrivateLabelingSetting: domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+					Admins: []*AddProjectAdmin{
+						{
+							ID:    "user1",
+							Roles: []string{"PROJECT_OWNER", "IAM_OWNER", "SYSTEM_OWNER"},
+						},
+					},
+				},
+			},
+			res: res{
+				err: zerrors.IsErrorInvalidArgument,
+			},
+		},
+		{
 			name: "project, admin user not found",
 			fields: fields{
 				eventstore: expectEventstore(
@@ -325,6 +356,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 					expectFilter(),
 				),
 				checkPermission: newMockPermissionCheckAllowed(),
+				zitadelRoles:    projectAdminTestRoles,
 			},
 			args: args{
 				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
@@ -338,7 +370,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 					Admins: []*AddProjectAdmin{
 						{
 							ID:    "user2",
-							Roles: []string{"role1", "role2"},
+							Roles: []string{"PROJECT_OWNER"},
 						},
 					},
 				},
@@ -354,6 +386,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 				eventstore:      tt.fields.eventstore(t),
 				idGenerator:     tt.fields.idGenerator,
 				checkPermission: tt.fields.checkPermission,
+				zitadelRoles:    tt.fields.zitadelRoles,
 			}
 			c.setMilestonesCompletedForTest("instanceID")
 			got, err := c.AddProject(tt.args.ctx, tt.args.project)

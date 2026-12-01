@@ -173,7 +173,7 @@ func TestServer_CreateProject_Permission(t *testing.T) {
 				Admins: []*project.CreateProjectRequest_Admin{
 					{
 						UserId: user1Id,
-						Roles:  []string{"role1", "role2"},
+						Roles:  []string{"PROJECT_OWNER", "PROJECT_OWNER_VIEWER"},
 					},
 				},
 			},
@@ -181,6 +181,21 @@ func TestServer_CreateProject_Permission(t *testing.T) {
 				id:           true,
 				creationDate: true,
 			},
+		},
+		{
+			name: "with ORG_PROJECT_CREATOR permission, admin with non-project roles, error",
+			ctx:  integration.WithAuthorizationToken(CTX, token1),
+			req: &project.CreateProjectRequest{
+				Name:           integration.ProjectName(),
+				OrganizationId: orgResp.GetOrganizationId(),
+				Admins: []*project.CreateProjectRequest_Admin{
+					{
+						UserId: user1Id,
+						Roles:  []string{"IAM_OWNER", "SYSTEM_OWNER"},
+					},
+				},
+			},
+			wantErr: true,
 		},
 		{
 			name: "with ORG_PROJECT_CREATOR permission, missing user from the admins list, ok",
@@ -191,11 +206,11 @@ func TestServer_CreateProject_Permission(t *testing.T) {
 				Admins: []*project.CreateProjectRequest_Admin{
 					{
 						UserId: user1Id,
-						Roles:  []string{"role1", "role2"},
+						Roles:  []string{"PROJECT_OWNER", "PROJECT_OWNER_VIEWER"},
 					},
 					{
 						UserId: "random_user",
-						Roles:  []string{"role1", "role2"},
+						Roles:  []string{"PROJECT_OWNER", "PROJECT_OWNER_VIEWER"},
 					},
 				},
 			},
