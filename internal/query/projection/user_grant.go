@@ -170,7 +170,7 @@ func (p *userGrantProjection) reduceAdded(event eventstore.Event) (*handler.Stat
 	}
 
 	ctx := setUserGrantContext(e.Aggregate())
-	userOwner, projectOwner, grantOwner, err := getUserGrantResourceOwners(ctx, p.es, e.Aggregate().InstanceID, e.UserID, e.ProjectID, e.ProjectGrantID)
+	userOwner, projectOwner, grantOwner, err := getUserGrantResourceOwners(ctx, p.es, e.Aggregate().InstanceID, e.UserID, e.ProjectID, e.ProjectGrantID, e)
 	if err != nil {
 		return nil, err
 	}
@@ -399,16 +399,16 @@ func (p *userGrantProjection) reduceOwnerRemoved(event eventstore.Event) (*handl
 	), nil
 }
 
-func getUserResourceOwner(ctx context.Context, es handler.EventStore, instanceID, userID string) (string, error) {
-	userRO, _, _, err := getResourceOwners(ctx, es, instanceID, userID, "", "")
+func getUserResourceOwner(ctx context.Context, es handler.EventStore, instanceID, userID string, reduced eventstore.Event) (string, error) {
+	userRO, _, _, err := getResourceOwners(ctx, es, instanceID, userID, "", "", reduced)
 	if userRO == "" {
 		return "", zerrors.ThrowNotFound(nil, "PROJ-uahkkord22", "Errors.NotFound")
 	}
 	return userRO, err
 }
 
-func getUserGrantResourceOwners(ctx context.Context, es handler.EventStore, instanceID, userID, projectID, grantID string) (string, string, string, error) {
-	userRO, projectRO, grantedOrg, err := getResourceOwners(ctx, es, instanceID, userID, projectID, grantID)
+func getUserGrantResourceOwners(ctx context.Context, es handler.EventStore, instanceID, userID, projectID, grantID string, reduced eventstore.Event) (string, string, string, error) {
+	userRO, projectRO, grantedOrg, err := getResourceOwners(ctx, es, instanceID, userID, projectID, grantID, reduced)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -427,14 +427,15 @@ func getUserGrantResourceOwners(ctx context.Context, es handler.EventStore, inst
 	return userRO, projectRO, grantedOrg, nil
 }
 
-func getResourceOwners(ctx context.Context, es handler.EventStore, instanceID, userID, projectID, grantID string) (userRO string, projectRO string, grantedOrg string, err error) {
+// getResourceOwners returns the organization of the user as it was when the reduced event happened.
+func getResourceOwners(ctx context.Context, es handler.EventStore, instanceID, userID, projectID, grantID string, reduced eventstore.Event) (userRO string, projectRO string, grantedOrg string, err error) {
 	builder := eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
 		AwaitOpenTransactions().
 		InstanceID(instanceID).
 		AddQuery().
 		AggregateTypes(user.AggregateType).
 		AggregateIDs(userID).
-		EventTypes(user.HumanRegisteredType, user.HumanAddedType, user.MachineAddedEventType)
+		EventTypes(user.HumanRegisteredType, user.HumanAddedType, user.MachineAddedEventType, user.UserV1AddedType, user.UserV1RegisteredType)
 
 	// if it's a project grant then we only need the resourceowner for the projectgrant, else the project
 	if grantID != "" {
@@ -461,6 +462,7 @@ func getResourceOwners(ctx context.Context, es handler.EventStore, instanceID, u
 		return "", "", "", err
 	}
 
+	var firstUserRO string
 	// sorted ascending
 	for _, event := range events {
 		switch e := event.(type) {
@@ -469,8 +471,19 @@ func getResourceOwners(ctx context.Context, es handler.EventStore, instanceID, u
 		case *project.ProjectAddedEvent:
 			projectRO = e.Aggregate().ResourceOwner
 		case *user.HumanRegisteredEvent, *user.HumanAddedEvent, *user.MachineAddedEvent:
+			if firstUserRO == "" {
+				firstUserRO = e.Aggregate().ResourceOwner
+			}
+			// a user ID can be created again in another organization after its organization was removed
+			if eventstore.IsAfter(e, reduced) {
+				continue
+			}
 			userRO = e.Aggregate().ResourceOwner
 		}
+	}
+	if userRO == "" {
+		// a member or grant always follows a creation of its user, if the stored order says otherwise the first creation is the best answer
+		userRO = firstUserRO
 	}
 	return userRO, projectRO, grantedOrg, nil
 }
