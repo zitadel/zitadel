@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { statSync } from "node:fs";
 import { NextRequest } from "next/server";
+import { statSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("node:fs", () => ({ statSync: vi.fn(() => ({ isFile: () => true })) }));
 
-vi.mock("./lib/service-url", () => ({
+vi.mock("@/lib/server/service-url", () => ({
   getServiceConfig: () => ({ serviceConfig: { baseUrl: "https://idp.example.com" } }),
 }));
 vi.mock("./lib/server/security-settings", () => ({
@@ -103,9 +103,7 @@ describe("strict Login CSP", () => {
         headers: { "x-zitadel-csp-nonce": "caller-selected" },
       }),
     );
-    expect(response.headers.get("Content-Security-Policy")).toContain(
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-    );
+    expect(response.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'");
     expect(response.headers.get("x-middleware-request-x-zitadel-csp-nonce")).toBeNull();
   });
 });

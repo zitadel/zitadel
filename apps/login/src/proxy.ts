@@ -1,12 +1,12 @@
+import { buildCSP } from "@/lib/server/csp";
+import { applyCustomHeaders } from "@/lib/server/custom-headers";
+import { createLogger } from "@/lib/server/logger";
+import { getServiceConfig } from "@/lib/server/service-url";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildCSP } from "./lib/csp";
-import { applyCustomHeaders } from "./lib/custom-headers";
-import { createLogger } from "./lib/logger";
 import { getIframeOrigins } from "./lib/server/security-settings";
-import { getServiceConfig } from "./lib/service-url";
 
 const logger = createLogger("middleware");
 
@@ -49,7 +49,9 @@ export async function proxy(request: NextRequest) {
     let found = false;
     try {
       found = file.startsWith(root + "/") && !!statSync(file, { throwIfNoEntry: false })?.isFile();
-    } catch {}
+    } catch {
+      // Treat unreadable chunks like missing files instead of exposing an error shell.
+    }
     if (!found) return new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   }
 
