@@ -32,6 +32,7 @@ import (
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/execution"
 	"github.com/zitadel/zitadel/internal/id"
+	"github.com/zitadel/zitadel/internal/notification/channels/smtp"
 	"github.com/zitadel/zitadel/internal/notification/handlers"
 	"github.com/zitadel/zitadel/internal/query/projection"
 	static_config "github.com/zitadel/zitadel/internal/static/config"
@@ -81,6 +82,7 @@ func NewConfig(cmd *cobra.Command, v *viper.Viper) (*Config, instrumentation.Shu
 		viper.DecodeHook(mapstructure.ComposeDecodeHookFunc(
 			hooks.SliceTypeStringDecode[*domain.CustomMessageText],
 			hooks.SliceTypeStringDecode[authz.RoleMapping],
+			hooks.SliceTypeStringDecode[smtp.RuleConfig],
 			hooks.MapTypeStringDecode[string, *authz.SystemAPIUser],
 			hooks.MapHTTPHeaderStringDecode,
 			database.DecodeHook(false),
@@ -196,11 +198,13 @@ type Steps struct {
 	s74Apps7OIDCConfigsAddRegistrationToken *Apps7OIDCConfigsAddRegistrationToken
 	s75Apps7OIDCConfigsAddAppLinkConfig     *Apps7OIDCConfigsAddAppLinkConfig
 	s76Users14LoginEqualityIndexes          *Users14LoginEqualityIndexes
-	s77StampEventPositionAtInsert           *StampEventPositionAtInsert
 	s78UniqueConstraintOwners               *UniqueConstraintOwners
 	s80Users14InstanceResourceOwnerIndex    *Users14InstanceResourceOwnerIndex
-	s81SecurityPolicies3AddCIMD             *SecurityPolicies3AddClientIDMetadataDocument
+	s81CommandsToEventsClockTimestamp       *CommandsToEventsClockTimestamp
+	s82CurrentStatesInTxOrder               *CurrentStatesInTxOrder
+	s83SecurityPolicies3AddCIMD             *SecurityPolicies3AddClientIDMetadataDocument
 	BackfillUniqueConstraintOwners          *BackfillUniqueConstraintOwners
+	ProjectionCursorFinalize                *ProjectionCursorFinalize
 	RelationalTables                        *TransactionalTables
 }
 

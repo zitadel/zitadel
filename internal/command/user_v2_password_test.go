@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
+	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
@@ -195,6 +196,26 @@ func TestCommands_RequestPasswordResetReturnCode(t *testing.T) {
 			},
 			args: args{
 				ctx:    context.Background(),
+				userID: "userID",
+			},
+			wantErr: zerrors.ThrowPermissionDenied(nil, "AUTHZ-HKJD33", "Errors.PermissionDenied"),
+		},
+		{
+			name: "self-management without permission, denied",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(context.Background(), &user.NewAggregate("userID", "org1").Aggregate,
+								"username", "firstname", "lastname", "nickname", "displayname",
+								language.English, domain.GenderUnspecified, "email", false),
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckNotAllowed(),
+			},
+			args: args{
+				ctx:    authz.NewMockContext("instance1", "org1", "userID"),
 				userID: "userID",
 			},
 			wantErr: zerrors.ThrowPermissionDenied(nil, "AUTHZ-HKJD33", "Errors.PermissionDenied"),
@@ -476,6 +497,48 @@ func TestCommands_requestPasswordReset(t *testing.T) {
 			},
 			args: args{
 				ctx:    context.Background(),
+				userID: "userID",
+			},
+			res: res{
+				details: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+				code: nil,
+			},
+		},
+		{
+			name: "self-management without permission, code sent out",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(context.Background(), &user.NewAggregate("userID", "org1").Aggregate,
+								"username", "firstname", "lastname", "nickname", "displayname",
+								language.English, domain.GenderUnspecified, "email", false),
+						),
+					),
+					expectPush(
+						user.NewHumanPasswordCodeAddedEventV2(authz.NewMockContext("instance1", "org1", "userID"), &user.NewAggregate("userID", "org1").Aggregate,
+							&crypto.CryptoValue{
+								CryptoType: crypto.TypeEncryption,
+								Algorithm:  "enc",
+								KeyID:      "id",
+								Crypted:    []byte("code"),
+							},
+							10*time.Minute,
+							domain.NotificationTypeEmail,
+							"http://example.com/{{.user}}/password/{{.code}}",
+							false,
+							"",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckNotAllowed(),
+				newCode:         mockEncryptedCode("code", 10*time.Minute),
+				loginPaths:      expectLoginPathsDefaultPasswordSetURLTemplate("http://example.com/{{.user}}/password/{{.code}}"),
+			},
+			args: args{
+				ctx:    authz.NewMockContext("instance1", "org1", "userID"),
 				userID: "userID",
 			},
 			res: res{

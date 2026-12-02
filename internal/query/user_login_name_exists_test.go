@@ -1,9 +1,11 @@
 package query
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -45,6 +47,40 @@ func TestNewUserLoginNameExistsQuery_ContainsFallsBackToView(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, sql, "projections.login_names3")
 	assert.Contains(t, strings.ToLower(sql), "login_name")
+}
+
+func TestNewUserLoginNameExistsQuery_EmptyPatternIsNoop(t *testing.T) {
+	for _, comparison := range []TextComparison{
+		TextStartsWith,
+		TextStartsWithIgnoreCase,
+		TextEndsWith,
+		TextEndsWithIgnoreCase,
+		TextContains,
+		TextContainsIgnoreCase,
+	} {
+		t.Run(fmt.Sprintf("comparison_%d", comparison), func(t *testing.T) {
+			qry, err := NewUserLoginNameExistsQuery("", comparison)
+			require.NoError(t, err)
+			_, ok := qry.(noopSearchQuery)
+			require.True(t, ok)
+			assert.Nil(t, qry.comp())
+
+			builder := sq.Select("id").From("users")
+			sql, _, err := qry.toQuery(builder).ToSql()
+			require.NoError(t, err)
+			assert.NotContains(t, sql, "login_names3")
+			assert.NotContains(t, strings.ToLower(sql), " in (")
+		})
+	}
+}
+
+func TestNewUserLoginNameExistsQuery_EmptyEqualsStillFilters(t *testing.T) {
+	qry, err := NewUserLoginNameExistsQuery("", TextEqualsIgnoreCase)
+	require.NoError(t, err)
+	_, ok := qry.(noopSearchQuery)
+	assert.False(t, ok)
+	_, ok = qry.(*loginNameEqualsFilter)
+	assert.True(t, ok)
 }
 
 func TestExtractLoginEqualitySeeks_LoginNameAndOrg(t *testing.T) {
@@ -120,7 +156,7 @@ func TestExtractLoginEqualitySeeks_NestedAndExtractsLoginName(t *testing.T) {
 	assert.Equal(t, orgQuery, remaining[0])
 }
 
-func TestPrepareUsersQuery_LoginNameEqualsUsesIndexedJoin(t *testing.T) {
+func TestPrepareUsersQuery_LoginNameEqualsUsesIndexedSeek(t *testing.T) {
 	ctx := authz.WithInstanceID(t.Context(), "inst-1")
 	loginNameQuery, err := NewUserLoginNameExistsQuery("user165000@org.localhost", TextEqualsIgnoreCase)
 	require.NoError(t, err)
@@ -133,7 +169,10 @@ func TestPrepareUsersQuery_LoginNameEqualsUsesIndexedJoin(t *testing.T) {
 	require.NoError(t, err)
 
 	inner, outer := splitUsersPageSQL(t, sql)
-	assert.Contains(t, inner, "INNER JOIN")
+	// Matching IDs are collected into an array and looked up by primary key,
+	// so the plan cannot walk the whole instance in ID order.
+	assert.Contains(t, inner, UserIDCol.identifier()+" = ANY(ARRAY(SELECT matches.id FROM (")
+	assert.NotContains(t, inner, "INNER JOIN")
 	assert.Contains(t, inner, "login_name_matches")
 	assert.GreaterOrEqual(t, strings.Count(sql, "login_name_matches"), 2)
 	assert.Contains(t, inner, "login_names3_users")
@@ -590,7 +629,7 @@ func TestPrepareUsersCountQuery_MetadataUsesDistinct(t *testing.T) {
 	assert.NotContains(t, sql, "login_names3")
 }
 
-func TestPrepareUsersCountQuery_LoginNameEqualsUsesIndexedJoin(t *testing.T) {
+func TestPrepareUsersCountQuery_LoginNameEqualsUsesIndexedSeek(t *testing.T) {
 	ctx := authz.WithInstanceID(t.Context(), "inst-1")
 	loginNameQuery, err := NewUserLoginNameExistsQuery("user@org.localhost", TextEqualsIgnoreCase)
 	require.NoError(t, err)
@@ -603,6 +642,7 @@ func TestPrepareUsersCountQuery_LoginNameEqualsUsesIndexedJoin(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, sql, "SELECT COUNT(*)")
+	assert.Contains(t, sql, UserIDCol.identifier()+" = ANY(ARRAY(SELECT matches.id FROM (")
 	assert.Contains(t, sql, "AS matches")
 	assert.Contains(t, sql, "login_name_matches")
 	assert.Contains(t, sql, "login_names3_users")
@@ -647,7 +687,12 @@ func usersPageSubquery(t *testing.T, stmt string) string {
 
 func splitUsersPageSQL(t *testing.T, stmt string) (inner, outer string) {
 	t.Helper()
-	fromIdx := strings.Index(stmt, "FROM (SELECT")
+	// The total subquery comes first and can contain "FROM (SELECT" itself.
+	start := max(strings.Index(stmt, ") AS total "), 0)
+	fromIdx := strings.Index(stmt[start:], "FROM (SELECT")
+	if fromIdx >= 0 {
+		fromIdx += start
+	}
 	pageIdx := strings.Index(stmt, ") AS page")
 	if fromIdx < 0 || pageIdx < 0 || pageIdx <= fromIdx {
 		t.Fatalf("page subquery not found: %s", stmt)

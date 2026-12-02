@@ -78,6 +78,7 @@ Errors:
     NotFound: "找不到用户"
     AlreadyExists: "用户已存在"
     NotFoundOnOrg: "在所选组织中找不到用户"
+    IDAmbiguous: "用户 ID 已被多次创建。在此问题解决之前，无法颁发新的凭据"
     NotAllowedOrg: "用户不是所需组织的成员"
     UserIDMissing: "缺少用户 ID"
     UserIDWrong: "请求用户不等于经过身份验证的用户"
@@ -547,6 +548,7 @@ Errors:
     NotExisting: "AuthRequest不存在"
     WrongLoginClient: "其他登录客户端创建的AuthRequest"
     AlreadyHandled: "身份验证请求已被处理"
+    NotAuthenticated: "用户未认证"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token 无效"
     Token:
@@ -659,6 +661,8 @@ EventTypes:
     removed: "目标已删除"
   user:
     added: "已添加用户"
+    notification:
+      rejected: "通知已拒绝"
     selfregistered: "自注册用户"
     initialization:
       code:
