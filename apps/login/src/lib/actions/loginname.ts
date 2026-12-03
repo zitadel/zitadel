@@ -555,6 +555,11 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
       if (methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD)) {
         // password authentication is not allowed
+        const idpResp = await redirectUserToIDP(userId, organization);
+        if (idpResp?.redirect || idpResp?.samlData) {
+          return idpResp;
+        }
+
         if (ignoreUnknownUsernames) {
           return preventUserEnumeration(command.organization);
         }
