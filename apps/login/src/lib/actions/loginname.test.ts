@@ -737,6 +737,65 @@ describe("sendLoginname", () => {
         expect(mockStartIdentityProviderFlow).not.toHaveBeenCalled();
         expect(result).toEqual({ redirect: "/password?loginName=user%40example.com" });
       });
+
+      test("should return the IDP flow error when password and OTP, local authentication is not allowed and the organization IDP flow cannot start", async () => {
+        mockGetLoginSettings.mockResolvedValue({ allowLocalAuthentication: false });
+        mockListAuthenticationMethodTypes.mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_EMAIL],
+        });
+        mockListIDPLinks.mockResolvedValue({ result: [] });
+        mockGetActiveIdentityProviders.mockResolvedValue({
+          identityProviders: [{ id: "org-idp-123", type: 0, options: { isCreationAllowed: true } }],
+        });
+        mockStartIdentityProviderFlow.mockResolvedValue({});
+
+        const result = await sendLoginname({
+          loginName: "user@example.com",
+        });
+
+        expect(result).toEqual({ error: "errors.couldNotStartIDPFlow" });
+      });
+
+      test("should redirect to password when password and OTP, ignoreUnknownUsernames is true and only the user's organization disallows local authentication", async () => {
+        mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) =>
+          organization === "org123"
+            ? { allowLocalAuthentication: false, ignoreUnknownUsernames: true }
+            : { allowLocalAuthentication: true, ignoreUnknownUsernames: true },
+        );
+        mockListAuthenticationMethodTypes.mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_EMAIL],
+        });
+        mockListIDPLinks.mockResolvedValue({ result: [] });
+        mockGetActiveIdentityProviders.mockResolvedValue({
+          identityProviders: [{ id: "instance-idp", type: 0, options: { isCreationAllowed: true } }],
+        });
+        mockStartIdentityProviderFlow.mockResolvedValue({ url: "https://instance-idp.example.com/auth" });
+
+        const result = await sendLoginname({
+          loginName: "user@example.com",
+        });
+
+        expect(mockStartIdentityProviderFlow).not.toHaveBeenCalled();
+        expect(result).toEqual({ redirect: "/password?loginName=user%40example.com" });
+      });
+
+      test("should redirect to IDP when password and OTP, ignoreUnknownUsernames is true and unknown users are sent to the same IDP", async () => {
+        mockGetLoginSettings.mockResolvedValue({ allowLocalAuthentication: false, ignoreUnknownUsernames: true });
+        mockListAuthenticationMethodTypes.mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_EMAIL],
+        });
+        mockListIDPLinks.mockResolvedValue({ result: [] });
+        mockGetActiveIdentityProviders.mockResolvedValue({
+          identityProviders: [{ id: "instance-idp", type: 0, options: { isCreationAllowed: true } }],
+        });
+        mockStartIdentityProviderFlow.mockResolvedValue({ url: "https://instance-idp.example.com/auth" });
+
+        const result = await sendLoginname({
+          loginName: "user@example.com",
+        });
+
+        expect(result).toEqual({ redirect: "https://instance-idp.example.com/auth" });
+      });
     });
   });
 

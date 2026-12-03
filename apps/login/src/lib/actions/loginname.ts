@@ -253,6 +253,20 @@ export async function sendLoginname(command: SendLoginnameCommand) {
     }
   };
 
+  // With enumeration protection on, a known user may only be sent to an IdP when an unknown
+  // login name would be sent there too, so this resolves settings the way the user-not-found path does.
+  const loginSettingsForUnknownUsers = async (organization?: string) => {
+    if (organization && organization !== command.organization) {
+      return getLoginSettings({ serviceConfig, organization });
+    }
+    if (!command.organization && command.defaultOrganization) {
+      return (
+        (await getLoginSettings({ serviceConfig, organization: command.defaultOrganization })) ?? loginSettingsByContext
+      );
+    }
+    return loginSettingsByContext;
+  };
+
   // Used when the user has more than one identity provider and none can be picked automatically.
   const redirectToIDPSelection = (organization?: string) => {
     const params = new URLSearchParams();
@@ -555,9 +569,11 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
       if (methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD)) {
         // password authentication is not allowed
-        const idpResp = await redirectUserToIDP(userId, organization);
-        if (idpResp?.redirect || idpResp?.samlData) {
-          return idpResp;
+        if (!ignoreUnknownUsernames || !(await loginSettingsForUnknownUsers(organization))?.allowLocalAuthentication) {
+          const idpResp = await redirectUserToIDP(userId, organization);
+          if (idpResp) {
+            return idpResp;
+          }
         }
 
         if (ignoreUnknownUsernames) {
