@@ -9,6 +9,7 @@
     "addAnother": "Nog een account toevoegen",
     "noResults": "Geen accounts gevonden",
     "verified": "geverifieerd",
+    "expires": "Verloopt {time}",
     "expired": "verlopen"
   },
   "logout": {
