@@ -82,6 +82,12 @@ users_by_login_name: ensure_modules bundle
 create_humans: ensure_modules ensure_key_pair bundle
 	${K6} run --summary-trend-stats "min,avg,max,p(50),p(95),p(99)" dist/create_humans.js --vus ${VUS} --duration ${DURATION}
 
+.PHONY: user_burst
+# The rates and durations come from BURST_* in the environment; --vus and --duration
+# would replace the scenarios, so VUS and DURATION are ignored here.
+user_burst: ensure_modules bundle
+	${K6} run --summary-trend-stats "min,avg,max,p(50),p(95),p(99)" dist/user_burst.js --out csv=output/user_burst_${DATE}.csv
+
 .PHONY: lint
 lint:
 	npm i

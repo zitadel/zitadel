@@ -104,10 +104,31 @@ async function readUserAfterCreate(path: string, userId: string, org: Org, acces
 
 const createHumanTrend = new Trend('user_create_human_duration', true);
 export async function createHuman(username: string, org: Org, accessToken: string): Promise<Human> {
+  const res = await addHuman(username, org, accessToken);
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`unable to create user(username: ${username}) status: ${res.status} body: ${res.body}`);
+  }
+
+  const userId = res.json('userId') as string;
+  const read = await readUserAfterCreate('/v2/users', userId, org, accessToken);
+  if (!read.user) {
+    throw new Error(
+      `user ${userId} not readable with login names after create ` +
+        `(username: ${username}, attempts: ${read.attempts}, last status: ${read.lastStatus}, ` +
+        `last body: ${read.lastBody})`,
+    );
+  }
+  return read.user as unknown as Human;
+}
+
+// addHuman only sends the create request. It does not wait for the user to become readable,
+// so callers that need the projected user use createHuman.
+export async function addHuman(username: string, org: Org, accessToken: string, userId?: string) {
   const res = await http.asyncRequest(
     'POST',
     url('/v2/users/human'),
     JSON.stringify({
+      userId: userId,
       username: username,
       organization: {
         orgId: org.organizationId,
@@ -135,24 +156,13 @@ export async function createHuman(username: string, org: Org, accessToken: strin
   );
 
   if (
-    !check(res, {
+    check(res, {
       'create user is status ok': (r) => r.status >= 200 && r.status < 300,
     })
   ) {
-    throw new Error(`unable to create user(username: ${username}) status: ${res.status} body: ${res.body}`);
+    createHumanTrend.add(res.timings.duration);
   }
-  createHumanTrend.add(res.timings.duration);
-
-  const userId = res.json('userId') as string;
-  const read = await readUserAfterCreate('/v2/users', userId, org, accessToken);
-  if (!read.user) {
-    throw new Error(
-      `user ${userId} not readable with login names after create ` +
-        `(username: ${username}, attempts: ${read.attempts}, last status: ${read.lastStatus}, ` +
-        `last body: ${read.lastBody})`,
-    );
-  }
-  return read.user as unknown as Human;
+  return res;
 }
 
 const setEmailOTPOnHumanTrend = new Trend('set_human_email_otp_duration', true);
