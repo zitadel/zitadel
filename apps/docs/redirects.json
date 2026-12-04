@@ -3263,5 +3263,80 @@
     "source": "/reference/api/group/:path*",
     "destination": "/api-under-development",
     "permanent": false
+  },
+  {
+    "source": "/legal/terms-of-service",
+    "destination": "https://zitadel.com/legal/terms-of-service",
+    "permanent": true
+  },
+  {
+    "source": "/legal/data-processing-agreement",
+    "destination": "https://zitadel.com/legal/data-processing-agreement",
+    "permanent": true
+  },
+  {
+    "source": "/legal/subprocessors",
+    "destination": "https://trust.zitadel.com/subprocessors",
+    "permanent": true
+  },
+  {
+    "source": "/legal/annex-support-services",
+    "destination": "https://zitadel.com/legal/terms-of-service#appendix-a-support-service-description",
+    "permanent": true
+  },
+  {
+    "source": "/legal/service-description/support-services",
+    "destination": "https://zitadel.com/legal/terms-of-service#appendix-a-support-service-description",
+    "permanent": true
+  },
+  {
+    "source": "/legal/service-description/service-level-description",
+    "destination": "https://zitadel.com/legal/terms-of-service#appendix-b-service-level-description",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/privacy-policy",
+    "destination": "https://zitadel.com/legal/privacy-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/acceptable-use-policy",
+    "destination": "https://zitadel.com/legal/acceptable-use-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/account-lockout-policy",
+    "destination": "https://zitadel.com/legal/account-lockout-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/brand-trademark-policy",
+    "destination": "https://zitadel.com/legal/brand-trademark-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/rate-limit-policy",
+    "destination": "https://zitadel.com/legal/rate-limit-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/refund-policy",
+    "destination": "https://zitadel.com/legal/refund-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal/policies/vulnerability-disclosure-policy",
+    "destination": "https://zitadel.com/legal/vulnerability-disclosure-policy",
+    "permanent": true
+  },
+  {
+    "source": "/legal",
+    "destination": "https://zitadel.com/legal",
+    "permanent": true
+  },
+  {
+    "source": "/legal/:path*",
+    "destination": "https://zitadel.com/legal",
+    "permanent": true
   }
 ]

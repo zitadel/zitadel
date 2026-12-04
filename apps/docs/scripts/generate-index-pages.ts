@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Adjust path if needed to point to your actual sidebar file
-import { guidesSidebar, apisSidebar, legalSidebar } from '../lib/sidebar-data';
+import { guidesSidebar, apisSidebar } from '../lib/sidebar-data';
 
 const CONTENT_DIR = path.join(process.cwd(), 'content');
 
@@ -55,7 +55,7 @@ function getItemHref(item: any, urlPrefix: string): string {
   else if (item.type === 'link' && item.href) {
     // If external, return immediately
     if (item.href.startsWith('http')) return item.href;
-    // If absolute path provided manually, return it (e.g. /legal/...)
+    // If absolute path provided manually, return it (e.g. /guides/...)
     if (item.href.startsWith('/')) return item.href;
     segment = cleanPath(item.href);
   }
@@ -215,7 +215,6 @@ console.log('--- Scanning Sidebar for Virtual Pages ---');
 console.log(`\nProcessing: Latest`);
 traverse(guidesSidebar, CONTENT_DIR, '');
 traverse(apisSidebar, CONTENT_DIR, '');
-traverse(legalSidebar, CONTENT_DIR, '');
 
 // 2. Generate for Versions
 if (fs.existsSync(VERSIONS_FILE)) {
@@ -233,7 +232,6 @@ if (fs.existsSync(VERSIONS_FILE)) {
     // If double docs persist here, change this to just `/${v.param}` or verify version routing.
     traverse(guidesSidebar, versionDir, `/${v.param}`);
     traverse(apisSidebar, versionDir, `/${v.param}`);
-    traverse(legalSidebar, versionDir, `/${v.param}`);
   });
 }
 
