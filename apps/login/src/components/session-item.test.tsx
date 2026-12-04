@@ -2,7 +2,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { AbstractIntlMessages, NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import de from "../../locales/de.json";
 import tr from "../../locales/tr.json";
 import { SessionClearItem } from "./session-clear-item";
@@ -20,6 +20,16 @@ vi.mock("./avatar", () => ({ Avatar: () => null }));
 
 const now = new Date("2026-12-03T12:00:00Z");
 const HOUR = 60 * 60 * 1000;
+
+// the validity of a session is checked against the current date, so freeze it at `now`,
+// leaving the timers real for the tooltip
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 function timestamp(offset: number) {
   return { seconds: BigInt((now.getTime() + offset) / 1000), nanos: 0 };
