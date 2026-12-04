@@ -18,12 +18,6 @@ export const baseOptions: BaseLayoutProps = {
       active: 'nested-url',
       icon: <Code2 />,
     },
-    {
-      text: 'Legal',
-      url: '/legal/terms-of-service',
-      active: 'nested-url',
-      icon: <Server />, // Using Server icon as placeholder or pick another one
-    },
   ],
   githubUrl: 'https://github.com/zitadel/zitadel',
 };
