@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/metric"
 	sdk_metric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -406,6 +407,61 @@ func Test_newMeterProvider_autoexport(t *testing.T) {
 				assert.NoError(t, gotErr)
 				assert.NotNil(t, got)
 			}
+		})
+	}
+}
+
+func Test_metricView(t *testing.T) {
+	tests := []struct {
+		name            string
+		dropInstruments []string
+		wantExported    []string
+	}{
+		{
+			name:         "no drop list exports everything",
+			wantExported: []string{"rpc.server.duration", "rpc.server.request.size", "rpc.client.call.duration", "http.server.request.duration"},
+		},
+		{
+			name:            "exact names are dropped",
+			dropInstruments: []string{"rpc.server.request.size", "", "http.server.request.duration"},
+			wantExported:    []string{"rpc.server.duration", "rpc.client.call.duration"},
+		},
+		{
+			name:            "wildcards are dropped",
+			dropInstruments: []string{"rpc.client.*", "rpc.server.request.si?e"},
+			wantExported:    []string{"rpc.server.duration", "http.server.request.duration"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := sdk_metric.NewManualReader()
+			provider := sdk_metric.NewMeterProvider(
+				sdk_metric.WithReader(reader),
+				sdk_metric.WithView(metricView(tt.dropInstruments)),
+			)
+			meter := provider.Meter(t.Name())
+			// otelhttp scope also matches the attribute filter view,
+			// which must not take precedence over the drop list.
+			httpMeter := provider.Meter(otelhttp.ScopeName)
+
+			for _, name := range []string{"rpc.server.duration", "rpc.server.request.size", "rpc.client.call.duration"} {
+				h, err := meter.Float64Histogram(name)
+				require.NoError(t, err)
+				h.Record(t.Context(), 1)
+			}
+			h, err := httpMeter.Float64Histogram("http.server.request.duration")
+			require.NoError(t, err)
+			h.Record(t.Context(), 1)
+
+			var rm metricdata.ResourceMetrics
+			require.NoError(t, reader.Collect(t.Context(), &rm))
+			var got []string
+			for _, sm := range rm.ScopeMetrics {
+				for _, m := range sm.Metrics {
+					got = append(got, m.Name)
+				}
+			}
+			assert.ElementsMatch(t, tt.wantExported, got)
 		})
 	}
 }
