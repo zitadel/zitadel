@@ -9,6 +9,7 @@
     "addAnother": "إضافة حساب آخر",
     "noResults": "لم يتم العثور على حسابات",
     "verified": "تم التحقق",
+    "expires": "تنتهي الصلاحية {time}",
     "expired": "منتهي الصلاحية"
   },
   "logout": {

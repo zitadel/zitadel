@@ -9,6 +9,7 @@
     "addAnother": "Добавить другой аккаунт",
     "noResults": "Аккаунты не найдены",
     "verified": "проверенный",
+    "expires": "Истекает {time}",
     "expired": "истёк"
   },
   "logout": {
