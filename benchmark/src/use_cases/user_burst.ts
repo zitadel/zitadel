@@ -16,7 +16,8 @@ const createRate = Number(__ENV.BURST_CREATE_RATE || 200);
 const createSeconds = Number(__ENV.BURST_CREATE_SECONDS || 500);
 const drainSeconds = Number(__ENV.BURST_DRAIN_SECONDS || 600);
 const deleteRate = Number(__ENV.BURST_DELETE_RATE || 100);
-const deleteSeconds = Math.ceil((createRate * createSeconds) / deleteRate);
+// A delete rate of 0 skips the delete phase.
+const deleteSeconds = deleteRate > 0 ? Math.ceil((createRate * createSeconds) / deleteRate) : 0;
 
 export const options = {
   scenarios: {
@@ -29,22 +30,24 @@ export const options = {
       preAllocatedVUs: createRate,
       maxVUs: createRate * 4,
     },
-    remove: {
-      executor: 'constant-arrival-rate',
-      exec: 'remove',
-      rate: deleteRate,
-      timeUnit: '1s',
-      duration: `${deleteSeconds}s`,
-      startTime: `${createSeconds + drainSeconds}s`,
-      preAllocatedVUs: deleteRate * 2,
-      maxVUs: deleteRate * 6,
-    },
+    ...(deleteRate > 0 && {
+      remove: {
+        executor: 'constant-arrival-rate',
+        exec: 'remove',
+        rate: deleteRate,
+        timeUnit: '1s',
+        duration: `${deleteSeconds}s`,
+        startTime: `${createSeconds + drainSeconds}s`,
+        preAllocatedVUs: deleteRate * 2,
+        maxVUs: deleteRate * 6,
+      },
+    }),
     observe: {
       executor: 'constant-arrival-rate',
       exec: 'observe',
       rate: 1,
       timeUnit: '5s',
-      duration: `${createSeconds + drainSeconds + deleteSeconds + drainSeconds}s`,
+      duration: `${createSeconds + drainSeconds + (deleteRate > 0 ? deleteSeconds + drainSeconds : 0)}s`,
       preAllocatedVUs: 2,
       maxVUs: 4,
     },
