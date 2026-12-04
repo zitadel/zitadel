@@ -4,6 +4,7 @@ package oidc_test
 
 import (
 	"context"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -87,6 +88,10 @@ func TestServer_DeviceAuth(t *testing.T) {
 			require.NoError(t, err)
 			deviceAuthorization, err := rp.DeviceAuthorization(CTX, tt.scope, provider, nil)
 			require.NoError(t, err)
+			// The instance requires the login v2, which the integration config serves at the root:
+			// the device page is next to its login page.
+			assert.Equal(t, Instance.OIDCIssuer()+"/device", deviceAuthorization.VerificationURI)
+			assert.Equal(t, deviceAuthorization.VerificationURI+"?user_code="+url.QueryEscape(deviceAuthorization.UserCode), deviceAuthorization.VerificationURIComplete)
 
 			relyingPartyDone := make(chan struct{})
 			go func() {
