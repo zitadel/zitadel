@@ -263,6 +263,7 @@ func Setup(ctx context.Context, config *Config, steps *Steps, masterKey string) 
 	steps.s80Users14InstanceResourceOwnerIndex = &Users14InstanceResourceOwnerIndex{dbClient: dbClient}
 	steps.s81CommandsToEventsClockTimestamp = &CommandsToEventsClockTimestamp{dbClient: dbClient}
 	steps.s82CurrentStatesInTxOrder = &CurrentStatesInTxOrder{dbClient: dbClient}
+	steps.s83ProjectGrantMemberPermissions = &ProjectGrantMemberPermissions{dbClient: dbClient, eventstore: eventstoreClient}
 	if steps.BackfillUniqueConstraintOwners == nil {
 		steps.BackfillUniqueConstraintOwners = &BackfillUniqueConstraintOwners{}
 	}
@@ -438,6 +439,7 @@ func oneShotMigrations(steps *Steps) []migration.Migration {
 		steps.s78UniqueConstraintOwners,
 		steps.s80Users14InstanceResourceOwnerIndex,
 		steps.s81CommandsToEventsClockTimestamp,
+		steps.s83ProjectGrantMemberPermissions,
 	}
 }
 
