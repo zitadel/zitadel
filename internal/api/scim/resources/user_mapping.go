@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/muhlemmer/gu"
@@ -125,6 +126,10 @@ func (h *UsersHandler) mapToChangeHuman(ctx context.Context, scimUser *ScimUser)
 		human.Profile.FirstName = &scimUser.Name.GivenName
 		human.Profile.LastName = &scimUser.Name.FamilyName
 
+		if scimUser.Name.GivenName == "" || scimUser.Name.FamilyName == "" {
+			return nil, zerrors.ThrowInvalidArgument(nil, "SCIM-USN1", "The name of a user is mandatory")
+		}
+
 		// the direct mapping displayName => displayName has priority
 		// over the formatted name assignment
 		if *human.Profile.DisplayName == "" {
@@ -134,8 +139,11 @@ func (h *UsersHandler) mapToChangeHuman(ctx context.Context, scimUser *ScimUser)
 			scimUser.Name.Formatted = *human.Profile.DisplayName
 		}
 
-		if scimUser.Name.GivenName == "" || scimUser.Name.FamilyName == "" {
-			return nil, zerrors.ThrowInvalidArgument(nil, "SCIM-USN1", "The name of a user is mandatory")
+		if strings.TrimSpace(*human.Profile.DisplayName) == "" {
+			fallbackDisplayName := scimUser.Name.GivenName + " " + scimUser.Name.FamilyName
+			human.Profile.DisplayName = &fallbackDisplayName
+			scimUser.DisplayName = fallbackDisplayName
+			scimUser.Name.Formatted = fallbackDisplayName
 		}
 	} else {
 		return nil, zerrors.ThrowInvalidArgument(nil, "SCIM-USN2", "The name of a user is mandatory")
