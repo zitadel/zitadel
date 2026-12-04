@@ -55,6 +55,24 @@ If metrics were explicitly disabled in your configuration, re-enable them before
 
 Refer to the configuration documentation for details on enabling or adjusting metrics behavior.
 
+### Dropping metrics
+
+To reduce the number of exported time series, list the instrument names you don't need in `Instrumentation.Metric.DropInstruments`.
+Names may contain the wildcards `*` and `?`.
+Dropped instruments are neither recorded nor exported by any exporter.
+
+```yaml
+Instrumentation:
+  Metric:
+    DropInstruments:
+      - rpc.server.request.size
+      - rpc.server.response.size
+      - rpc.client.*
+```
+
+The same list can be set as a comma separated environment variable:
+`ZITADEL_INSTRUMENTATION_METRIC_DROPINSTRUMENTS=rpc.server.request.size,rpc.server.response.size`
+
 ## Next steps
 
 Choose how you want to collect and store metrics:
