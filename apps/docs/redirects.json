@@ -3281,7 +3281,12 @@
   },
   {
     "source": "/legal/annex-support-services",
-    "destination": "https://zitadel.com/legal/terms-of-service#appendix-a-support-service-description",
+    "destination": "https://zitadel.com/legal/enterprise-agreement-cloud",
+    "permanent": true
+  },
+  {
+    "source": "/legal/service-description/cloud-service-description",
+    "destination": "https://zitadel.com/legal/enterprise-agreement-cloud",
     "permanent": true
   },
   {
@@ -3337,6 +3342,11 @@
   {
     "source": "/legal/:path*",
     "destination": "https://zitadel.com/legal",
+    "permanent": true
+  },
+  {
+    "source": "/:version(v\\d+\\.\\d+)/legal/:path*",
+    "destination": "/legal/:path*",
     "permanent": true
   }
 ]
