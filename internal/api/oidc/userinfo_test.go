@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"testing"
 	"time"
 
@@ -861,10 +860,37 @@ func Test_runUserinfoExecutionTargets(t *testing.T) {
 }
 
 func Test_grantAudience(t *testing.T) {
-	assert.Nil(t, grantAudience(nil, "projID", false))
-	assert.Equal(t, []string{"projID"}, grantAudience(nil, "projID", true))
-	assert.Equal(t, []string{"projID", "other"}, grantAudience([]string{"projID", "other"}, "projID", true))
-	assert.Equal(t, []string{"other", "projID"}, grantAudience([]string{"other"}, "projID", true))
+	assert.Nil(t, grantAudience(nil, ""))
+	assert.Equal(t, []string{"other"}, grantAudience([]string{"other"}, ""))
+	assert.Equal(t, []string{"projID"}, grantAudience(nil, "projID"))
+	assert.Equal(t, []string{"projID", "other"}, grantAudience([]string{"projID", "other"}, "projID"))
+	assert.Equal(t, []string{"other", "projID"}, grantAudience([]string{"other"}, "projID"))
+}
+
+func Test_flatRolesProjectID(t *testing.T) {
+	audScope := func(projectID string) string {
+		return domain.ProjectIDScope + projectID + domain.AudSuffix
+	}
+	tests := []struct {
+		name               string
+		scope              []string
+		projectID          string
+		currentProjectOnly bool
+		want               string
+	}{
+		{"scope absent", []string{oidc.ScopeOpenID, audScope("aud1")}, "projID", false, ""},
+		{"client project", []string{ScopeProjectRolesFlat}, "projID", false, "projID"},
+		{"client project wins over audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "projID", false, "projID"},
+		{"no client project, no audience", []string{ScopeProjectRolesFlat}, "", false, ""},
+		{"no client project, single audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "", false, "aud1"},
+		{"no client project, multiple audiences", []string{ScopeProjectRolesFlat, audScope("aud1"), audScope("aud2")}, "", false, ""},
+		{"current project only ignores audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "", true, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, flatRolesProjectID(context.Background(), tt.scope, tt.projectID, tt.currentProjectOnly))
+		})
+	}
 }
 
 func Test_assertRoles_flat(t *testing.T) {
@@ -937,9 +963,9 @@ func Test_assertRoles_flat(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			roleAudience, requestedRoles := prepareRoles(context.Background(), tt.args.scope, "projID", tt.args.projectRoleAsr, false)
-			flat := slices.Contains(tt.args.scope, ScopeProjectRolesFlat)
+			flatProjectID := flatRolesProjectID(context.Background(), tt.args.scope, "projID", false)
 			info := &oidc.UserInfo{}
-			assertRoles("projID", &query.OIDCUserInfo{UserGrants: tt.args.grants}, roleAudience, requestedRoles, tt.args.roleAssertion, flat, info)
+			assertRoles("projID", &query.OIDCUserInfo{UserGrants: tt.args.grants}, roleAudience, requestedRoles, tt.args.roleAssertion, flatProjectID, info)
 			gotFlat, ok := info.Claims[ClaimProjectRolesFlat]
 			if tt.wantFlat == nil {
 				assert.False(t, ok, "flat claim must be omitted")
@@ -950,4 +976,19 @@ func Test_assertRoles_flat(t *testing.T) {
 			assert.Equal(t, tt.wantMapClaims, gotMap, "map claims")
 		})
 	}
+}
+
+func Test_assertRoles_flat_clientWithoutProject(t *testing.T) {
+	grants := []query.UserGrant{
+		{ProjectID: "aud1", Roles: []string{"writer", "reader"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+		{ProjectID: "aud2", Roles: []string{"owner"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+	}
+	scope := []string{ScopeProjectRolesFlat, domain.ProjectIDScope + "aud1" + domain.AudSuffix}
+	roleAudience, requestedRoles := prepareRoles(context.Background(), scope, "", false, false)
+	flatProjectID := flatRolesProjectID(context.Background(), scope, "", false)
+	info := &oidc.UserInfo{}
+	assertRoles("", &query.OIDCUserInfo{UserGrants: grants}, roleAudience, requestedRoles, true, flatProjectID, info)
+	assert.Equal(t, []string{"reader", "writer"}, info.Claims[ClaimProjectRolesFlat])
+	assert.NotContains(t, info.Claims, ClaimProjectRoles)
+	assert.NotContains(t, info.Claims, fmt.Sprintf(ClaimProjectRolesFormat, "aud1"))
 }

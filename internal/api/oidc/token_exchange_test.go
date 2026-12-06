@@ -267,6 +267,7 @@ func Test_isTokenExchangeAuthorizationScope(t *testing.T) {
 		{oidc.ScopeEmail, false},
 		{oidc.ScopeOfflineAccess, true},
 		{ScopeProjectsRoles, true},
+		{ScopeProjectRolesFlat, true},
 		{ScopeProjectRolePrefix + "admin", true},
 		{domain.ProjectIDScope + "proj" + domain.AudSuffix, true},
 		{domain.OrgRoleIDScope + "388047065096336384", false},
@@ -289,6 +290,7 @@ func Test_isTokenExchangeRestrictionScope(t *testing.T) {
 		{oidc.ScopeOpenID, false},
 		{oidc.ScopeOfflineAccess, false},
 		{ScopeProjectsRoles, false},
+		{ScopeProjectRolesFlat, false},
 		{domain.OrgIDScope + "388047065096336384", false},
 		{ScopeProjectRolePrefix + "admin", false},
 	}

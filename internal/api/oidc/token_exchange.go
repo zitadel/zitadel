@@ -361,7 +361,7 @@ func applyOrgRoleIDScopeDownscoping(requested, ceilingScopes []string) ([]string
 // Restriction scopes are intentionally excluded — see isTokenExchangeRestrictionScope.
 func isTokenExchangeAuthorizationScope(scope string) bool {
 	switch scope {
-	case oidc.ScopeOfflineAccess, ScopeProjectsRoles:
+	case oidc.ScopeOfflineAccess, ScopeProjectsRoles, ScopeProjectRolesFlat:
 		return true
 	}
 	if strings.HasPrefix(scope, ScopeProjectRolePrefix) {
