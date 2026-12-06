@@ -1377,6 +1377,8 @@ DefaultInstance:
     Config:
      RSABits: "2048" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_BITS
      RSAHasher: "sha256" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_HASHER
+     # Used only when Type is "mldsa"; listed here so it can be set from the environment.
+     MLDSAParameterSet: "MLDSA65" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_MLDSAPARAMETERSET
   # WebKeys:
   #  Type: "ecdsa"
   #  Config:

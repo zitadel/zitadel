@@ -448,10 +448,20 @@ func setupFeatures(validations *[]preparation.Validation, features *InstanceFeat
 }
 
 func setupWebKeys(c *Commands, validations *[]preparation.Validation, instanceID string, setup *InstanceSetup) error {
-	var conf crypto.WebKeyConfig
+	conf, err := instanceWebKeyConfig(setup)
+	if err != nil || conf == nil {
+		return err
+	}
+	*validations = append(*validations, c.prepareGenerateInitialWebKeys(instanceID, conf))
+	return nil
+}
+
+// instanceWebKeyConfig is the configuration of a new instance's initial web keys,
+// nil when they are disabled.
+func instanceWebKeyConfig(setup *InstanceSetup) (conf crypto.WebKeyConfig, err error) {
 	switch setup.WebKeys.Type {
 	case crypto.WebKeyConfigTypeUnspecified:
-		return nil // config disabled, skip
+		return nil, nil // config disabled, skip
 	case crypto.WebKeyConfigTypeRSA:
 		conf = &crypto.WebKeyRSAConfig{
 			Bits:   setup.WebKeys.Config.RSABits,
@@ -464,14 +474,17 @@ func setupWebKeys(c *Commands, validations *[]preparation.Validation, instanceID
 	case crypto.WebKeyConfigTypeED25519:
 		conf = &crypto.WebKeyED25519Config{}
 	case crypto.WebKeyConfigTypeMLDSA:
+		parameterSet := setup.WebKeys.Config.MLDSAParameterSet
+		if parameterSet == crypto.MLDSAParameterSetUnspecified {
+			parameterSet = crypto.MLDSAParameterSetMLDSA65
+		}
 		conf = &crypto.WebKeyMLDSAConfig{
-			ParameterSet: setup.WebKeys.Config.MLDSAParameterSet,
+			ParameterSet: parameterSet,
 		}
 	default:
-		return zerrors.ThrowInternalf(nil, "COMMAND-sieX0", "Errors.Internal unknown web key type %q", setup.WebKeys.Type)
+		return nil, zerrors.ThrowInternalf(nil, "COMMAND-sieX0", "Errors.Internal unknown web key type %q", setup.WebKeys.Type)
 	}
-	*validations = append(*validations, c.prepareGenerateInitialWebKeys(instanceID, conf))
-	return nil
+	return conf, nil
 }
 
 func setupOIDCSettings(commands *Commands, validations *[]preparation.Validation, oidcSettings *OIDCSettings, instanceAgg *instance.Aggregate) {

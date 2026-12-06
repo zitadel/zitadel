@@ -119,7 +119,7 @@ message ED25519 {}
 message MLDSA {
   // Parameter set of the ML-DSA key. Default is ML-DSA-65.
   MLDSAParameterSet parameter_set = 1 [
-    (validate.rules).enum = {defined_only: true, not_in: [0]},
+    (validate.rules).enum = {defined_only: true},
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
       default: "MLDSA_PARAMETER_SET_65";
     }

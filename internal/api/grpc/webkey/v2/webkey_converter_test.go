@@ -543,3 +543,14 @@ func Test_webKeyMLDSAConfigToPb(t *testing.T) {
 		})
 	}
 }
+
+// An omitted ML-DSA parameter set passes validation and becomes the documented
+// ML-DSA-65 default; a value outside the enum is still refused.
+func Test_mldsaConfig_validationAndDefault(t *testing.T) {
+	empty := &webkey.MLDSA{}
+	assert.NoError(t, empty.Validate())
+	assert.Equal(t, &crypto.WebKeyMLDSAConfig{ParameterSet: crypto.MLDSAParameterSetMLDSA65}, mldsaToCrypto(empty))
+
+	assert.Error(t, (&webkey.MLDSA{ParameterSet: webkey.MLDSAParameterSet(99)}).Validate())
+	assert.NoError(t, (&webkey.MLDSA{ParameterSet: webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87}).Validate())
+}
