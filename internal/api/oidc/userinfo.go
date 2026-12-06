@@ -97,6 +97,7 @@ func (s *Server) userInfo(
 		rawUserInfo                  *oidc.UserInfo
 		qu                           *query.OIDCUserInfo
 		roleAudience, requestedRoles []string
+		flatRoles                    bool
 	)
 	return func(ctx context.Context, roleAssertion bool, triggerType domain.TriggerType, actor *domain.TokenActor) (_ *oidc.UserInfo, err error) {
 		once.Do(func() {
@@ -104,8 +105,9 @@ func (s *Server) userInfo(
 			defer func() { span.EndWithError(err) }()
 
 			roleAudience, requestedRoles = prepareRoles(ctx, scope, projectID, projectRoleAssertion, currentProjectOnly)
+			flatRoles = projectID != "" && slices.Contains(scope, ScopeProjectRolesFlat)
 			roleOrgIDs := domain.RoleOrgIDsFromScope(scope)
-			qu, err = s.query.GetOIDCUserInfo(ctx, userID, roleAudience, roleOrgIDs...)
+			qu, err = s.query.GetOIDCUserInfo(ctx, userID, grantAudience(roleAudience, projectID, flatRoles), roleOrgIDs...)
 			if err != nil {
 				return
 			}
@@ -123,7 +125,7 @@ func (s *Server) userInfo(
 			Address:         rawUserInfo.Address,
 			Claims:          maps.Clone(rawUserInfo.Claims),
 		}
-		assertRoles(projectID, qu, roleAudience, requestedRoles, roleAssertion, userInfo)
+		assertRoles(projectID, qu, roleAudience, requestedRoles, roleAssertion, flatRoles, userInfo)
 		return userInfo, s.userinfoFlows(ctx, qu, userInfo, triggerType, clientID, actor)
 	}
 }
@@ -160,6 +162,18 @@ func prepareRoles(ctx context.Context, scope []string, projectID string, project
 		roleAudience = append(roleAudience, projectID)
 	}
 	return roleAudience, requestedRoles
+}
+
+// grantAudience returns the audience for which user grants are queried.
+// When the flat roles claim is requested, the current projectID is added,
+// so that [ScopeProjectRolesFlat] alone is enough to obtain the roles of the current project.
+// The returned slice is only used for the query: the map role claims keep being gated
+// by the unmodified roleAudience, so their presence does not change.
+func grantAudience(roleAudience []string, projectID string, flatRoles bool) []string {
+	if !flatRoles || slices.Contains(roleAudience, projectID) {
+		return roleAudience
+	}
+	return append(slices.Clip(roleAudience), projectID)
 }
 
 func userInfoToOIDC(user *query.OIDCUserInfo, userInfoAssertion bool, scope []string, assetPrefix string) *oidc.UserInfo {
@@ -209,13 +223,21 @@ func userInfoToOIDC(user *query.OIDCUserInfo, userInfoAssertion bool, scope []st
 	return out
 }
 
-func assertRoles(projectID string, user *query.OIDCUserInfo, roleAudience, requestedRoles []string, assertion bool, info *oidc.UserInfo) {
+func assertRoles(projectID string, user *query.OIDCUserInfo, roleAudience, requestedRoles []string, assertion, flatRoles bool, info *oidc.UserInfo) {
 	if !assertion {
 		return
 	}
+	var roles *projectsRoles
 	// prevent returning obtained grants if none where requested
 	if (projectID != "" && len(requestedRoles) > 0) || len(roleAudience) > 0 {
-		setUserInfoRoleClaims(info, newProjectRoles(projectID, user.UserGrants, requestedRoles))
+		roles = newProjectRoles(projectID, user.UserGrants, requestedRoles)
+		setUserInfoRoleClaims(info, roles)
+	}
+	if flatRoles && projectID != "" {
+		if roles == nil {
+			roles = newProjectRoles(projectID, user.UserGrants, requestedRoles)
+		}
+		setUserInfoFlatRoleClaim(info, projectID, roles)
 	}
 }
 
@@ -291,6 +313,19 @@ func setUserInfoRoleClaims(userInfo *oidc.UserInfo, roles *projectsRoles) {
 			userInfo.AppendClaims(fmt.Sprintf(ClaimProjectRolesFormat, projectID), roles)
 		}
 	}
+}
+
+// setUserInfoFlatRoleClaim sets [ClaimProjectRolesFlat] to the sorted role keys
+// the user holds on the given (current) project. The claim is omitted if there are none.
+func setUserInfoFlatRoleClaim(userInfo *oidc.UserInfo, projectID string, roles *projectsRoles) {
+	if roles == nil {
+		return
+	}
+	projectRoles := roles.projects[projectID]
+	if len(projectRoles) == 0 {
+		return
+	}
+	userInfo.AppendClaims(ClaimProjectRolesFlat, slices.Sorted(maps.Keys(projectRoles)))
 }
 
 func setUserInfoCustomUserGroups(userGroups []query.UserInfoUserGroup, out *oidc.UserInfo) {

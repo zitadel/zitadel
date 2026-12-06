@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -857,4 +858,96 @@ func Test_runUserinfoExecutionTargets(t *testing.T) {
 	require.True(t, ok)
 	assert.Contains(t, logs, `key "foo" already exists`)
 	assert.Contains(t, logs, "extra log entry")
+}
+
+func Test_grantAudience(t *testing.T) {
+	assert.Nil(t, grantAudience(nil, "projID", false))
+	assert.Equal(t, []string{"projID"}, grantAudience(nil, "projID", true))
+	assert.Equal(t, []string{"projID", "other"}, grantAudience([]string{"projID", "other"}, "projID", true))
+	assert.Equal(t, []string{"other", "projID"}, grantAudience([]string{"other"}, "projID", true))
+}
+
+func Test_assertRoles_flat(t *testing.T) {
+	grants := []query.UserGrant{
+		{ProjectID: "projID", Roles: []string{"viewer", "admin"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+		{ProjectID: "projID", Roles: []string{"admin", "editor"}, ResourceOwner: "org2", OrgPrimaryDomain: "org2.com"},
+		{ProjectID: "otherProj", Roles: []string{"owner"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+	}
+	type args struct {
+		grants         []query.UserGrant
+		scope          []string
+		roleAssertion  bool
+		projectRoleAsr bool
+	}
+	tests := []struct {
+		name          string
+		args          args
+		wantFlat      any
+		wantMapClaims bool
+	}{
+		{
+			name:          "flat scope absent, no claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope absent, project role assertion, map claims only",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID}, roleAssertion: true, projectRoleAsr: true},
+			wantFlat:      nil,
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope alone, sorted current project roles, no map claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      []string{"admin", "editor", "viewer"},
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope with project role assertion, both claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat}, roleAssertion: true, projectRoleAsr: true},
+			wantFlat:      []string{"admin", "editor", "viewer"},
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope, requested roles filter",
+			args:          args{grants: grants, scope: []string{ScopeProjectRolesFlat, ScopeProjectRolePrefix + "viewer", ScopeProjectRolePrefix + "notgranted"}, roleAssertion: true},
+			wantFlat:      []string{"viewer"},
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope, no grants, claim omitted",
+			args:          args{grants: nil, scope: []string{ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope, grants on other project only, claim omitted",
+			args:          args{grants: grants[2:], scope: []string{ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope, role assertion false, not emitted",
+			args:          args{grants: grants, scope: []string{ScopeProjectRolesFlat, ScopeProjectsRoles}, roleAssertion: false},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			roleAudience, requestedRoles := prepareRoles(context.Background(), tt.args.scope, "projID", tt.args.projectRoleAsr, false)
+			flat := slices.Contains(tt.args.scope, ScopeProjectRolesFlat)
+			info := &oidc.UserInfo{}
+			assertRoles("projID", &query.OIDCUserInfo{UserGrants: tt.args.grants}, roleAudience, requestedRoles, tt.args.roleAssertion, flat, info)
+			gotFlat, ok := info.Claims[ClaimProjectRolesFlat]
+			if tt.wantFlat == nil {
+				assert.False(t, ok, "flat claim must be omitted")
+			} else {
+				assert.Equal(t, tt.wantFlat, gotFlat)
+			}
+			_, gotMap := info.Claims[ClaimProjectRoles]
+			assert.Equal(t, tt.wantMapClaims, gotMap, "map claims")
+		})
+	}
 }
