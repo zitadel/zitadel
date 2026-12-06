@@ -60,6 +60,19 @@ func Test_createWebKeyRequestToConfig(t *testing.T) {
 			want: &crypto.WebKeyED25519Config{},
 		},
 		{
+			name: "ML-DSA",
+			args: args{&webkey.CreateWebKeyRequest{
+				Key: &webkey.CreateWebKeyRequest_Mldsa{
+					Mldsa: &webkey.MLDSA{
+						ParameterSet: webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87,
+					},
+				},
+			}},
+			want: &crypto.WebKeyMLDSAConfig{
+				ParameterSet: crypto.MLDSAParameterSetMLDSA87,
+			},
+		},
+		{
 			name: "default",
 			args: args{&webkey.CreateWebKeyRequest{}},
 			want: &crypto.WebKeyRSAConfig{
@@ -489,6 +502,44 @@ func Test_webKeyECDSAConfigToPb(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := webKeyECDSAConfigToPb(tt.args.config)
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func Test_mldsaToCrypto(t *testing.T) {
+	tests := []struct {
+		name string
+		in   *webkey.MLDSA
+		want crypto.MLDSAParameterSet
+	}{
+		{"nil", nil, crypto.MLDSAParameterSetMLDSA65},
+		{"unspecified", &webkey.MLDSA{}, crypto.MLDSAParameterSetMLDSA65},
+		{"44", &webkey.MLDSA{ParameterSet: webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_44}, crypto.MLDSAParameterSetMLDSA44},
+		{"65", &webkey.MLDSA{ParameterSet: webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_65}, crypto.MLDSAParameterSetMLDSA65},
+		{"87", &webkey.MLDSA{ParameterSet: webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87}, crypto.MLDSAParameterSetMLDSA87},
+		{"unknown", &webkey.MLDSA{ParameterSet: 99}, crypto.MLDSAParameterSetMLDSA65},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, &crypto.WebKeyMLDSAConfig{ParameterSet: tt.want}, mldsaToCrypto(tt.in))
+		})
+	}
+}
+
+func Test_webKeyMLDSAConfigToPb(t *testing.T) {
+	tests := []struct {
+		name string
+		in   crypto.MLDSAParameterSet
+		want webkey.MLDSAParameterSet
+	}{
+		{"unspecified", crypto.MLDSAParameterSetUnspecified, webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_UNSPECIFIED},
+		{"44", crypto.MLDSAParameterSetMLDSA44, webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_44},
+		{"65", crypto.MLDSAParameterSetMLDSA65, webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_65},
+		{"87", crypto.MLDSAParameterSetMLDSA87, webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, &webkey.MLDSA{ParameterSet: tt.want}, webKeyMLDSAConfigToPb(&crypto.WebKeyMLDSAConfig{ParameterSet: tt.in}))
 		})
 	}
 }

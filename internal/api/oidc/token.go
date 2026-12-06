@@ -103,7 +103,7 @@ func (*Server) createIDToken(ctx context.Context, client op.Client, getUserInfo 
 	claims.Actor = actorDomainToClaims(actor)
 	claims.SetUserInfo(userInfo)
 	if accessToken != "" {
-		claims.AccessTokenHash, err = oidc.ClaimHash(accessToken, signAlg)
+		claims.AccessTokenHash, err = claimHash(accessToken, signAlg)
 		if err != nil {
 			return "", 0, err
 		}

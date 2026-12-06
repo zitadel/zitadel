@@ -47,9 +47,10 @@ type InstanceSetup struct {
 	WebKeys          struct {
 		Type   crypto.WebKeyConfigType
 		Config struct {
-			RSABits       crypto.RSABits
-			RSAHasher     crypto.RSAHasher
-			EllipticCurve crypto.EllipticCurve
+			RSABits           crypto.RSABits
+			RSAHasher         crypto.RSAHasher
+			EllipticCurve     crypto.EllipticCurve
+			MLDSAParameterSet crypto.MLDSAParameterSet
 		}
 	}
 	PasswordComplexityPolicy struct {
@@ -462,6 +463,10 @@ func setupWebKeys(c *Commands, validations *[]preparation.Validation, instanceID
 		}
 	case crypto.WebKeyConfigTypeED25519:
 		conf = &crypto.WebKeyED25519Config{}
+	case crypto.WebKeyConfigTypeMLDSA:
+		conf = &crypto.WebKeyMLDSAConfig{
+			ParameterSet: setup.WebKeys.Config.MLDSAParameterSet,
+		}
 	default:
 		return zerrors.ThrowInternalf(nil, "COMMAND-sieX0", "Errors.Internal unknown web key type %q", setup.WebKeys.Type)
 	}
