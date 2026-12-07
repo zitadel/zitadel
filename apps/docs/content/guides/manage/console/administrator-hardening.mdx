@@ -124,7 +124,7 @@ If you override [`InternalAuthZ.RolePermissionMappings`](/guides/manage/console/
 
 - Diff your mappings against the shipped defaults in `cmd/defaults.yaml`.
 - Remove permissions that your automation does not need.
-- If `IAM_ORG_MANAGER` or `IAM_USER_MANAGER` should not be able to manage user credentials in your deployment, remove `user.write`, `user.credential.write` and `user.passkey.write` from that role, or define a narrower role for the task.
+- If `IAM_ORG_MANAGER` or `IAM_USER_MANAGER` should not be able to manage user credentials in your deployment, remove `user.write`, `user.credential.write` and `user.passkey.write` from that role, or define a narrower role for the task. For `IAM_ORG_MANAGER`, also remove `org.member.write`: with it, the role can grant itself `ORG_OWNER` on any organization, and `ORG_OWNER` includes these permissions.
 - If you use ZITADEL-as-IdP **instance role sync**, the login client still needs permission to manage instance administrators for users logging in through that IdP; do not remove those capabilities without testing the support or federation flow you rely on.
 
 ## Periodic review
