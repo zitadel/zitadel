@@ -1,6 +1,8 @@
 package command
 
 import (
+	"strings"
+
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
@@ -216,12 +218,12 @@ func (wm *OrgDomainVerifiedWriteModel) AppendEvents(events ...eventstore.Event) 
 	for _, event := range events {
 		switch e := event.(type) {
 		case *org.DomainVerifiedEvent:
-			if e.Domain != wm.Domain {
+			if !strings.EqualFold(e.Domain, wm.Domain) {
 				continue
 			}
 			wm.WriteModel.AppendEvents(e)
 		case *org.DomainRemovedEvent:
-			if e.Domain != wm.Domain {
+			if !strings.EqualFold(e.Domain, wm.Domain) {
 				continue
 			}
 			wm.WriteModel.AppendEvents(e)
@@ -238,6 +240,9 @@ func (wm *OrgDomainVerifiedWriteModel) Reduce() error {
 			wm.Verified = true
 			wm.ResourceOwner = e.Aggregate().ResourceOwner
 		case *org.DomainRemovedEvent:
+			if wm.ResourceOwner != e.Aggregate().ResourceOwner {
+				continue
+			}
 			wm.Verified = false
 		case *org.OrgAddedEvent, *org.OrgRemovedEvent:
 			if wm.ResourceOwner != e.Aggregate().ID {
