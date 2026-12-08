@@ -462,9 +462,10 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
 
 type ClearSessionOptions = {
   sessionId: string;
-  // Sign out only: terminate the session but keep its entry in the `sessions` cookie, so the
-  // account stays in the account picker as signed out. This is what an RP-initiated logout with
-  // an `id_token_hint` leaves behind as well, where the backend terminates the session itself.
+  // By default this is a sign out: the session is terminated but its entry in the `sessions`
+  // cookie is kept, so the account stays in the account picker as signed out. This is what an
+  // RP-initiated logout with an `id_token_hint` leaves behind as well, where the backend
+  // terminates the session itself. Pass `false` to also remove the account from this browser.
   keepAccount?: boolean;
 };
 
@@ -472,7 +473,7 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const { sessionId, keepAccount } = options;
+  const { sessionId, keepAccount = true } = options;
 
   const sessionCookie = await getSessionCookieById({ sessionId });
 
@@ -493,11 +494,11 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     // The backend verifies the cookie's token before it looks at the session
     // state, so PermissionDenied is what a session that no longer exists answers
     // (nothing to verify against). It is also what a live session with a stale
-    // cookie token would answer; we deliberately prune the cookie entry in that
-    // case too: the user explicitly asked to remove the account from this
-    // browser, and without its token the server-side session cannot be used by
-    // anyone and simply expires. Every other failure keeps the entry and is
-    // reported so the caller can show it.
+    // cookie token would answer; when the account is to be removed we deliberately
+    // prune the cookie entry in that case too: the user explicitly asked to remove
+    // the account from this browser, and without its token the server-side session
+    // cannot be used by anyone and simply expires. Every other failure keeps the
+    // entry and is reported so the caller can show it.
     // (A session terminated by an RP-initiated logout keeps its token id, so
     // deleting it again succeeds and never reaches this branch.)
     if (!isClassifiedError(error) || error.code !== Code.PermissionDenied) {
@@ -508,7 +509,7 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
 
     logger.warn("clearSession: session rejected the cookie token (gone or stale)", {
       sessionId: sessionCookie.id,
-      keepAccount: !!keepAccount,
+      keepAccount,
     });
   }
 
