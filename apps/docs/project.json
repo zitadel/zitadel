@@ -116,7 +116,10 @@
       ],
       "cache": true,
       "inputs": [
-        "{projectRoot}/scripts/generate-api-reference.mts",
+        "{projectRoot}/scripts/generate-api-reference.ts",
+        {
+          "externalDependencies": ["fumadocs-openapi"]
+        },
         {
           "dependentTasksOutputFiles": "apps/docs/openapi/**"
         }
@@ -201,6 +204,7 @@
     },
     "generate": {
       "executor": "nx:run-commands",
+      "cache": true,
       "options": {
         "command": "echo 'Generation complete'",
         "cwd": "apps/docs"
@@ -253,6 +257,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "cache": true,
       "options": {
         "command": "pnpm test:scripts",
         "cwd": "apps/docs"

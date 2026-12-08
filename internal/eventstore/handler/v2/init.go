@@ -260,7 +260,10 @@ func NewMultiTableCheck(primaryTable *Table, secondaryTables ...*SuffixedTable) 
 func NewViewCheck(selectStmt string, secondaryTables ...*SuffixedTable) *handler.Check {
 	config := execConfig{}
 	create := func(config execConfig) string {
-		var stmt string
+		// The tables and indices are only created together with the view:
+		// once the view exists, the statement fails before it locks the tables,
+		// which would deadlock with the writes of running projections.
+		stmt := failIfExists(config.tableName)
 		for _, table := range secondaryTables {
 			stmt += createTableStatement(&table.Table, config.tableName, "_"+table.suffix)
 		}
@@ -359,7 +362,24 @@ func createIndexStatement(index *Index, tableName string) string {
 	if len(index.includes) > 0 {
 		stmt += " INCLUDE (" + strings.Join(index.includes, ", ") + ")"
 	}
-	return stmt + ";"
+	// the index is in the schema of its table
+	schema := strings.TrimSuffix(tableName, tableNameWithoutSchema(tableName))
+	return unlessExists(schema+indexName(index.Name, tableName), stmt)
+}
+
+// failIfExists fails like CREATE on an existing relation (42P07), so [execNextIfExists] skips the rest of the statement.
+func failIfExists(relation string) string {
+	return fmt.Sprintf(`DO $$ BEGIN
+	IF to_regclass('%s') IS NOT NULL THEN RAISE duplicate_table; END IF;
+END $$;`, relation)
+}
+
+// unlessExists runs the statement only if the relation does not exist.
+// Unlike IF NOT EXISTS, which locks the table before it checks the name, to_regclass takes no lock.
+func unlessExists(relation, stmt string) string {
+	return fmt.Sprintf(`DO $$ BEGIN
+	IF to_regclass('%s') IS NULL THEN %s; END IF;
+END $$;`, relation, stmt)
 }
 
 func foreignKeyName(name, tableName, suffix string) string {

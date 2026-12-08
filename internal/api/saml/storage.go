@@ -235,27 +235,11 @@ func (p *Storage) SetUserinfoWithUserID(ctx context.Context, applicationID strin
 	return nil
 }
 
-func (p *Storage) SetUserinfoWithLoginName(ctx context.Context, userinfo models.AttributeSetter, loginName string, attributes []int) (err error) {
-	ctx, span := tracing.NewSpan(ctx)
-	defer func() { span.EndWithError(err) }()
-
-	user, err := p.query.GetUserByLoginName(ctx, false, loginName)
-	if err != nil {
-		return err
-	}
-	if user.State != domain.UserStateActive {
-		return zerrors.ThrowPreconditionFailed(nil, "SAML-FJ262", "Errors.User.NotActive")
-	}
-	org, err := p.query.OrgByID(ctx, user.ResourceOwner)
-	if err != nil {
-		return err
-	}
-	if !org.State.IsActive() {
-		return zerrors.ThrowPreconditionFailed(nil, "SAML-pQ2mB", "Errors.User.NotActive")
-	}
-
-	setUserinfo(user, userinfo, attributes, map[string]*customAttribute{})
-	return nil
+// SetUserinfoWithLoginName is required by the saml library's UserStorage
+// but no longer called by it. ZITADEL does not serve the attribute authority
+// (it does not implement provider.AttributeQueryStorage), so it refuses.
+func (p *Storage) SetUserinfoWithLoginName(context.Context, models.AttributeSetter, string, []int) error {
+	return zerrors.ThrowUnimplemented(nil, "SAML-Aq7pR1", "attribute queries are not supported")
 }
 
 func setUserinfo(user *query.User, userinfo models.AttributeSetter, attributes []int, customAttributes map[string]*customAttribute) {

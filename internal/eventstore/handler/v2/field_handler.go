@@ -54,6 +54,7 @@ func NewFieldHandler(config *Config, name string, eventTypes map[eventstore.Aggr
 			triggeredInstancesSync: sync.Map{},
 			triggerWithoutEvents:   config.TriggerWithoutEvents,
 			txDuration:             config.TransactionDuration,
+			filterOffsetIsCursor:   config.FilterOffsetIsCursor,
 		},
 	}
 }
@@ -76,8 +77,8 @@ func (h *FieldHandler) Trigger(ctx context.Context, opts ...TriggerOpt) (err err
 		var wg sync.WaitGroup
 		wg.Add(1)
 		queue <- func() {
-			additionalIteration, err = h.processEvents(ctx, config)
-			wg.Done()
+			defer wg.Done()
+			additionalIteration, err = safeProcessEvents(ctx, config, h.processEvents)
 		}
 		wg.Wait()
 		logging.Debug(ctx, "trigger iteration", "iteration", i)
@@ -115,6 +116,9 @@ func (h *FieldHandler) processEvents(ctx context.Context, config *triggerConfig)
 		return false, err
 	}
 	defer func() {
+		if rec := recover(); rec != nil {
+			err = recovered(ctx, rec)
+		}
 		if err != nil && !errors.Is(err, &executionError{}) {
 			rollbackErr := tx.Rollback()
 			logging.OnError(ctx, rollbackErr).Error("unable to rollback tx")
@@ -171,6 +175,11 @@ func (h *FieldHandler) fetchEvents(ctx context.Context, tx *sql.Tx, currentState
 		return nil, false, err
 	}
 
+	if !h.filterOffsetIsCursor {
+		r := h.resumeFrom(currentState, minPosition)
+		prev, offset := seedFilterOffset(currentState, r)
+		_, currentState.offset = advanceFilterOffsetOverEvents(prev, offset, events)
+	}
 	currentState.applyEvent(events[len(events)-1])
 	additionalIteration = len(events) == int(h.bulkLimit)
 
