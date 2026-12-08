@@ -108,7 +108,7 @@ async function fetchSession(
     const grpcCode = error instanceof ConnectError ? error.code : undefined;
     const context = { sessionId: cookie.id, grpcCode: grpcCode !== undefined ? Code[grpcCode] : undefined };
 
-    // The `sessions` cookie has no maxAge, so it can outlive the server-side session
+    // The `sessions` cookie lives for a year, so it can outlive the server-side session
     // and reference one the session projection no longer holds, e.g. the user logged out, an
     // admin/API terminated the session, or the user/org/instance was removed. In that
     // case getSession throws `not_found`.

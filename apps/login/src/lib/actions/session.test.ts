@@ -135,6 +135,33 @@ describe("clearSession", () => {
     expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
   });
 
+  test("terminates the session but keeps the cookie entry when the account is kept", async () => {
+    deleteSession.mockResolvedValue({ details: {} });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: true });
+
+    expect(res).toBeUndefined();
+    expect(deleteSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session-1", sessionToken: "token-1" }));
+    expect(removeSessionFromCookie).not.toHaveBeenCalled();
+  });
+
+  test("keeps the cookie entry of a kept account when the session is already gone", async () => {
+    deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: true });
+
+    expect(res).toBeUndefined();
+    expect(removeSessionFromCookie).not.toHaveBeenCalled();
+  });
+
+  test("reports an error for a kept account when the session could not be terminated", async () => {
+    deleteSession.mockRejectedValue({ code: Code.Unavailable });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: true });
+
+    expect(res).toEqual({ error: "couldNotClearSession" });
+  });
+
   test("keeps the cookie entry and reports an error on any other failure", async () => {
     deleteSession.mockRejectedValue({ code: Code.Unavailable });
 

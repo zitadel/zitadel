@@ -35,7 +35,10 @@ export function SessionsClearList({ sessions, logoutHint, postLogoutRedirectUri,
     if (sessionIdToBeCleared) {
       let clearError: string | undefined;
       try {
-        const clearSessionResponse = await runAction(() => clearSession({ sessionId: sessionIdToBeCleared }));
+        // The RP asked to sign this account out, not to forget it: keep it in the account picker.
+        const clearSessionResponse = await runAction(() =>
+          clearSession({ sessionId: sessionIdToBeCleared, keepAccount: true }),
+        );
         if (clearSessionResponse && "error" in clearSessionResponse) {
           clearError = clearSessionResponse.error;
         }

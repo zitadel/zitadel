@@ -462,13 +462,17 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
 
 type ClearSessionOptions = {
   sessionId: string;
+  // Sign out only: terminate the session but keep its entry in the `sessions` cookie, so the
+  // account stays in the account picker as signed out. This is what an RP-initiated logout with
+  // an `id_token_hint` leaves behind as well, where the backend terminates the session itself.
+  keepAccount?: boolean;
 };
 
 export async function clearSession(options: ClearSessionOptions): Promise<{ error?: string } | void> {
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const { sessionId } = options;
+  const { sessionId, keepAccount } = options;
 
   const sessionCookie = await getSessionCookieById({ sessionId });
 
@@ -502,9 +506,14 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
       return { error: t("couldNotClearSession") };
     }
 
-    logger.warn("clearSession: session rejected the cookie token (gone or stale), pruning cookie entry", {
+    logger.warn("clearSession: session rejected the cookie token (gone or stale)", {
       sessionId: sessionCookie.id,
+      keepAccount: !!keepAccount,
     });
+  }
+
+  if (keepAccount) {
+    return;
   }
 
   // Only needed for the cookie rewrite, so it must not gate the delete above.
