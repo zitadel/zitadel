@@ -153,6 +153,7 @@ Errors:
       Invalid: "Невалидна лозинка"
       NotSet: "Корисникот нема поставено лозинка"
       NotChanged: "Новата лозинка не може да биде иста со вашата тековна лозинка"
+      TooLong: "Лозинката е предолга (најмногу 72 бајти)"
       NotSupported: "Не е поддржано хаш-кодирањето на лозинката. Проверете го https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Политиката за комплексност на лозинката не е пронајдена"

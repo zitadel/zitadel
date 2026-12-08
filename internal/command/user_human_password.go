@@ -436,6 +436,11 @@ func verifyPasswordWithLockoutPolicy(
 	ctx, spanPasswordComparison := tracing.NewNamedSpan(ctx, "passwap.Verify")
 	updated, err := verify(wm.GetEncodedHash(), password)
 	spanPasswordComparison.EndWithError(err)
+	// The current password was correct, but the new password could not be hashed, see [crypto.Hasher.VerifyAndUpdate].
+	// This is not a failed password check, so the error is returned as is.
+	if zerrors.IsErrorInvalidArgument(err) && errors.Is(err, crypto.ErrPasswordTooLong) {
+		return nil, "", err
+	}
 	err = convertLoginPasswapErr(wm.GetPasswordCheckFailedCount()+1, err)
 	commands := make([]eventstore.Command, 0, 2)
 
@@ -505,6 +510,10 @@ func convertPasswapErr(err error) error {
 	}
 	if errors.Is(err, passwap.ErrPasswordNoChange) {
 		return ErrPasswordUnchanged(err)
+	}
+	// the hasher already returns an invalid argument error for passwords it cannot hash, e.g. if they are too long
+	if zerrors.IsErrorInvalidArgument(err) {
+		return err
 	}
 	return zerrors.ThrowInternal(err, "COMMAND-CahN2", "Errors.Internal")
 }
