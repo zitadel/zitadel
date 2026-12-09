@@ -2,10 +2,12 @@
   title="{{ project?.projectName }}"
   [hasActions]="false"
   docLink="https://zitadel.com/docs/guides/manage/console/projects-overview#granted-projects-b2b"
-  sub="{{ 'PROJECT.PAGES.TYPE.GRANTED_SINGULAR' | translate: { name: project?.projectOwnerName } }}"
+  sub="{{
+    'PROJECT.PAGES.TYPE.GRANTED_SINGULAR' | translate: { name: $safeNavigationMigration(project?.projectOwnerName) }
+  }}"
   [isActive]="project?.state === ProjectGrantState.PROJECT_GRANT_STATE_ACTIVE"
   [isInactive]="project?.state === ProjectGrantState.PROJECT_GRANT_STATE_INACTIVE"
-  stateTooltip="{{ 'ORG.STATE.' + project?.state | translate }}"
+  stateTooltip="{{ 'ORG.STATE.' + $safeNavigationMigration(project?.state) | translate }}"
   [hasContributors]="true"
 >
   @if (isZitadel) {

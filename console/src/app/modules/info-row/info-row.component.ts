@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { App, AppState } from 'src/app/proto/generated/zitadel/app_pb';
 import { InstanceDetail, State } from 'src/app/proto/generated/zitadel/instance_pb';
 import { Org, OrgState } from 'src/app/proto/generated/zitadel/org_pb';
@@ -15,6 +15,7 @@ import { Org as OrgV1 } from '@zitadel/proto/zitadel/org_pb';
   selector: 'cnsl-info-row',
   templateUrl: './info-row.component.html',
   styleUrls: ['./info-row.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class InfoRowComponent {

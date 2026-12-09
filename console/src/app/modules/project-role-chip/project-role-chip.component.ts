@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ThemeService } from 'src/app/services/theme.service';
 import { getColorHash } from 'src/app/utils/color';
 
@@ -28,6 +28,7 @@ export class CnslProjectRole {
   selector: 'cnsl-project-role-chip',
   templateUrl: './project-role-chip.component.html',
   styleUrls: ['./project-role-chip.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectRoleChipComponent implements OnInit {

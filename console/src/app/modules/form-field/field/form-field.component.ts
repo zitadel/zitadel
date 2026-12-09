@@ -18,7 +18,7 @@ import {
 } from '@angular/core';
 import { NgControl } from '@angular/forms';
 import { MatFormFieldControl } from '@angular/material/form-field';
-import { combineLatest, map, Observable, of, startWith, Subject, takeUntil } from 'rxjs';
+import { combineLatest, EMPTY, map, Observable, of, startWith, Subject, takeUntil } from 'rxjs';
 
 import { CnslErrorDirective, CNSL_ERROR } from '../error/error.directive';
 import { cnslFormFieldAnimations } from './animations';
@@ -121,7 +121,7 @@ export class CnslFormFieldComponent extends CnslFormFieldBase implements OnDestr
     this.mapHelp();
 
     const control = this._control;
-    control.stateChanges.pipe(startWith(null), takeUntil(this._destroyed)).subscribe(() => {
+    (control.stateChanges ?? EMPTY).pipe(startWith(null), takeUntil(this._destroyed)).subscribe(() => {
       this._syncDescribedByIds();
       this._changeDetectorRef.markForCheck();
     });

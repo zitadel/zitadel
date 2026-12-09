@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Duration } from 'google-protobuf/google/protobuf/duration_pb';
 import { requiredValidator } from 'src/app/modules/form-field/validators/validators';
@@ -14,6 +14,7 @@ const MIN_LENGTH = 6;
   selector: 'cnsl-secret-generator-card',
   templateUrl: './secret-generator-card.component.html',
   styleUrls: ['./secret-generator-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SecretGeneratorCardComponent implements OnInit {
