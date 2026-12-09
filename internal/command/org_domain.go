@@ -431,6 +431,8 @@ type OrgDomainVerified struct {
 }
 
 func (c *Commands) searchOrgDomainVerifiedByDomain(ctx context.Context, domain string) (_ *OrgDomainVerified, err error) {
+	typed := domain
+	domain = strings.ToLower(domain)
 	if !authz.GetFeatures(ctx).ShouldUseImprovedPerformance(feature.ImprovedPerformanceTypeOrgDomainVerified) {
 		return c.searchOrgDomainVerifiedByDomainOld(ctx, domain)
 	}
@@ -438,21 +440,19 @@ func (c *Commands) searchOrgDomainVerifiedByDomain(ctx context.Context, domain s
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
-	condition := map[eventstore.FieldType]any{
-		eventstore.FieldTypeAggregateType:  org.AggregateType,
-		eventstore.FieldTypeObjectType:     org.OrgDomainSearchType,
-		eventstore.FieldTypeObjectID:       domain,
-		eventstore.FieldTypeObjectRevision: org.OrgDomainObjectRevision,
-		eventstore.FieldTypeFieldName:      org.OrgDomainVerifiedSearchField,
+	conditions := []map[eventstore.FieldType]any{orgDomainSearchCondition(domain)}
+	if typed != domain {
+		// rows written before the search field was lowercased keep the domain as typed
+		conditions = append(conditions, orgDomainSearchCondition(typed))
 	}
 
-	results, err := c.eventstore.Search(ctx, condition)
+	results, err := c.eventstore.Search(ctx, conditions...)
 	if err != nil {
 		return nil, err
 	}
 	if len(results) == 0 {
 		_ = projection.OrgDomainVerifiedFields.Trigger(ctx)
-		results, err = c.eventstore.Search(ctx, condition)
+		results, err = c.eventstore.Search(ctx, conditions...)
 		if err != nil {
 			return nil, err
 		}
@@ -460,13 +460,27 @@ func (c *Commands) searchOrgDomainVerifiedByDomain(ctx context.Context, domain s
 
 	orgDomain := new(OrgDomainVerified)
 	for _, result := range results {
-		orgDomain.OrgID = result.Aggregate.ID
-		if err = result.Value.Unmarshal(&orgDomain.Verified); err != nil {
+		var verified bool
+		if err = result.Value.Unmarshal(&verified); err != nil {
 			return nil, err
 		}
+		if verified {
+			return &OrgDomainVerified{OrgID: result.Aggregate.ID, Verified: true}, nil
+		}
+		orgDomain.OrgID = result.Aggregate.ID
 	}
 
 	return orgDomain, nil
+}
+
+func orgDomainSearchCondition(domainID string) map[eventstore.FieldType]any {
+	return map[eventstore.FieldType]any{
+		eventstore.FieldTypeAggregateType:  org.AggregateType,
+		eventstore.FieldTypeObjectType:     org.OrgDomainSearchType,
+		eventstore.FieldTypeObjectID:       domainID,
+		eventstore.FieldTypeObjectRevision: org.OrgDomainObjectRevision,
+		eventstore.FieldTypeFieldName:      org.OrgDomainVerifiedSearchField,
+	}
 }
 
 func (c *Commands) searchOrgDomainVerifiedByDomainOld(ctx context.Context, domain string) (_ *OrgDomainVerified, err error) {

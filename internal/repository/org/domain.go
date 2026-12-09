@@ -2,6 +2,7 @@ package org
 
 import (
 	"context"
+	"strings"
 
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
@@ -343,7 +344,7 @@ func DomainRemovedEventMapper(event eventstore.Event) (eventstore.Event, error) 
 func domainSearchObject(domain string) eventstore.Object {
 	return eventstore.Object{
 		Type:     OrgDomainSearchType,
-		ID:       domain,
+		ID:       strings.ToLower(domain),
 		Revision: OrgDomainObjectRevision,
 	}
 }
