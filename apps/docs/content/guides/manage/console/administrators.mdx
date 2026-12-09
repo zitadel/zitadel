@@ -59,7 +59,7 @@ For separation of instance administrators from application organizations, login 
 
 Roles are sets of permissions. They are not a hierarchy: ZITADEL does not compare the roles of the caller with the roles of the user being managed.
 
-A role that can manage users can also manage their credentials. With `user.write`, an Administrator can create personal access tokens, keys and client secrets for Service Accounts, and set passwords or remove authentication factors for human users. This applies to every user in scope of the role, including users who hold a more powerful role.
+A role that can manage users can also manage their credentials. With `user.write`, an Administrator can create personal access tokens, keys and client secrets for Service Accounts, and set passwords or remove authentication factors for Users (Human). This applies to every user in scope of the role, including users who hold a more powerful role.
 
 | Role | Scope of user management |
 | --- | --- |

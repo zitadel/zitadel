@@ -60,7 +60,7 @@ Instance
 
 A dedicated organization keeps Organization Administrators of other organizations away from instance-administrator accounts. It does not restrict instance roles, because they apply to every organization, including the dedicated one.
 
-`IAM_ORG_MANAGER` and `IAM_USER_MANAGER` can manage users and their credentials in every organization. This includes creating a personal access token or key for a service account that holds `IAM_OWNER`, and setting the password of a human instance owner. Neither role has `iam.member.write`, but both can reach the same access through the credentials of an existing instance owner. See [Roles that manage users](/guides/manage/console/administrators#roles-that-manage-users).
+`IAM_ORG_MANAGER` and `IAM_USER_MANAGER` can manage users and their credentials in every organization. This includes creating a personal access token or key for a service account that holds `IAM_OWNER`, and setting the password of a User (Human) who holds `IAM_OWNER`. Neither role has `iam.member.write`, but both can reach the same access through the credentials of an existing instance owner. See [Roles that manage users](/guides/manage/console/administrators#roles-that-manage-users).
 
 - Treat `IAM_ORG_MANAGER` and `IAM_USER_MANAGER` as equivalent to `IAM_OWNER` when you decide who gets them.
 - Keep the number of holders small, and store their PATs and keys like those of an instance owner.
