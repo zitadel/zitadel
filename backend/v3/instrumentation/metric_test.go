@@ -2,12 +2,15 @@ package instrumentation
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	sdk_metric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -236,6 +239,38 @@ func TestMeter_RegisterCounterObserver(t *testing.T) {
 	assert.True(t, sum.IsMonotonic)
 	require.Len(t, sum.DataPoints, 1)
 	assert.Equal(t, int64(42), sum.DataPoints[0].Value)
+}
+
+func Test_httpMetricView(t *testing.T) {
+	reader := sdk_metric.NewManualReader()
+	provider := sdk_metric.NewMeterProvider(
+		sdk_metric.WithReader(reader),
+		sdk_metric.WithView(httpMetricView),
+	)
+	handler := otelhttp.NewHandler(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusTeapot)
+		}),
+		"test",
+		otelhttp.WithMeterProvider(provider),
+	)
+	req := httptest.NewRequest(http.MethodGet, "https://some.domain.example/oidc/v1/userinfo?secret=1", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, reader.Collect(t.Context(), &rm))
+
+	got := findMetric(t, rm, "http.server.request.duration")
+	histogram, ok := got.Data.(metricdata.Histogram[float64])
+	require.True(t, ok, "expected a histogram, got %T", got.Data)
+	require.Len(t, histogram.DataPoints, 1)
+	assert.Equal(t,
+		attribute.NewSet(
+			attribute.String("http.request.method", http.MethodGet),
+			attribute.Int("http.response.status_code", http.StatusTeapot),
+		),
+		histogram.DataPoints[0].Attributes,
+	)
 }
 
 // findMetric locates a metric by name across all scopes collected from a reader.

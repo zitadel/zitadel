@@ -249,15 +249,7 @@ func metricView(dropInstruments []string) sdk_metric.View {
 			sdk_metric.Stream{Aggregation: sdk_metric.AggregationDrop{}},
 		))
 	}
-	// filter out unwanted attributes
-	views = append(views, sdk_metric.NewView(
-		sdk_metric.Instrument{
-			Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
-		},
-		sdk_metric.Stream{
-			AttributeFilter: attribute.NewAllowKeysFilter("http.method", "http.status_code", "http.target"),
-		},
-	))
+	views = append(views, httpMetricView)
 	return func(instrument sdk_metric.Instrument) (sdk_metric.Stream, bool) {
 		for _, view := range views {
 			if stream, ok := view(instrument); ok {
@@ -267,6 +259,27 @@ func metricView(dropInstruments []string) sdk_metric.View {
 		return sdk_metric.Stream{}, false
 	}
 }
+
+// httpMetricView filters the attributes of the otelhttp metrics. It matches the whole
+// otelhttp scope, so it would also apply to client metrics from otelhttp.Transport;
+// today only the server handler records into it.
+// otelhttp records the stable HTTP semantic conventions (http.request.method,
+// http.response.status_code), so the former allow list of the old names
+// (http.method, http.status_code, http.target) matched nothing and removed every attribute.
+// server.address is left out on purpose: it is the client-supplied Host header
+// and would give one series per requested domain.
+var httpMetricView = sdk_metric.NewView(
+	sdk_metric.Instrument{
+		Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
+	},
+	sdk_metric.Stream{
+		AttributeFilter: attribute.NewAllowKeysFilter(
+			"http.request.method",
+			"http.response.status_code",
+			"http.route",
+		),
+	},
+)
 
 func metricStdOutOption(cfg ExporterConfig) (sdk_metric.Option, error) {
 	options := []stdoutmetric.Option{
