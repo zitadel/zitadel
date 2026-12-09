@@ -33,8 +33,6 @@ func TestTranslator_Localize_Language(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// The bundle adds its languages in map iteration order,
-			// so build the translator several times to catch order dependent results.
 			for range 20 {
 				translator := NewNotificationTranslator(language.Japanese, nil)
 				want := translator.Localize(messageID, nil, tt.wantLang.String())
