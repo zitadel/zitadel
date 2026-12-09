@@ -26,6 +26,9 @@ import (
 
 type MetricConfig struct {
 	Exporter ExporterConfig
+	// DropInstruments lists the names of metric instruments which are not
+	// recorded nor exported. Names may contain the wildcards "*" and "?".
+	DropInstruments []string
 }
 
 type Meter struct {
@@ -220,25 +223,49 @@ func newMeterProvider(ctx context.Context, cfg MetricConfig, resource *resource.
 		return nil, fmt.Errorf("meter reader: %w", err)
 	}
 
-	// create a view to filter out unwanted attributes
-	view := sdk_metric.NewView(
-		sdk_metric.Instrument{
-			Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
-		},
-		sdk_metric.Stream{
-			AttributeFilter: attribute.NewAllowKeysFilter("http.method", "http.status_code", "http.target"),
-		},
-	)
-
 	opts := []sdk_metric.Option{
 		sdk_metric.WithResource(resource),
-		sdk_metric.WithView(view),
+		sdk_metric.WithView(metricView(cfg.DropInstruments)),
 	}
 	if readerOption != nil {
 		opts = append(opts, readerOption)
 	}
 	meterProvider := sdk_metric.NewMeterProvider(opts...)
 	return meterProvider, nil
+}
+
+// metricView combines all rules into a single view, so that at most one rule
+// applies to an instrument and the first matching rule wins. The SDK would
+// otherwise create a stream for every matching view, so the drop rules would
+// interfere with the attribute filter.
+func metricView(dropInstruments []string) sdk_metric.View {
+	views := make([]sdk_metric.View, 0, len(dropInstruments)+1)
+	for _, name := range dropInstruments {
+		if name == "" {
+			continue
+		}
+		views = append(views, sdk_metric.NewView(
+			sdk_metric.Instrument{Name: name},
+			sdk_metric.Stream{Aggregation: sdk_metric.AggregationDrop{}},
+		))
+	}
+	// filter out unwanted attributes
+	views = append(views, sdk_metric.NewView(
+		sdk_metric.Instrument{
+			Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
+		},
+		sdk_metric.Stream{
+			AttributeFilter: attribute.NewAllowKeysFilter("http.method", "http.status_code", "http.target"),
+		},
+	))
+	return func(instrument sdk_metric.Instrument) (sdk_metric.Stream, bool) {
+		for _, view := range views {
+			if stream, ok := view(instrument); ok {
+				return stream, true
+			}
+		}
+		return sdk_metric.Stream{}, false
+	}
 }
 
 func metricStdOutOption(cfg ExporterConfig) (sdk_metric.Option, error) {
