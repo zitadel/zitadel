@@ -73,6 +73,10 @@ Instrumentation:
 The same list can be set as a comma separated environment variable:
 `ZITADEL_INSTRUMENTATION_METRIC_DROPINSTRUMENTS=rpc.server.request.size,rpc.server.response.size`
 
+By default, `http.server.request.body.size` and `http.server.response.body.size` are dropped.
+A list you configure replaces the default, so include those two names if you want them to stay dropped,
+or set an empty list to export them.
+
 ## Next steps
 
 Choose how you want to collect and store metrics:

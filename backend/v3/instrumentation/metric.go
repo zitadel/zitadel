@@ -260,7 +260,9 @@ func metricView(dropInstruments []string) sdk_metric.View {
 	}
 }
 
-// httpMetricView filters the attributes of the otelhttp server metrics.
+// httpMetricView filters the attributes of the otelhttp metrics. It matches the whole
+// otelhttp scope, so it would also apply to client metrics from otelhttp.Transport;
+// today only the server handler records into it.
 // otelhttp records the stable HTTP semantic conventions (http.request.method,
 // http.response.status_code), so the former allow list of the old names
 // (http.method, http.status_code, http.target) matched nothing and removed every attribute.
