@@ -47,7 +47,8 @@ export function SessionItem({ session, reload, requestId }: { session: Session; 
     setLoading(true);
     setError(null);
     try {
-      const response = await clearSession({ sessionId: id });
+      // the X removes the account from this browser, a sign out alone would keep it in the list
+      const response = await clearSession({ sessionId: id, keepAccount: false });
       if (response && "error" in response && response.error) {
         setError(response.error);
         return false;

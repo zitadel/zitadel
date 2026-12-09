@@ -23,7 +23,7 @@ export function SessionClearItem({ session, reload }: { session: Session; reload
   const runAction = useSettledAction();
 
   /**
-   * Returns true when the session was removed (server-side and from the cookie).
+   * Returns true when the session was terminated. The account stays in the `sessions` cookie.
    * On failure the error is shown and the card must stay in the list.
    */
   async function clearSessionId(id: string): Promise<boolean> {

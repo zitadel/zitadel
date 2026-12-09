@@ -18,6 +18,12 @@ const SESSIONS_COOKIE_NAME = "sessions";
 // attributes (path, sameSite, secure, httpOnly) that some browsers count towards the limit.
 const MAX_COOKIE_SIZE = 3800;
 
+// Without a maxAge the cookie ends with the browser session and the account picker starts empty
+// after a restart. One year matches the fingerprint cookie and the user agent cookie of the login
+// V1. It only keeps the accounts known to the browser: whether a session is still valid is always
+// decided by the backend.
+const SESSIONS_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+
 export type Cookie = {
   id: string;
   token: string;
@@ -105,6 +111,7 @@ async function setSessionHttpOnlyCookie<T>(sessions: SessionCookie<T>[], iFrameE
     value: serializeWithinBudget(sessions, keepId),
     httpOnly: true,
     path: "/",
+    maxAge: SESSIONS_COOKIE_MAX_AGE_SECONDS,
     sameSite: resolvedSameSite,
     // "none" is only accepted by browsers together with "secure", otherwise the cookie is silently dropped
     secure: process.env.NODE_ENV === "production" || resolvedSameSite === "none",

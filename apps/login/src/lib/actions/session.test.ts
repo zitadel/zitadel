@@ -116,20 +116,39 @@ describe("clearSession", () => {
     getSecuritySettings.mockResolvedValue({ embeddedIframe: { enabled: true } });
   });
 
-  test("deletes the session and prunes the cookie entry on success", async () => {
+  test("terminates the session and keeps the cookie entry by default", async () => {
     deleteSession.mockResolvedValue({ details: {} });
 
     const res = await clearSession({ sessionId: "session-1" });
 
     expect(res).toBeUndefined();
     expect(deleteSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session-1", sessionToken: "token-1" }));
-    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
+    expect(removeSessionFromCookie).not.toHaveBeenCalled();
   });
 
-  test("prunes the cookie entry when the server rejects the cookie token (session gone or token stale)", async () => {
+  test("keeps the cookie entry by default when the session is already gone", async () => {
     deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
 
     const res = await clearSession({ sessionId: "session-1" });
+
+    expect(res).toBeUndefined();
+    expect(removeSessionFromCookie).not.toHaveBeenCalled();
+  });
+
+  test("deletes the session and prunes the cookie entry when the account is removed", async () => {
+    deleteSession.mockResolvedValue({ details: {} });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
+
+    expect(res).toBeUndefined();
+    expect(deleteSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session-1", sessionToken: "token-1" }));
+    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
+  });
+
+  test("prunes the cookie entry of a removed account when the server rejects the cookie token (session gone or token stale)", async () => {
+    deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
 
     expect(res).toBeUndefined();
     expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
@@ -138,7 +157,7 @@ describe("clearSession", () => {
   test("keeps the cookie entry and reports an error on any other failure", async () => {
     deleteSession.mockRejectedValue({ code: Code.Unavailable });
 
-    const res = await clearSession({ sessionId: "session-1" });
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
 
     expect(res).toEqual({ error: "couldNotClearSession" });
     expect(removeSessionFromCookie).not.toHaveBeenCalled();
@@ -148,7 +167,7 @@ describe("clearSession", () => {
     deleteSession.mockResolvedValue({ details: {} });
     getSecuritySettings.mockRejectedValue(new Error("settings unavailable"));
 
-    await expect(clearSession({ sessionId: "session-1" })).rejects.toThrow("settings unavailable");
+    await expect(clearSession({ sessionId: "session-1", keepAccount: false })).rejects.toThrow("settings unavailable");
 
     expect(deleteSession).toHaveBeenCalledTimes(1);
     expect(removeSessionFromCookie).not.toHaveBeenCalled();
