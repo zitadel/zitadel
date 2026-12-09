@@ -1,6 +1,6 @@
 "use client";
 
-import { APP_REDIRECT_EVENT, isAppRedirect, isSafeRedirectUri } from "@/lib/client-utils";
+import { onAppRedirect } from "@/lib/client-utils";
 import { useEffect, useState } from "react";
 import { ButtonColors, ButtonSizes, ButtonVariants, getButtonClasses } from "./button";
 import { Translated } from "./translated";
@@ -21,12 +21,7 @@ export function AppRedirectFallback() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    function onAppRedirect(event: Event) {
-      const target = (event as CustomEvent<unknown>).detail;
-      if (typeof target !== "string" || !isAppRedirect(target) || !isSafeRedirectUri(target)) {
-        return;
-      }
-
+    const unsubscribe = onAppRedirect((target) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         // the page is hidden when the app opened
@@ -34,11 +29,10 @@ export function AppRedirectFallback() {
           setUrl(target);
         }
       }, APP_REDIRECT_FALLBACK_DELAY_MS);
-    }
+    });
 
-    window.addEventListener(APP_REDIRECT_EVENT, onAppRedirect);
     return () => {
-      window.removeEventListener(APP_REDIRECT_EVENT, onAppRedirect);
+      unsubscribe();
       clearTimeout(timer);
     };
   }, []);
@@ -59,7 +53,7 @@ export function AppRedirectFallback() {
           <Translated i18nKey="appRedirect.description" namespace="common" />
         </p>
         <a
-          href={url} // lgtm[js/client-side-unvalidated-url-redirection] validated by isSafeRedirectUri above
+          href={url} // lgtm[js/client-side-unvalidated-url-redirection] validated by handleServerActionResponse
           className={getButtonClasses(ButtonSizes.Small, ButtonVariants.Primary, ButtonColors.Primary)}
           data-testid="app-redirect-fallback-link"
         >

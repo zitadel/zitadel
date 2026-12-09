@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  APP_REDIRECT_EVENT,
   handleServerActionResponse,
   isAllowedPostErrorRedirectUrl,
-  isAppRedirect,
   isExternalUrl,
   isSafeRedirectUri,
+  onAppRedirect,
 } from "./client-utils";
 
 describe("isSafeRedirectUri", () => {
@@ -148,22 +147,10 @@ describe("handleServerActionResponse with a SAML response", () => {
   });
 });
 
-describe("isAppRedirect", () => {
-  test("is true for a custom scheme", () => {
-    expect(isAppRedirect("gmapp.auth://auth/?code=abc&state=xyz")).toBe(true);
-    expect(isAppRedirect("com.example.app:/callback?code=abc")).toBe(true);
-  });
-
-  test("is false for web pages and relative paths", () => {
-    expect(isAppRedirect("https://app.example.com/callback?code=abc")).toBe(false);
-    expect(isAppRedirect("http://localhost:3000/callback")).toBe(false);
-    expect(isAppRedirect("/signedin?loginName=a")).toBe(false);
-    expect(isAppRedirect("")).toBe(false);
-  });
-});
-
 describe("handleServerActionResponse with a redirect to another app", () => {
   let hrefSetter: ReturnType<typeof vi.fn<(value: string) => void>>;
+  let listener: ReturnType<typeof vi.fn<(url: string) => void>>;
+  let unsubscribe: () => void;
 
   beforeEach(() => {
     hrefSetter = vi.fn<(value: string) => void>();
@@ -172,33 +159,52 @@ describe("handleServerActionResponse with a redirect to another app", () => {
         hrefSetter(value);
       },
     } as unknown as Location);
+    listener = vi.fn<(url: string) => void>();
+    unsubscribe = onAppRedirect(listener);
   });
 
   afterEach(() => {
+    unsubscribe();
     vi.restoreAllMocks();
   });
 
-  test("navigates to the app and announces the redirect for the fallback link", () => {
-    const listener = vi.fn();
-    window.addEventListener(APP_REDIRECT_EVENT, listener);
-    const url = "gmapp.auth://auth/?code=abc&state=xyz";
+  test.each(["gmapp.auth://auth/?code=abc&state=xyz", "com.example.app:/callback?code=abc"])(
+    "navigates to %s and tells the subscribers",
+    (url) => {
+      expect(handleServerActionResponse({ redirect: url }, { push: vi.fn() }, vi.fn())).toBe(true);
 
-    expect(handleServerActionResponse({ redirect: url }, { push: vi.fn() }, vi.fn())).toBe(true);
+      expect(hrefSetter).toHaveBeenCalledWith(url);
+      expect(listener).toHaveBeenCalledExactlyOnceWith(url);
+    },
+  );
 
-    window.removeEventListener(APP_REDIRECT_EVENT, listener);
-    expect(hrefSetter).toHaveBeenCalledWith(url);
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect((listener.mock.calls[0][0] as CustomEvent).detail).toBe(url);
-  });
-
-  test("does not announce a redirect to a web page", () => {
-    const listener = vi.fn();
-    window.addEventListener(APP_REDIRECT_EVENT, listener);
-
+  test("does not tell the subscribers about a web page", () => {
     handleServerActionResponse({ redirect: "https://app.example.com/callback?code=abc" }, { push: vi.fn() }, vi.fn());
 
-    window.removeEventListener(APP_REDIRECT_EVENT, listener);
     expect(hrefSetter).toHaveBeenCalledWith("https://app.example.com/callback?code=abc");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("does not tell the subscribers about a relative path", () => {
+    const router = { push: vi.fn() };
+    handleServerActionResponse({ redirect: "/signedin?loginName=a" }, router, vi.fn());
+
+    expect(router.push).toHaveBeenCalledWith("/signedin?loginName=a");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("does not tell the subscribers about a blocked URL", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    handleServerActionResponse({ redirect: "javascript:alert(1)" }, { push: vi.fn() }, vi.fn());
+
+    expect(hrefSetter).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("stops telling a subscriber after it unsubscribed", () => {
+    unsubscribe();
+    handleServerActionResponse({ redirect: "gmapp.auth://auth/?code=abc" }, { push: vi.fn() }, vi.fn());
+
     expect(listener).not.toHaveBeenCalled();
   });
 });

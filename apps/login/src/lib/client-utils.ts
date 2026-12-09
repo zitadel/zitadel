@@ -29,7 +29,7 @@ export function handleServerActionResponse(
           // The redirect follows a server round trip, so the user's tap is seconds old. Browsers may then
           // silently refuse to open another app, and the user would be left on this page. The page
           // offers a link to tap instead (AppRedirectFallback).
-          window.dispatchEvent(new CustomEvent(APP_REDIRECT_EVENT, { detail: response.redirect }));
+          appRedirectListeners.forEach((listener) => listener(response.redirect));
         }
       } else {
         router.push(response.redirect);
@@ -97,14 +97,26 @@ export function isExternalUrl(url: string): boolean {
   return true;
 }
 
-/** Dispatched on `window` with the URL as `detail` when the login redirects to another app. */
-export const APP_REDIRECT_EVENT = "zitadel:app-redirect";
+type AppRedirectListener = (url: string) => void;
+
+const appRedirectListeners = new Set<AppRedirectListener>();
+
+/**
+ * Calls the listener with the URL whenever handleServerActionResponse redirects to another app.
+ * The URL has passed isSafeRedirectUri. Returns the function that unsubscribes.
+ */
+export function onAppRedirect(listener: AppRedirectListener): () => void {
+  appRedirectListeners.add(listener);
+  return () => {
+    appRedirectListeners.delete(listener);
+  };
+}
 
 /**
  * Returns true if the URL opens another app (a custom scheme such as `com.example.app://callback`)
  * instead of a web page.
  */
-export function isAppRedirect(url: string): boolean {
+function isAppRedirect(url: string): boolean {
   try {
     const { protocol } = new URL(url);
     return protocol !== "http:" && protocol !== "https:";
