@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "戻る",
-    "title": "Zitadelでログイン"
+    "title": "Zitadelでログイン",
+    "appRedirect": {
+      "description": "サインインしました。ボタンをタップしてアプリに戻ってください。",
+      "button": "アプリに戻る"
+    }
   },
   "accounts": {
     "title": "アカウント",

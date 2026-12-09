@@ -25,6 +25,12 @@ export function handleServerActionResponse(
         // CodeQL: This is safe — the URL is validated by isSafeRedirectUri above,
         // which blocks javascript:, data:, file:, blob:, and about: schemes.
         window.location.href = response.redirect; // lgtm[js/client-side-unvalidated-url-redirection]
+        if (isAppRedirect(response.redirect)) {
+          // The redirect follows a server round trip, so the user's tap is seconds old. Browsers may then
+          // silently refuse to open another app, and the user would be left on this page. The page
+          // offers a link to tap instead (AppRedirectFallback).
+          window.dispatchEvent(new CustomEvent(APP_REDIRECT_EVENT, { detail: response.redirect }));
+        }
       } else {
         router.push(response.redirect);
       }
@@ -89,6 +95,22 @@ export function isExternalUrl(url: string): boolean {
     return false;
   }
   return true;
+}
+
+/** Dispatched on `window` with the URL as `detail` when the login redirects to another app. */
+export const APP_REDIRECT_EVENT = "zitadel:app-redirect";
+
+/**
+ * Returns true if the URL opens another app (a custom scheme such as `com.example.app://callback`)
+ * instead of a web page.
+ */
+export function isAppRedirect(url: string): boolean {
+  try {
+    const { protocol } = new URL(url);
+    return protocol !== "http:" && protocol !== "https:";
+  } catch {
+    return false;
+  }
 }
 
 const SANITIZE_BLANK = "about:blank";

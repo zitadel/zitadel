@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Terug",
-    "title": "Inloggen met Zitadel"
+    "title": "Inloggen met Zitadel",
+    "appRedirect": {
+      "description": "Je bent aangemeld. Tik op de knop om terug te gaan naar de app.",
+      "button": "Doorgaan naar de app"
+    }
   },
   "accounts": {
     "title": "Accounts",

@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Powrót",
-    "title": "Zaloguj się za pomocą Zitadel"
+    "title": "Zaloguj się za pomocą Zitadel",
+    "appRedirect": {
+      "description": "Zalogowano. Stuknij przycisk, aby wrócić do aplikacji.",
+      "button": "Przejdź do aplikacji"
+    }
   },
   "accounts": {
     "title": "Konta",

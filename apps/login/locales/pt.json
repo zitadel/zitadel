@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Voltar",
-    "title": "Entrar com Zitadel"
+    "title": "Entrar com Zitadel",
+    "appRedirect": {
+      "description": "Você está conectado. Toque no botão para voltar ao aplicativo.",
+      "button": "Continuar para o aplicativo"
+    }
   },
   "accounts": {
     "title": "Contas",

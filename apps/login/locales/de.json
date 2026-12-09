@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Zurück",
-    "title": "Anmelden mit Zitadel"
+    "title": "Anmelden mit Zitadel",
+    "appRedirect": {
+      "description": "Sie sind angemeldet. Tippen Sie auf die Schaltfläche, um zur App zurückzukehren.",
+      "button": "Weiter zur App"
+    }
   },
   "accounts": {
     "title": "Konten",

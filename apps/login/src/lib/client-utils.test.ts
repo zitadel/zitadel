@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { handleServerActionResponse, isAllowedPostErrorRedirectUrl, isExternalUrl, isSafeRedirectUri } from "./client-utils";
+import {
+  APP_REDIRECT_EVENT,
+  handleServerActionResponse,
+  isAllowedPostErrorRedirectUrl,
+  isAppRedirect,
+  isExternalUrl,
+  isSafeRedirectUri,
+} from "./client-utils";
 
 describe("isSafeRedirectUri", () => {
   beforeEach(() => {
@@ -138,5 +145,60 @@ describe("handleServerActionResponse with a SAML response", () => {
 
     expect(submit).not.toHaveBeenCalled();
     expect(setError).toHaveBeenCalled();
+  });
+});
+
+describe("isAppRedirect", () => {
+  test("is true for a custom scheme", () => {
+    expect(isAppRedirect("gmapp.auth://auth/?code=abc&state=xyz")).toBe(true);
+    expect(isAppRedirect("com.example.app:/callback?code=abc")).toBe(true);
+  });
+
+  test("is false for web pages and relative paths", () => {
+    expect(isAppRedirect("https://app.example.com/callback?code=abc")).toBe(false);
+    expect(isAppRedirect("http://localhost:3000/callback")).toBe(false);
+    expect(isAppRedirect("/signedin?loginName=a")).toBe(false);
+    expect(isAppRedirect("")).toBe(false);
+  });
+});
+
+describe("handleServerActionResponse with a redirect to another app", () => {
+  let hrefSetter: ReturnType<typeof vi.fn<(value: string) => void>>;
+
+  beforeEach(() => {
+    hrefSetter = vi.fn<(value: string) => void>();
+    vi.spyOn(window, "location", "get").mockReturnValue({
+      set href(value: string) {
+        hrefSetter(value);
+      },
+    } as unknown as Location);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("navigates to the app and announces the redirect for the fallback link", () => {
+    const listener = vi.fn();
+    window.addEventListener(APP_REDIRECT_EVENT, listener);
+    const url = "gmapp.auth://auth/?code=abc&state=xyz";
+
+    expect(handleServerActionResponse({ redirect: url }, { push: vi.fn() }, vi.fn())).toBe(true);
+
+    window.removeEventListener(APP_REDIRECT_EVENT, listener);
+    expect(hrefSetter).toHaveBeenCalledWith(url);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toBe(url);
+  });
+
+  test("does not announce a redirect to a web page", () => {
+    const listener = vi.fn();
+    window.addEventListener(APP_REDIRECT_EVENT, listener);
+
+    handleServerActionResponse({ redirect: "https://app.example.com/callback?code=abc" }, { push: vi.fn() }, vi.fn());
+
+    window.removeEventListener(APP_REDIRECT_EVENT, listener);
+    expect(hrefSetter).toHaveBeenCalledWith("https://app.example.com/callback?code=abc");
+    expect(listener).not.toHaveBeenCalled();
   });
 });

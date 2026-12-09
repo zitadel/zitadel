@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Back",
-    "title": "Login with Zitadel"
+    "title": "Login with Zitadel",
+    "appRedirect": {
+      "description": "You are signed in. Tap the button to return to the app.",
+      "button": "Continue to app"
+    }
   },
   "accounts": {
     "title": "Accounts",

@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Indietro",
-    "title": "Accedi con Zitadel"
+    "title": "Accedi con Zitadel",
+    "appRedirect": {
+      "description": "Hai effettuato l'accesso. Tocca il pulsante per tornare all'app.",
+      "button": "Continua nell'app"
+    }
   },
   "accounts": {
     "title": "Account",

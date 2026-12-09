@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Назад",
-    "title": "Войти с Zitadel"
+    "title": "Войти с Zitadel",
+    "appRedirect": {
+      "description": "Вы вошли в систему. Нажмите кнопку, чтобы вернуться в приложение.",
+      "button": "Перейти в приложение"
+    }
   },
   "accounts": {
     "title": "Аккаунты",
