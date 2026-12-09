@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -7,6 +7,7 @@ import { map } from 'rxjs/operators';
   selector: 'cnsl-meta-layout',
   templateUrl: './meta-layout.component.html',
   styleUrls: ['./meta-layout.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MetaLayoutComponent {

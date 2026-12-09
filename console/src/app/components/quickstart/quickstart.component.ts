@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import frameworkDefinition from '../../../../../apps/docs/frameworks.json';
@@ -26,6 +26,7 @@ export type Framework = FrameworkDefinition & {
   selector: 'cnsl-quickstart',
   templateUrl: './quickstart.component.html',
   styleUrls: ['./quickstart.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TranslateModule, RouterModule, MatButtonModule],
 })
 export class QuickstartComponent {

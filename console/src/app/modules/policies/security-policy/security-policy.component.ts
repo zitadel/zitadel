@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { MatCheckboxChange } from '@angular/material/checkbox';
 import { SetDefaultLanguageResponse, SetSecurityPolicyRequest } from 'src/app/proto/generated/zitadel/admin_pb';
@@ -10,6 +10,7 @@ import { InfoSectionType } from '../../info-section/info-section.component';
   selector: 'cnsl-security-policy',
   templateUrl: './security-policy.component.html',
   styleUrls: ['./security-policy.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SecurityPolicyComponent implements OnInit {

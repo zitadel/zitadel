@@ -17,9 +17,11 @@
 <div class="uri-list">
   @for (uri of urisList; track uri) {
     <div class="uri-line">
-      <span class="uri" [ngClass]="{ green: uri?.startsWith('https://'), red: !uri?.startsWith('https://') }">{{
-        uri
-      }}</span>
+      <span
+        class="uri"
+        [ngClass]="{ green: $safeNavigationMigration(uri?.startsWith('https://')), red: !uri?.startsWith('https://') }"
+        >{{ uri }}</span
+      >
       <span class="fill-space"></span>
       <!-- TODO add regex later -->
       <!-- <i *ngIf="!(uri | origin)" class="las la-exclamation red" [matTooltip]="'APP.NOTANORIGIN' | translate"></i> -->

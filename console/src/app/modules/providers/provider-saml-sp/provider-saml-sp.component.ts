@@ -1,4 +1,4 @@
-import { Component, Injector, Type } from '@angular/core';
+import { Component, Injector, Type, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import {
   AutoLinkingOption,
@@ -49,6 +49,7 @@ interface SAMLProviderForm {
   selector: 'cnsl-provider-saml-sp',
   templateUrl: './provider-saml-sp.component.html',
   styleUrls: ['./provider-saml-sp.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProviderSamlSpComponent {

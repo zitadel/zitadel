@@ -38,7 +38,7 @@
           [projectId]="
             project && project.id ? project.id : grantedProject && grantedProject.projectId ? grantedProject.projectId : ''
           "
-          [grantId]="$any(grantedProject)?.grantId ? $any(grantedProject)?.grantId : ''"
+          [grantId]="$any(grantedProject)?.grantId ? $safeNavigationMigration($any(grantedProject)?.grantId) : ''"
         >
         </cnsl-project-roles-table>
       </cnsl-card>

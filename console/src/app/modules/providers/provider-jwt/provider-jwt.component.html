@@ -76,7 +76,7 @@
       @if (showOptional) {
         <div>
           <cnsl-provider-options
-            [initialOptions]="provider?.config?.options"
+            [initialOptions]="$safeNavigationMigration(provider?.config?.options)"
             (optionsChanged)="options = $event"
           ></cnsl-provider-options>
         </div>

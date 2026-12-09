@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { Options, AutoLinkingOption } from 'src/app/proto/generated/zitadel/idp_pb';
@@ -7,6 +7,7 @@ import { Options, AutoLinkingOption } from 'src/app/proto/generated/zitadel/idp_
   selector: 'cnsl-provider-options',
   templateUrl: './provider-options.component.html',
   styleUrls: ['./provider-options.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProviderOptionsComponent implements OnChanges, OnDestroy {

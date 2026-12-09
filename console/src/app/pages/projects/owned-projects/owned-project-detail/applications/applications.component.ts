@@ -1,5 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { AfterViewInit, Component, Input, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, Input, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatTable } from '@angular/material/table';
 import { merge } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -13,6 +13,7 @@ import { ProjectApplicationsDataSource } from './applications-datasource';
   selector: 'cnsl-applications',
   templateUrl: './applications.component.html',
   styleUrls: ['./applications.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ApplicationsComponent implements AfterViewInit, OnInit {

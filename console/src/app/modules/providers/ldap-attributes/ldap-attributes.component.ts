@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { LDAPAttributes } from 'src/app/proto/generated/zitadel/idp_pb';
@@ -8,6 +8,7 @@ import { requiredValidator } from '../../form-field/validators/validators';
   selector: 'cnsl-ldap-attributes',
   templateUrl: './ldap-attributes.component.html',
   styleUrls: ['./ldap-attributes.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class LDAPAttributesComponent implements OnChanges, OnDestroy {

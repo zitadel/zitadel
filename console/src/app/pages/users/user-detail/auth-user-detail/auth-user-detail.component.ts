@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
@@ -43,6 +43,7 @@ type UserWithHumanType = Omit<User, 'type'> & { type: { case: 'human'; value: Hu
   selector: 'cnsl-auth-user-detail',
   templateUrl: './auth-user-detail.component.html',
   styleUrls: ['./auth-user-detail.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AuthUserDetailComponent implements OnInit {

@@ -1,4 +1,12 @@
-import { Component, forwardRef, Input, OnDestroy, ViewChildren, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  OnDestroy,
+  ViewChildren,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ControlValueAccessor, FormArray, FormControl, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import { minArrayLengthValidator, requiredValidator } from '../form-field/validators/validators';
@@ -15,6 +23,7 @@ import { minArrayLengthValidator, requiredValidator } from '../form-field/valida
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class StringListComponent implements ControlValueAccessor, OnDestroy {

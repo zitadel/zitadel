@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { requiredValidator } from 'src/app/modules/form-field/validators/validators';
@@ -20,6 +20,7 @@ enum SMSProviderType {
   selector: 'cnsl-dialog-add-sms-provider',
   templateUrl: './dialog-add-sms-provider.component.html',
   styleUrls: ['./dialog-add-sms-provider.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DialogAddSMSProviderComponent {

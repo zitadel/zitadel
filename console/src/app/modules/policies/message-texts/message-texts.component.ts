@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnDestroy, OnInit, Type } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, Type, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSelectChange } from '@angular/material/select';
 import { BehaviorSubject, from, Observable, of, Subscription, take, tap } from 'rxjs';
@@ -418,6 +418,7 @@ const REQUESTMAP = {
   selector: 'cnsl-message-texts',
   templateUrl: './message-texts.component.html',
   styleUrls: ['./message-texts.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MessageTextsComponent implements OnInit, OnDestroy {

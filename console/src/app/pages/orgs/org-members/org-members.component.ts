@@ -1,4 +1,4 @@
-import { Component, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { ActionKeysType } from 'src/app/modules/action-keys/action-keys.component';
@@ -16,6 +16,7 @@ import { OrgMembersDataSource } from './org-members-datasource';
   selector: 'cnsl-org-members',
   templateUrl: './org-members.component.html',
   styleUrls: ['./org-members.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class OrgMembersComponent {

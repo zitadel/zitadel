@@ -25,7 +25,7 @@
         [ngClass]="{ done: action[1].reached !== undefined }"
       >
         <div class="state-circle">
-          @if (action[1]?.reached !== undefined) {
+          @if ($safeNavigationMigration(action[1]?.reached) !== undefined) {
             <mat-icon class="success-icon" matTooltip="{{ action[1].reached | milestone }}">check_circle</mat-icon>
           }
         </div>

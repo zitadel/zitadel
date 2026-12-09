@@ -13,7 +13,7 @@
     '/instance/smtpprovider/brevo/create',
     '/instance/smtpprovider/outlook/create',
   ]"
-  [timestamp]="configsResult?.details?.viewTimestamp"
+  [timestamp]="$safeNavigationMigration(configsResult?.details?.viewTimestamp)"
   [selection]="selection"
   [hideRefresh]="true"
 >
@@ -150,7 +150,7 @@
 
   <cnsl-paginator
     class="paginator"
-    [timestamp]="configsResult?.details?.viewTimestamp"
+    [timestamp]="$safeNavigationMigration(configsResult?.details?.viewTimestamp)"
     [length]="configsResult?.details?.totalResult || 0"
     [pageSize]="10"
     [pageSizeOptions]="[10, 20, 50, 100]"
