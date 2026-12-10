@@ -4,14 +4,13 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"net"
 	"net/http"
-	"strconv"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
 	"github.com/zitadel/zitadel/backend/v3/instrumentation/logging"
+	"github.com/zitadel/zitadel/internal/config/network"
 )
 
 func New() *cobra.Command {
@@ -47,7 +46,7 @@ func ready(ctx context.Context, config *Config) bool {
 	}
 	// Checking the TLS cert is not in the scope of the readiness check
 	httpClient := http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
-	res, err := httpClient.Get(scheme + "://" + net.JoinHostPort("localhost", strconv.Itoa(int(config.Port))) + "/debug/ready")
+	res, err := httpClient.Get(scheme + "://" + network.LocalAddress(config.ListenAddress, config.Port) + "/debug/ready")
 	if err != nil {
 		logging.WithError(ctx, err).Warn("get request failed")
 		return false
