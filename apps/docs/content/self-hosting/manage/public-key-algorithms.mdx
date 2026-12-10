@@ -1,0 +1,50 @@
+---
+title: Public-Key Algorithms
+description: "Where ZITADEL creates and verifies signatures and establishes keys with RSA, ECDSA and EdDSA, with the defaults and the settings that change them"
+sidebar_label: Public-Key Algorithms
+---
+
+ZITADEL uses public-key algorithms (RSA, ECDSA, EdDSA, ECDH) to sign tokens and SAML messages, to verify signatures made by clients and identity providers, and to encrypt payloads for action targets.
+A large enough quantum computer could break all of these; ML-DSA (FIPS 204) and ML-KEM (FIPS 203) are the standardized replacements for signatures and key establishment.
+This page lists every place ZITADEL uses them, so you can see what depends on which key.
+
+For TLS connections, see [ML-KEM Key Exchange in TLS](/self-hosting/manage/tls-ml-kem).
+
+## Signatures ZITADEL creates
+
+| What is signed | Key | Default | Settings |
+| --- | --- | --- | --- |
+| ID tokens, JWT access tokens, back-channel logout tokens, and JWT payloads sent to action targets | The instance's active web key | RS256, RSA 2048 bits | Web key type: RSA (2048, 3072 or 4096 bits; RS256, RS384 or RS512), ECDSA (P-256, P-384 or P-521; ES256, ES384 or ES512) or Ed25519 (EdDSA). Default for new instances: `DefaultInstance.WebKeys` |
+| SAML responses and assertions, and attribute query responses (ZITADEL as SAML identity provider) | SAML response signing key, RSA 4096 bits | RSA-SHA256 | `SAML.ProviderConfig.IDPConfig.SignatureAlgorithm`: RSA-SHA1, RSA-SHA256 or RSA-SHA512 |
+| SAML metadata | SAML metadata signing key, RSA 4096 bits | RSA-SHA256 | `SAML.ProviderConfig.MetadataConfig.SignatureAlgorithm` |
+| The certificates of the two SAML keys above | The instance's SAML CA key, RSA 4096 bits | RSA with SHA-256 | Key size: `SystemDefaults.KeyConfig.CertificateSize`; lifetime: `SystemDefaults.KeyConfig.CertificateLifetime` (one year) |
+| SAML authentication requests to an external SAML identity provider | A key pair ZITADEL creates for that provider, RSA 4096 bits | Not signed | The provider's signature algorithm: RSA-SHA1, RSA-SHA256 or RSA-SHA512; requests are signed only when one is set |
+| The client secret for Sign in with Apple | The private key you get from Apple | ES256 | Set by Apple |
+
+## Keys ZITADEL creates for others to sign with
+
+| Key | Used for | Default |
+| --- | --- | --- |
+| Keys of service users (machine keys) | JWT profile grant | RSA 2048 bits (`SystemDefaults.SecretGenerators.MachineKeySize`); you can upload your own public key instead |
+| Keys of applications | `private_key_jwt` client authentication, for example for introspection | RSA 2048 bits (`SystemDefaults.SecretGenerators.ApplicationKeySize`) |
+
+## Signatures ZITADEL verifies
+
+| What | Key |
+| --- | --- |
+| JWTs signed with service user and application keys | The keys above, or the public key you uploaded |
+| Tokens of system API users | The public key in `SystemAPIUsers` |
+| ID token hints, JWT access tokens and tokens for token exchange issued by ZITADEL | The instance's web keys |
+| ID tokens, JWTs and SAML responses from external identity providers | The provider's keys, in the algorithm it uses |
+| Passkeys and security keys (WebAuthn) | The authenticator's key, in the algorithm it chooses, for example ES256, RS256 or EdDSA |
+
+## Key establishment outside TLS
+
+| What | Key | Algorithm |
+| --- | --- | --- |
+| Payloads sent to action targets encrypted as JWE | The target's public key | RSA-OAEP-256 for RSA keys, ECDH-ES+A256KW for EC keys; content encrypted with A256GCM |
+
+## Not public-key algorithms
+
+These use symmetric algorithms or hashes, which a quantum computer does not break the same way:
+encryption of stored secrets and of opaque access, refresh and session tokens (AES), the `ZITADEL-Signature` header on webhook calls (HMAC-SHA256), one-time passwords (TOTP, HMAC-SHA1), and password hashes.
