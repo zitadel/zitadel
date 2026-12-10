@@ -10,6 +10,7 @@
       "addAnother": "Ein weiteres Konto hinzufügen",
       "noResults": "Keine Konten gefunden",
       "verified": "verifiziert",
+      "expires": "Läuft {time} ab",
       "expired": "abgelaufen"
     },
     "logout": {
@@ -496,6 +497,7 @@
       "addAnother": "Add another account",
       "noResults": "No accounts found",
       "verified": "verified",
+      "expires": "Expires {time}",
       "expired": "expired"
     },
     "logout": {
@@ -982,6 +984,7 @@
       "addAnother": "Agregar otra cuenta",
       "noResults": "No se encontraron cuentas",
       "verified": "verificado",
+      "expires": "Expira {time}",
       "expired": "expirado"
     },
     "logout": {
@@ -1468,6 +1471,7 @@
       "addAnother": "Aggiungi un altro account",
       "noResults": "Nessun account trovato",
       "verified": "verificato",
+      "expires": "Scade {time}",
       "expired": "scaduto"
     },
     "logout": {
@@ -1954,6 +1958,7 @@
       "addAnother": "Nog een account toevoegen",
       "noResults": "Geen accounts gevonden",
       "verified": "geverifieerd",
+      "expires": "Verloopt {time}",
       "expired": "verlopen"
     },
     "logout": {
@@ -2440,6 +2445,7 @@
       "addAnother": "Dodaj kolejne konto",
       "noResults": "Nie znaleziono kont",
       "verified": "zweryfikowany",
+      "expires": "Wygasa {time}",
       "expired": "wygasł"
     },
     "logout": {
@@ -2926,6 +2932,7 @@
       "addAnother": "Добавить другой аккаунт",
       "noResults": "Аккаунты не найдены",
       "verified": "проверенный",
+      "expires": "Истекает {time}",
       "expired": "истёк"
     },
     "logout": {
@@ -3412,6 +3419,7 @@
       "addAnother": "添加另一个账户",
       "noResults": "未找到账户",
       "verified": "已验证",
+      "expires": "{time}过期",
       "expired": "已过期"
     },
     "logout": {
@@ -3898,6 +3906,7 @@
       "addAnother": "Başka hesap ekle",
       "noResults": "Hesap bulunamadı",
       "verified": "doğrulandı",
+      "expires": "{time} sona eriyor",
       "expired": "süresi doldu"
     },
     "logout": {
@@ -4384,6 +4393,7 @@
       "addAnother": "Додати інший обліковий запис",
       "noResults": "Облікові записи не знайдено",
       "verified": "підтверджено",
+      "expires": "Закінчується {time}",
       "expired": "закінчився"
     },
     "logout": {
@@ -4870,6 +4880,7 @@
       "addAnother": "إضافة حساب آخر",
       "noResults": "لم يتم العثور على حسابات",
       "verified": "تم التحقق",
+      "expires": "تنتهي الصلاحية {time}",
       "expired": "منتهي الصلاحية"
     },
     "logout": {
@@ -5356,6 +5367,7 @@
       "addAnother": "Másik fiók hozzáadása",
       "noResults": "Nem található fiók",
       "verified": "ellenőrizve",
+      "expires": "Lejár {time}",
       "expired": "lejárt"
     },
     "logout": {
@@ -5842,6 +5854,7 @@
       "addAnother": "Ajouter un nouveau compte",
       "noResults": "Pas de compte trouvé",
       "verified": "vérifié",
+      "expires": "Expire {time}",
       "expired": "expiré"
     },
     "logout": {
@@ -6328,6 +6341,7 @@
       "addAnother": "別のアカウントを追加",
       "noResults": "アカウントが見つかりません",
       "verified": "認証済み",
+      "expires": "{time}に期限切れ",
       "expired": "期限切れ"
     },
     "logout": {
@@ -6814,6 +6828,7 @@
       "addAnother": "Adicionar outra conta",
       "noResults": "Nenhuma conta encontrada",
       "verified": "verificado",
+      "expires": "Expira {time}",
       "expired": "expirado"
     },
     "logout": {

@@ -9,6 +9,7 @@
     "addAnother": "別のアカウントを追加",
     "noResults": "アカウントが見つかりません",
     "verified": "認証済み",
+    "expires": "{time}に期限切れ",
     "expired": "期限切れ"
   },
   "logout": {
