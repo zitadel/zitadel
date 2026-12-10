@@ -9,6 +9,7 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 
 	"github.com/zitadel/zitadel/internal/auth/repository"
+	"github.com/zitadel/zitadel/internal/command"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/query"
 )
@@ -65,5 +66,57 @@ func TestServer_codeExchangeV1_rejected(t *testing.T) {
 				assert.Equal(t, tt.wantMsg, oidcErr.Description)
 			}
 		})
+	}
+}
+
+// A confidential client redeeming a code with no stored code_challenge, but sending a
+// code_verifier anyway, must be rejected rather than silently ignored.
+func TestServer_codeExchangeV1_pkceDowngrade(t *testing.T) {
+	authReq := &domain.AuthRequest{
+		ApplicationID: "clientID",
+		UserID:        "userA",
+		CodeUserID:    "userA",
+		CallbackURI:   "https://cb",
+		PossibleSteps: []domain.NextStep{&domain.RedirectToCallbackStep{}},
+		Request:       &domain.AuthRequestOIDC{},
+	}
+	s := &Server{repo: &codeRepo{authReq: authReq}}
+	client := &Client{client: &query.OIDCClient{ClientID: "clientID"}}
+
+	_, err := s.codeExchangeV1(context.Background(), client, &oidc.AccessTokenRequest{
+		RedirectURI:  "https://cb",
+		CodeVerifier: "attacker-supplied-verifier",
+	}, "code")
+
+	var oidcErr *oidc.Error
+	if assert.True(t, errors.As(err, &oidcErr), "got %v", err) {
+		assert.Equal(t, oidc.InvalidRequest, oidcErr.ErrorType)
+		assert.Equal(t, "code_verifier unexpectedly provided", oidcErr.Description)
+	}
+}
+
+// Same case as above, for the v2 code exchange path.
+func TestCodeExchangeComplianceChecker_pkceDowngrade(t *testing.T) {
+	client := &Client{client: &query.OIDCClient{ClientID: "clientID"}}
+	req := &oidc.AccessTokenRequest{
+		RedirectURI:  "https://cb",
+		CodeVerifier: "attacker-supplied-verifier",
+	}
+	checker := codeExchangeComplianceChecker(client, req)
+
+	wm := &command.AuthRequestWriteModel{
+		ClientID:         "clientID",
+		RedirectURI:      "https://cb",
+		SessionID:        "session1",
+		ResponseType:     domain.OIDCResponseTypeCode,
+		AuthRequestState: domain.AuthRequestStateCodeExchanged,
+	}
+
+	err := checker(context.Background(), wm)
+
+	var oidcErr *oidc.Error
+	if assert.True(t, errors.As(err, &oidcErr), "got %v", err) {
+		assert.Equal(t, oidc.InvalidRequest, oidcErr.ErrorType)
+		assert.Equal(t, "code_verifier unexpectedly provided", oidcErr.Description)
 	}
 }
