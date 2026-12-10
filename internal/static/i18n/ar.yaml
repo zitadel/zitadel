@@ -78,6 +78,7 @@ Errors:
     NotFound: "تعذر العثور على المستخدم"
     AlreadyExists: "المستخدم موجود بالفعل"
     NotFoundOnOrg: "تعذر العثور على المستخدم في المنظمة المختارة"
+    IDAmbiguous: "تم إنشاء معرف المستخدم أكثر من مرة. لا يمكن إصدار بيانات اعتماد جديدة حتى يتم حل ذلك"
     NotAllowedOrg: "المستخدم ليس عضواً في المنظمة المطلوبة"
     UserIDMissing: "معرف المستخدم مفقود"
     UserIDWrong: "المستخدم الطالب لا يساوي المستخدم الموثق"
@@ -651,6 +652,8 @@ EventTypes:
     removed: "تم حذف الهدف"
   user:
     added: "تمت إضافة المستخدم"
+    notification:
+      rejected: "تم رفض الإشعار"
     selfregistered: "قام المستخدم بالتسجيل بنفسه"
     initialization:
       code:

@@ -79,6 +79,7 @@ Errors:
     NotFound: "User could not be found"
     AlreadyExists: "User already exists"
     NotFoundOnOrg: "User could not be found on chosen organization"
+    IDAmbiguous: "User ID was created more than once. No new credentials can be issued until this is cleaned up"
     NotAllowedOrg: "User is no member of the required organization"
     UserIDMissing: "User ID missing"
     UserIDWrong: "Request user not equal to authenticated user"
@@ -660,6 +661,8 @@ EventTypes:
     removed: "Target deleted"
   user:
     added: "User added"
+    notification:
+      rejected: "Notification rejected"
     selfregistered: "User registered themself"
     initialization:
       code:
