@@ -1,0 +1,138 @@
+name: Close stale to-be-closed issues
+
+# Reply-detection and label removal live in the separate
+# move-commented-issues-to-review.yml workflow, which reacts instantly per
+# comment (plus a daily safety-net sweep at 07:00 UTC). This workflow only
+# handles the closing side: any issue still labeled "To-be-closed" (i.e.
+# nobody replied, so it was never moved to to-be-reviewed) gets closed once
+# 30+ days have passed since the label was first applied.
+#
+# Exception: if the issue was cross-referenced from another issue or PR
+# after the label was applied, someone is likely still working on or
+# pointing at it. Those are moved to "to-be-reviewed" instead of closed.
+#
+# Uses the FIRST "labeled" event as the reference point, same as the review
+# workflow, so both workflows agree on when the 30-day window started even
+# if the label was removed and re-applied at some point.
+#
+# Runs at 08:00 UTC, after the 07:00 review sweep, so a reply the instant
+# trigger missed is moved to review before this workflow could close it.
+#
+# Label name comparisons are case-insensitive: the actual label is
+# "To-be-closed" (capital T/B), not all-lowercase.
+#
+# Test manually via workflow_dispatch before trusting the schedule. A manual
+# run with dry_run=true logs what would happen without changing anything.
+
+on:
+  schedule:
+    - cron: "0 8 * * *" # daily at 08:00 UTC, after the 07:00 review sweep
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only log what would be closed or moved to review"
+        type: boolean
+        default: true
+
+permissions:
+  issues: write
+
+jobs:
+  close-stale:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close stale labeled issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          # Scheduled runs have no inputs, so this is "false" for them.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+
+          CLOSE_LABEL="To-be-closed"
+          REVIEW_LABEL="to-be-reviewed"
+          EXEMPT_LABELS=("priority/critical" "priority/high")
+          CUTOFF_DAYS=30
+
+          [[ "$DRY_RUN" == "true" ]] && echo "DRY RUN: no issues will be changed."
+
+          ISSUES=$(gh issue list --repo "$REPO" --search "is:open label:\"$CLOSE_LABEL\"" --limit 1000 --json number --jq '.[].number')
+          ISSUE_COUNT=$(echo "$ISSUES" | wc -w | tr -d ' ')
+          if [[ "$ISSUE_COUNT" -ge 1000 ]]; then
+            echo "Warning: reached the 1000 issue cap for label '$CLOSE_LABEL'; there may be additional issues not processed."
+          fi
+
+          if [[ -z "$ISSUES" ]]; then
+            echo "No to-be-closed issues found."
+            exit 0
+          fi
+
+          CLOSED=0; MOVED=0; WAITING=0; SKIPPED=0
+
+          for NUM in $ISSUES; do
+            echo "--- Checking #$NUM ---"
+
+            # Skip if it carries an exempt label (case-insensitive).
+            LABELS=$(gh issue view "$NUM" --repo "$REPO" --json labels --jq '.labels[].name')
+            SKIP=false
+            for e in "${EXEMPT_LABELS[@]}"; do
+              if echo "$LABELS" | grep -qxi "$e"; then
+                echo "#$NUM has exempt label '$e' -- skipping"
+                SKIP=true
+                break
+              fi
+            done
+            if [[ "$SKIP" == true ]]; then SKIPPED=$((SKIPPED + 1)); continue; fi
+
+            # Full timeline, all pages merged into one array (--paginate alone
+            # would run the filter once per page of 100 events).
+            TIMELINE=$(gh api "repos/$REPO/issues/$NUM/timeline?per_page=100" --paginate | jq -s 'add')
+
+            # When was To-be-closed first applied? (case-insensitive match)
+            LABEL_EVENT=$(echo "$TIMELINE" | CLOSE_LABEL="$CLOSE_LABEL" jq -r \
+              '[.[] | select(.event=="labeled" and ((.label.name // "") | ascii_downcase) == (env.CLOSE_LABEL | ascii_downcase)) | .created_at] | sort | first // empty')
+
+            if [[ -z "$LABEL_EVENT" ]]; then
+              echo "#$NUM: couldn't find a labeling event, skipping"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            LABEL_EPOCH=$(date -u -d "$LABEL_EVENT" +%s)
+            NOW_EPOCH=$(date -u +%s)
+            DAYS=$(( (NOW_EPOCH - LABEL_EPOCH) / 86400 ))
+
+            if [[ "$DAYS" -lt "$CUTOFF_DAYS" ]]; then
+              echo "#$NUM: labeled $DAYS days ago, still within the 30-day window"
+              WAITING=$((WAITING + 1))
+              continue
+            fi
+
+            # Linked from another issue or PR since it was labeled?
+            CROSS_REFS=$(echo "$TIMELINE" | LABEL_EVENT="$LABEL_EVENT" NUM="$NUM" jq -r '
+              [.[] | select(.event=="cross-referenced"
+                            and .created_at > env.LABEL_EVENT
+                            and ((.source.issue.number // 0) | tostring) != env.NUM)
+                   | "#\(.source.issue.number)"] | unique | join(", ")')
+
+            if [[ -n "$CROSS_REFS" ]]; then
+              echo "#$NUM: labeled $DAYS days ago but referenced since from $CROSS_REFS -- moving to '$REVIEW_LABEL'"
+              if [[ "$DRY_RUN" != "true" ]]; then
+                gh issue edit "$NUM" --repo "$REPO" --remove-label "$CLOSE_LABEL" --add-label "$REVIEW_LABEL"
+              fi
+              MOVED=$((MOVED + 1))
+              continue
+            fi
+
+            echo "#$NUM: labeled $DAYS days ago, no replies or references -- closing"
+            if [[ "$DRY_RUN" != "true" ]]; then
+              gh issue close "$NUM" --repo "$REPO" --reason "not planned" \
+                --comment "Closing due to no further activity within the 30-day window. If this is still relevant, feel free to reopen."
+            fi
+            CLOSED=$((CLOSED + 1))
+          done
+
+          echo ""
+          PREFIX=""; [[ "$DRY_RUN" == "true" ]] && PREFIX="DRY RUN, nothing changed. Would have: "
+          echo "${PREFIX}closed=$CLOSED, moved to review=$MOVED, still waiting=$WAITING, skipped=$SKIPPED"
