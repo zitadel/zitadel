@@ -15,8 +15,9 @@ name: Close stale to-be-closed issues
 # workflow, so both workflows agree on when the 30-day window started even
 # if the label was removed and re-applied at some point.
 #
-# Runs at 08:00 UTC, after the 07:00 review sweep, so a reply the instant
-# trigger missed is moved to review before this workflow could close it.
+# Manual runs only for now: there is no schedule yet, so nothing closes until
+# someone starts a run from the Actions tab. The daily schedule is added in a
+# follow-up PR together with the priority and reopen fixes.
 #
 # Label name comparisons are case-insensitive: the actual label is
 # "To-be-closed" (capital T/B), not all-lowercase.
@@ -25,8 +26,6 @@ name: Close stale to-be-closed issues
 # run with dry_run=true logs what would happen without changing anything.
 
 on:
-  schedule:
-    - cron: "0 8 * * *" # daily at 08:00 UTC, after the 07:00 review sweep
   workflow_dispatch:
     inputs:
       dry_run:
@@ -45,8 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          # Scheduled runs have no inputs, so this is "false" for them.
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
 
