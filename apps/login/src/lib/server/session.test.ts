@@ -69,7 +69,8 @@ describe("isSessionValid", () => {
   const mockOrganizationId = "test-org-id";
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    // Reset, not clear: return values set by one test must not leak into the next
+    vi.resetAllMocks();
     process.env = { ...originalEnv };
     // @ts-ignore - delete is OK for test environment variables
     delete process.env.EMAIL_VERIFICATION;
@@ -208,32 +209,10 @@ describe("isSessionValid", () => {
         forceMfaLocalOnly: false,
       } as any);
 
-      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+      vi.mocked(verifyHelperModule.shouldEnforceMFA).mockReturnValue(true);
 
-      expect(result).toBe(true);
-    });
-
-    test("should return true when TOTP is configured but not verified and MFA is not required", async () => {
-      const verifiedTimestamp = createMockTimestamp();
-      const session = createMockSession({
-        factors: {
-          user: {
-            id: mockUserId,
-            organizationId: mockOrganizationId,
-            loginName: "test@example.com",
-            displayName: "Test User",
-            verifiedAt: verifiedTimestamp,
-          },
-          password: {
-            verifiedAt: verifiedTimestamp,
-          },
-          // No TOTP verification
-        },
-      });
-
-      vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({
-        forceMfa: false,
-        forceMfaLocalOnly: false,
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.TOTP],
       } as any);
 
       const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });

@@ -329,7 +329,8 @@ describe("sendPassword", () => {
     const { headers } = await import("next/headers");
     const { getServiceConfig } = await import("@/lib/server/service-url");
     const { getSessionCookieByLoginName } = await import("@/lib/server/cookies");
-    const { getLoginSettings, getLockoutSettings, searchUsers } = await import("@/lib/server/zitadel");
+    const { getLoginSettings, getLockoutSettings, listAuthenticationMethodTypes, searchUsers } =
+      await import("@/lib/server/zitadel");
     const { createSessionAndUpdateCookie, setSessionAndUpdateCookie } = await import("@/lib/server/session-cookie");
 
     mockHeaders = vi.mocked(headers);
@@ -350,6 +351,12 @@ describe("sendPassword", () => {
     vi.mocked(verifyHelper.checkPasswordChangeRequired).mockReturnValue(undefined);
     vi.mocked(verifyHelper.checkEmailVerification).mockReturnValue(undefined);
     vi.mocked(verifyHelper.checkMFAFactors).mockResolvedValue(undefined);
+
+    // Default: Only password method. The default of the checkSessionAndSetPassword block only
+    // reaches these tests when that block runs first.
+    vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+      authMethodTypes: [AuthenticationMethodType.PASSWORD],
+    } as any);
 
     mockHeaders.mockResolvedValue({});
     mockGetServiceConfig.mockReturnValue({ serviceConfig: { baseUrl: "https://api.example.com" } });
