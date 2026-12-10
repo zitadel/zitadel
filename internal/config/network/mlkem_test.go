@@ -20,7 +20,7 @@ func TestMLKEMKeyExchangeDisabled(t *testing.T) {
 		{name: "only the go 1.26 hybrids off", godebug: "tlssecpmlkem=0", want: false},
 		{name: "later setting wins", godebug: "tlsmlkem=0,tlsmlkem=1", want: false},
 		{name: "later setting wins off", godebug: "tlsmlkem=1,tlsmlkem=0", want: true},
-		{name: "spaces", godebug: " tlsmlkem=0 ", want: true},
+		{name: "spaces are not trimmed, as in the Go runtime", godebug: " tlsmlkem=0", want: false},
 		{name: "other setting with the same prefix", godebug: "tlsmlkemx=0", want: false},
 	}
 	for _, tt := range tests {

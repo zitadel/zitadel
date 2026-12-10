@@ -11,11 +11,12 @@ import "strings"
 // (TLS mode enabled) and the ones it opens. tlsmlkem=0 removes all three; tlssecpmlkem=0
 // removes only the two added in Go 1.26 and keeps X25519MLKEM768, so it is not reported.
 //
-// As in the Go runtime, a later occurrence of the setting overrides an earlier one.
+// It parses the value as the Go runtime does: settings are separated by commas without
+// trimming spaces, and a later occurrence of the setting overrides an earlier one.
 func MLKEMKeyExchangeDisabled(godebug string) bool {
 	disabled := false
 	for _, setting := range strings.Split(godebug, ",") {
-		if key, value, ok := strings.Cut(strings.TrimSpace(setting), "="); ok && key == "tlsmlkem" {
+		if key, value, ok := strings.Cut(setting, "="); ok && key == "tlsmlkem" {
 			disabled = value == "0"
 		}
 	}
