@@ -746,6 +746,7 @@ export const guidesSidebar: readonly SidebarItem[] = [
                   "self-hosting/manage/configure/configure",
                   "self-hosting/manage/custom-domain",
                   "self-hosting/manage/tls_modes",
+                  "self-hosting/manage/tls-ml-kem",
                   "self-hosting/manage/http2",
                   "self-hosting/manage/login-client",
                   "self-hosting/manage/adopt-login-v2",
