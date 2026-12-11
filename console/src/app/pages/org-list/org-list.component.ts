@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { enterAnimations } from 'src/app/animations';
 import { Breadcrumb, BreadcrumbService, BreadcrumbType } from 'src/app/services/breadcrumb.service';
 
@@ -7,6 +7,7 @@ import { Breadcrumb, BreadcrumbService, BreadcrumbType } from 'src/app/services/
   templateUrl: './org-list.component.html',
   styleUrls: ['./org-list.component.scss'],
   animations: [enterAnimations],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class OrgListComponent {

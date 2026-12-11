@@ -5,7 +5,7 @@
   [isActive]="instance?.state === State.STATE_RUNNING"
   [isInactive]="instance?.state === State.STATE_STOPPED || instance?.state === State.STATE_STOPPING"
   [hasContributors]="true"
-  stateTooltip="{{ 'INSTANCE.STATE.' + instance?.state | translate }}"
+  stateTooltip="{{ 'INSTANCE.STATE.' + $safeNavigationMigration(instance?.state) | translate }}"
 >
   <div topContributors class="instance-action-wrapper">
     <cnsl-contributors

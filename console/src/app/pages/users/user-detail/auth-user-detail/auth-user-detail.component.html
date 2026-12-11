@@ -4,7 +4,7 @@
     sub="{{ user.data()?.preferredLoginName }}"
     [isActive]="user.data()?.state === UserState.ACTIVE"
     [isInactive]="user.data()?.state === UserState.INACTIVE"
-    stateTooltip="{{ 'USER.STATE.' + user.data()?.state | translate }}"
+    stateTooltip="{{ 'USER.STATE.' + $safeNavigationMigration(user.data()?.state) | translate }}"
     [hasBackButton]="['org.read'] | hasRole | async"
   >
     @if (user.data(); as user) {

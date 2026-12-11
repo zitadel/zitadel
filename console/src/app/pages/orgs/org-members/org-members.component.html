@@ -12,11 +12,15 @@
     [factoryLoadFunc]="changePageFactory"
     (changedSelection)="selection = $event"
     [refreshTrigger]="changePage"
-    [canDelete]="['org.member.delete:' + org?.id, 'org.member.delete$'] | hasRole | async"
+    [canDelete]="['org.member.delete:' + $safeNavigationMigration(org?.id), 'org.member.delete$'] | hasRole | async"
     [canWrite]="['org.member.write$'] | hasRole | async"
     (deleteMember)="removeOrgMember($event)"
   >
-    <ng-template cnslHasRole selectactions [hasRole]="['org.member.delete:' + org?.id, 'org.member.delete']">
+    <ng-template
+      cnslHasRole
+      selectactions
+      [hasRole]="['org.member.delete:' + $safeNavigationMigration(org?.id), 'org.member.delete']"
+    >
       <button
         (click)="removeOrgMemberSelection()"
         matTooltip="{{ 'ORG_DETAIL.TABLE.DELETE' | translate }}"
@@ -28,7 +32,11 @@
         <cnsl-action-keys [type]="ActionKeysType.DELETE" (actionTriggered)="removeOrgMemberSelection()"> </cnsl-action-keys>
       </button>
     </ng-template>
-    <ng-template cnslHasRole writeactions [hasRole]="['org.member.write:' + org?.id, 'org.member.write']">
+    <ng-template
+      cnslHasRole
+      writeactions
+      [hasRole]="['org.member.write:' + $safeNavigationMigration(org?.id), 'org.member.write']"
+    >
       <button color="primary" (click)="openAddMember()" mat-raised-button>
         <div class="cnsl-action-button">
           <mat-icon class="icon">add</mat-icon>

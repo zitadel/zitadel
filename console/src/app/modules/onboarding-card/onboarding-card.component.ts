@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { AdminService } from 'src/app/services/admin.service';
 import { ONBOARDING_MILESTONES } from 'src/app/utils/onboarding';
@@ -7,6 +7,7 @@ import { ONBOARDING_MILESTONES } from 'src/app/utils/onboarding';
   selector: 'cnsl-onboarding-card',
   templateUrl: './onboarding-card.component.html',
   styleUrls: ['./onboarding-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class OnboardingCardComponent implements OnInit {

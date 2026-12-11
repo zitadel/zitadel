@@ -7,7 +7,7 @@ The **Management Console** (`console/`) is the administrative interface for ZITA
 - **Framework**: Angular.
 - **Language**: TypeScript.
 - **State Management**: Reactive patterns with RxJS.
-- **UI Component Library**: Angular Material (see `console/package.json`, `@angular/material` ^20.2.14).
+- **UI Component Library**: Angular Material (see `console/package.json`, `@angular/material` ^22).
 
 ## Architecture & Conventions
 - **Services**: Business logic should reside in injectable services, not components.

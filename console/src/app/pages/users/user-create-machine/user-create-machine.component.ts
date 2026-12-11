@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -14,6 +14,7 @@ import { ToastService } from 'src/app/services/toast.service';
   selector: 'cnsl-user-create-machine',
   templateUrl: './user-create-machine.component.html',
   styleUrls: ['./user-create-machine.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserCreateMachineComponent implements OnDestroy {

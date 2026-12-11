@@ -93,7 +93,9 @@
       </th>
       <td mat-cell *matCellDef="let event">
         @if (event | toobject; as event) {
-          <span>{{ event?.creationDate | timestampToDate | localizedDate: 'EEE dd. MMM, HH:mm:ss' }}</span>
+          <span>{{
+            $safeNavigationMigration(event?.creationDate) | timestampToDate | localizedDate: 'EEE dd. MMM, HH:mm:ss'
+          }}</span>
         }
       </td>
     </ng-container>

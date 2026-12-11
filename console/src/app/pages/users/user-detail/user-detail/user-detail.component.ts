@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, DestroyRef, EventEmitter, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Params, Router } from '@angular/router';
@@ -80,6 +80,7 @@ type UserWithHumanType = Omit<UserV2, 'type'> & { type: { case: 'human'; value: 
   selector: 'cnsl-user-detail',
   templateUrl: './user-detail.component.html',
   styleUrls: ['./user-detail.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserDetailComponent implements OnInit {

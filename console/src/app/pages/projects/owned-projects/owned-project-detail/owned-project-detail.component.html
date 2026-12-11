@@ -5,8 +5,8 @@
   [isActive]="project?.state === ProjectState.PROJECT_STATE_ACTIVE"
   [isInactive]="project?.state === ProjectState.PROJECT_STATE_INACTIVE"
   [hasContributors]="true"
-  stateTooltip="{{ 'PROJECT.STATE.' + project?.state | translate }}"
-  [hasActions]="['project.app.write:' + project?.id, 'project.app.write$'] | hasRole | async"
+  stateTooltip="{{ 'PROJECT.STATE.' + $safeNavigationMigration(project?.state) | translate }}"
+  [hasActions]="['project.app.write:' + $safeNavigationMigration(project?.id), 'project.app.write$'] | hasRole | async"
 >
   <ng-template topActions cnslHasRole [hasRole]="['project.write:' + projectId, 'project.write']">
     @if (isZitadel === false) {
@@ -18,7 +18,10 @@
     @if (project?.state === ProjectState.PROJECT_STATE_ACTIVE) {
       <button
         mat-menu-item
-        [disabled]="isZitadel || (['project.write$', 'project.write:' + project?.id] | hasRole | async) === false"
+        [disabled]="
+          isZitadel ||
+          (['project.write$', 'project.write:' + $safeNavigationMigration(project?.id)] | hasRole | async) === false
+        "
         (click)="changeState(ProjectState.PROJECT_STATE_INACTIVE)"
       >
         {{ 'PROJECT.TABLE.DEACTIVATE' | translate }}
@@ -28,7 +31,10 @@
     @if (project?.state === ProjectState.PROJECT_STATE_INACTIVE) {
       <button
         mat-menu-item
-        [disabled]="isZitadel || (['project.write$', 'project.write:' + project?.id] | hasRole | async) === false"
+        [disabled]="
+          isZitadel ||
+          (['project.write$', 'project.write:' + $safeNavigationMigration(project?.id)] | hasRole | async) === false
+        "
         (click)="changeState(ProjectState.PROJECT_STATE_ACTIVE)"
       >
         {{ 'PROJECT.TABLE.ACTIVATE' | translate }}

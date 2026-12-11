@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ThemeService } from 'src/app/services/theme.service';
 import { Color, getColorHash } from 'src/app/utils/color';
 
@@ -6,6 +6,7 @@ import { Color, getColorHash } from 'src/app/utils/color';
   selector: 'cnsl-avatar',
   templateUrl: './avatar.component.html',
   styleUrls: ['./avatar.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AvatarComponent implements OnInit {

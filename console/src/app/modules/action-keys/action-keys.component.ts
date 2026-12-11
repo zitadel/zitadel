@@ -1,5 +1,5 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { AfterViewInit, Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { AfterViewInit, Component, EventEmitter, HostListener, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 export enum ActionKeysType {
@@ -16,6 +16,7 @@ export enum ActionKeysType {
   selector: 'cnsl-action-keys',
   templateUrl: './action-keys.component.html',
   styleUrls: ['./action-keys.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ActionKeysComponent implements AfterViewInit {

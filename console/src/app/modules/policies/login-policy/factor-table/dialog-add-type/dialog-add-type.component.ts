@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MultiFactorType, SecondFactorType } from 'src/app/proto/generated/zitadel/policy_pb';
 
@@ -11,6 +11,7 @@ enum LoginMethodComponentType {
   selector: 'cnsl-dialog-add-type',
   templateUrl: './dialog-add-type.component.html',
   styleUrls: ['./dialog-add-type.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DialogAddTypeComponent {

@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnDestroy, OnInit, Type } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, Type, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, UntypedFormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
@@ -92,6 +92,7 @@ const REQUESTMAP = {
   selector: 'cnsl-login-texts',
   templateUrl: './login-texts.component.html',
   styleUrls: ['./login-texts.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class LoginTextsComponent implements OnInit, OnDestroy {

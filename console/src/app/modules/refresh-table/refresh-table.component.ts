@@ -1,6 +1,6 @@
 import { animate, animation, keyframes, style, transition, trigger, useAnimation } from '@angular/animations';
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 import { RefreshService } from 'src/app/services/refresh.service';
 import { Timestamp as ConnectTimestamp } from '@bufbuild/protobuf/wkt';
@@ -25,6 +25,7 @@ const rotate = animation([
   templateUrl: './refresh-table.component.html',
   styleUrls: ['./refresh-table.component.scss'],
   animations: [trigger('rotate', [transition('* => *', [useAnimation(rotate, { params: { time: '1s' } })])])],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class RefreshTableComponent implements OnInit {

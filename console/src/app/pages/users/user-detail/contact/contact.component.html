@@ -40,7 +40,7 @@
   <div class="contact-method-row">
     <div class="left">
       <span class="label cnsl-secondary-text">{{ 'USER.PHONE' | translate }}</span>
-      <cnsl-phone-detail [phone]="human.phone?.phone"></cnsl-phone-detail>
+      <cnsl-phone-detail [phone]="$safeNavigationMigration(human.phone?.phone)"></cnsl-phone-detail>
       @if (isPhoneVerified) {
         <span class="contact-state verified">{{ 'USER.PHONEVERIFIED' | translate }}</span>
       }

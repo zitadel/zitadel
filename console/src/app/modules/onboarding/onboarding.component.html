@@ -52,7 +52,7 @@
 
 <ng-template #onboardingContent let-action="action" let-title="title">
   <div class="state-circle">
-    @if (action?.reached !== undefined) {
+    @if ($safeNavigationMigration(action?.reached) !== undefined) {
       <mat-icon matTooltip="{{ action.reached | milestone }}" class="success-icon">check_circle</mat-icon>
     }
   </div>

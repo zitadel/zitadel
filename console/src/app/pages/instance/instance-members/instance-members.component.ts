@@ -1,4 +1,4 @@
-import { Component, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { ActionKeysType } from 'src/app/modules/action-keys/action-keys.component';
@@ -15,6 +15,7 @@ import { InstanceMembersDataSource } from './instance-members-datasource';
   selector: 'cnsl-instance-members',
   templateUrl: './instance-members.component.html',
   styleUrls: ['./instance-members.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class InstanceMembersComponent {
