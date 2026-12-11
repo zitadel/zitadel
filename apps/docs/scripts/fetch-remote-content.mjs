@@ -586,6 +586,10 @@ async function run() {
         await fixRelativeImports(contentDest, sourceRef);
     }
     fixHeadingLinks(contentDest);
+    // Legal documents moved to https://zitadel.com/legal. Older tags still ship
+    // them, so drop them to avoid serving outdated agreements under /docs/vX.Y/legal.
+    // Requests to those URLs are redirected via redirects.json.
+    fs.rmSync(join(contentDest, 'legal'), { recursive: true, force: true });
   }));
 
   const versionsJson = [

@@ -1,5 +1,5 @@
 import { type BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen, Code2, Server } from 'lucide-react';
+import { BookOpen, Code2 } from 'lucide-react';
 
 export const baseOptions: BaseLayoutProps = {
   nav: {
@@ -17,12 +17,6 @@ export const baseOptions: BaseLayoutProps = {
       url: '/apis/introduction',
       active: 'nested-url',
       icon: <Code2 />,
-    },
-    {
-      text: 'Legal',
-      url: '/legal/terms-of-service',
-      active: 'nested-url',
-      icon: <Server />, // Using Server icon as placeholder or pick another one
     },
   ],
   githubUrl: 'https://github.com/zitadel/zitadel',
