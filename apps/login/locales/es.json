@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Atrás",
-    "title": "Iniciar sesión con Zitadel"
+    "title": "Iniciar sesión con Zitadel",
+    "appRedirect": {
+      "description": "Has iniciado sesión. Pulsa el botón para volver a la aplicación.",
+      "button": "Continuar a la aplicación"
+    }
   },
   "accounts": {
     "title": "Cuentas",

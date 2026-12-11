@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { handleServerActionResponse, isAllowedPostErrorRedirectUrl, isExternalUrl, isSafeRedirectUri } from "./client-utils";
+import {
+  handleServerActionResponse,
+  isAllowedPostErrorRedirectUrl,
+  isExternalUrl,
+  isSafeRedirectUri,
+  onAppRedirect,
+} from "./client-utils";
 
 describe("isSafeRedirectUri", () => {
   beforeEach(() => {
@@ -138,5 +144,67 @@ describe("handleServerActionResponse with a SAML response", () => {
 
     expect(submit).not.toHaveBeenCalled();
     expect(setError).toHaveBeenCalled();
+  });
+});
+
+describe("handleServerActionResponse with a redirect to another app", () => {
+  let hrefSetter: ReturnType<typeof vi.fn<(value: string) => void>>;
+  let listener: ReturnType<typeof vi.fn<(url: string) => void>>;
+  let unsubscribe: () => void;
+
+  beforeEach(() => {
+    hrefSetter = vi.fn<(value: string) => void>();
+    vi.spyOn(window, "location", "get").mockReturnValue({
+      set href(value: string) {
+        hrefSetter(value);
+      },
+    } as unknown as Location);
+    listener = vi.fn<(url: string) => void>();
+    unsubscribe = onAppRedirect(listener);
+  });
+
+  afterEach(() => {
+    unsubscribe();
+    vi.restoreAllMocks();
+  });
+
+  test.each(["gmapp.auth://auth/?code=abc&state=xyz", "com.example.app:/callback?code=abc"])(
+    "navigates to %s and tells the subscribers",
+    (url) => {
+      expect(handleServerActionResponse({ redirect: url }, { push: vi.fn() }, vi.fn())).toBe(true);
+
+      expect(hrefSetter).toHaveBeenCalledWith(url);
+      expect(listener).toHaveBeenCalledExactlyOnceWith(url);
+    },
+  );
+
+  test("does not tell the subscribers about a web page", () => {
+    handleServerActionResponse({ redirect: "https://app.example.com/callback?code=abc" }, { push: vi.fn() }, vi.fn());
+
+    expect(hrefSetter).toHaveBeenCalledWith("https://app.example.com/callback?code=abc");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("does not tell the subscribers about a relative path", () => {
+    const router = { push: vi.fn() };
+    handleServerActionResponse({ redirect: "/signedin?loginName=a" }, router, vi.fn());
+
+    expect(router.push).toHaveBeenCalledWith("/signedin?loginName=a");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("does not tell the subscribers about a blocked URL", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    handleServerActionResponse({ redirect: "javascript:alert(1)" }, { push: vi.fn() }, vi.fn());
+
+    expect(hrefSetter).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("stops telling a subscriber after it unsubscribed", () => {
+    unsubscribe();
+    handleServerActionResponse({ redirect: "gmapp.auth://auth/?code=abc" }, { push: vi.fn() }, vi.fn());
+
+    expect(listener).not.toHaveBeenCalled();
   });
 });

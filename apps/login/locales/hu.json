@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Vissza",
-    "title": "Bejelentkezés a Zitadel-lel"
+    "title": "Bejelentkezés a Zitadel-lel",
+    "appRedirect": {
+      "description": "Bejelentkezett. Koppintson a gombra az alkalmazáshoz való visszatéréshez.",
+      "button": "Tovább az alkalmazáshoz"
+    }
   },
   "accounts": {
     "title": "Fiókok",

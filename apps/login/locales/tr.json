@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "Geri",
-    "title": "Zitadel ile Giriş"
+    "title": "Zitadel ile Giriş",
+    "appRedirect": {
+      "description": "Oturum açtınız. Uygulamaya dönmek için düğmeye dokunun.",
+      "button": "Uygulamaya devam et"
+    }
   },
   "accounts": {
     "title": "Hesaplar",

@@ -25,6 +25,12 @@ export function handleServerActionResponse(
         // CodeQL: This is safe — the URL is validated by isSafeRedirectUri above,
         // which blocks javascript:, data:, file:, blob:, and about: schemes.
         window.location.href = response.redirect; // lgtm[js/client-side-unvalidated-url-redirection]
+        if (isAppRedirect(response.redirect)) {
+          // The redirect follows a server round trip, so the user's tap is seconds old. Browsers may then
+          // silently refuse to open another app, and the user would be left on this page. The page
+          // offers a link to tap instead (AppRedirectFallback).
+          appRedirectListeners.forEach((listener) => listener(response.redirect));
+        }
       } else {
         router.push(response.redirect);
       }
@@ -89,6 +95,34 @@ export function isExternalUrl(url: string): boolean {
     return false;
   }
   return true;
+}
+
+type AppRedirectListener = (url: string) => void;
+
+const appRedirectListeners = new Set<AppRedirectListener>();
+
+/**
+ * Calls the listener with the URL whenever handleServerActionResponse redirects to another app.
+ * The URL has passed isSafeRedirectUri. Returns the function that unsubscribes.
+ */
+export function onAppRedirect(listener: AppRedirectListener): () => void {
+  appRedirectListeners.add(listener);
+  return () => {
+    appRedirectListeners.delete(listener);
+  };
+}
+
+/**
+ * Returns true if the URL opens another app (a custom scheme such as `com.example.app://callback`)
+ * instead of a web page.
+ */
+function isAppRedirect(url: string): boolean {
+  try {
+    const { protocol } = new URL(url);
+    return protocol !== "http:" && protocol !== "https:";
+  } catch {
+    return false;
+  }
 }
 
 const SANITIZE_BLANK = "about:blank";

@@ -1,7 +1,11 @@
 {
   "common": {
     "back": "返回",
-    "title": "使用 Zitadel 登录"
+    "title": "使用 Zitadel 登录",
+    "appRedirect": {
+      "description": "您已登录。请点击按钮返回应用。",
+      "button": "继续前往应用"
+    }
   },
   "accounts": {
     "title": "账户",

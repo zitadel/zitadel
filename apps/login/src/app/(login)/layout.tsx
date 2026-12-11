@@ -1,5 +1,6 @@
 import "@/styles/globals.scss";
 
+import { AppRedirectFallback } from "@/components/app-redirect-fallback";
 import { BackgroundWrapper } from "@/components/background-wrapper";
 import { LanguageProvider } from "@/components/language-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 >
                   <div className="relative mx-auto w-full max-w-[1100px] py-8">
                     <div>{children}</div>
+                    <AppRedirectFallback />
                     <div className="mx-auto flex max-w-[440px] flex-row items-center justify-end space-x-4 px-4 py-4 md:max-w-full md:px-8">
                       <LanguageSwitcher languages={languages} />
                       <ThemeSwitch />
