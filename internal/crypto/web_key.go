@@ -46,6 +46,7 @@ const (
 	WebKeyConfigTypeRSA
 	WebKeyConfigTypeECDSA
 	WebKeyConfigTypeED25519
+	WebKeyConfigTypeMLDSA
 )
 
 //go:generate enumer -type RSABits -trimprefix RSABits -text -json -linecomment
@@ -78,6 +79,17 @@ const (
 	EllipticCurveP512
 )
 
+// MLDSAParameterSet is the ML-DSA (FIPS 204) parameter set of a web key, see RFC 9964.
+type MLDSAParameterSet int
+
+//go:generate enumer -type MLDSAParameterSet -trimprefix MLDSAParameterSet -text -json -linecomment
+const (
+	MLDSAParameterSetUnspecified MLDSAParameterSet = iota //
+	MLDSAParameterSetMLDSA44
+	MLDSAParameterSetMLDSA65
+	MLDSAParameterSetMLDSA87
+)
+
 type WebKeyConfig interface {
 	Alg() jose.SignatureAlgorithm
 	Type() WebKeyConfigType // Type is needed to make Unmarshal work
@@ -94,6 +106,8 @@ func UnmarshalWebKeyConfig(data []byte, configType WebKeyConfigType) (config Web
 		config = new(WebKeyECDSAConfig)
 	case WebKeyConfigTypeED25519:
 		config = new(WebKeyED25519Config)
+	case WebKeyConfigTypeMLDSA:
+		config = new(WebKeyMLDSAConfig)
 	default:
 		return nil, zerrors.ThrowInternal(nil, "CRYPT-Eig8ho", "Errors.Internal")
 	}
@@ -196,6 +210,42 @@ func (WebKeyED25519Config) IsValid() error {
 	return nil
 }
 
+// WebKeyMLDSAConfig configures an ML-DSA (FIPS 204) web key.
+// ML-DSA keys can only be generated and used when ZITADEL is built with Go 1.27 or later,
+// which provides crypto/mldsa.
+type WebKeyMLDSAConfig struct {
+	ParameterSet MLDSAParameterSet
+}
+
+func (c WebKeyMLDSAConfig) Alg() jose.SignatureAlgorithm {
+	switch c.ParameterSet {
+	case MLDSAParameterSetUnspecified:
+		return ""
+	case MLDSAParameterSetMLDSA44:
+		return jose.MLDSA44
+	case MLDSAParameterSetMLDSA65:
+		return jose.MLDSA65
+	case MLDSAParameterSetMLDSA87:
+		return jose.MLDSA87
+	default:
+		return ""
+	}
+}
+
+func (WebKeyMLDSAConfig) Type() WebKeyConfigType {
+	return WebKeyConfigTypeMLDSA
+}
+
+func (c WebKeyMLDSAConfig) IsValid() error {
+	if !c.ParameterSet.IsAMLDSAParameterSet() || c.ParameterSet == MLDSAParameterSetUnspecified {
+		return zerrors.ThrowInvalidArgument(nil, "CRYPTO-Mahd5", "Errors.WebKey.Config")
+	}
+	if !MLDSASupported() {
+		return zerrors.ThrowInvalidArgument(nil, "CRYPTO-oob2E", "Errors.WebKey.Config")
+	}
+	return nil
+}
+
 func GenerateEncryptedWebKey(keyID string, alg EncryptionAlgorithm, genConfig WebKeyConfig) (encryptedPrivate *CryptoValue, public *jose.JSONWebKey, err error) {
 	private, public, err := generateWebKey(keyID, genConfig)
 	if err != nil {
@@ -220,6 +270,8 @@ func generateWebKey(keyID string, genConfig WebKeyConfig) (private, public *jose
 		key, err = ecdsa.GenerateKey(conf.GetCurve(), rand.Reader)
 	case *WebKeyED25519Config:
 		_, key, err = ed25519.GenerateKey(rand.Reader)
+	case *WebKeyMLDSAConfig:
+		key, err = generateMLDSAKey(conf.ParameterSet)
 	default:
 		return nil, nil, fmt.Errorf("unknown webkey config type %T", genConfig)
 	}

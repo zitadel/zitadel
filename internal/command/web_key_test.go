@@ -1,10 +1,12 @@
 package command
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/json"
 	"io"
 	"testing"
 	"time"
@@ -582,6 +584,50 @@ func TestCommands_ActivateWebKey(t *testing.T) {
 				ID:            "key1",
 			},
 		},
+		{
+			// A binary built without ML-DSA replays an ML-DSA key's events:
+			// its added event must still decode, so its removal applies.
+			name: "activate next after a removed key of an unsupported type, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(mustUnmarshalWebkeyAddedEvent(t, ctx, "key0",
+							`{"kty":"XYZ","alg":"XYZ-1","kid":"key0","use":"sig","pub":"AAAA"}`)),
+						eventFromEventPusher(webkey.NewRemovedEvent(ctx,
+							webkey.NewAggregate("key0", "instance1"),
+						)),
+						eventFromEventPusher(mustNewWebkeyAddedEvent(ctx,
+							webkey.NewAggregate("key1", "instance1"),
+							&crypto.CryptoValue{
+								CryptoType: crypto.TypeEncryption,
+								Algorithm:  "alg",
+								KeyID:      "encKey",
+								Crypted:    []byte("crypted"),
+							},
+							&jose.JSONWebKey{
+								Key:       &key.PublicKey,
+								KeyID:     "key1",
+								Algorithm: string(jose.ES384),
+								Use:       crypto.KeyUsageSigning.String(),
+							},
+							&crypto.WebKeyECDSAConfig{
+								Curve: crypto.EllipticCurveP384,
+							},
+						)),
+					),
+					expectPush(
+						webkey.NewActivatedEvent(ctx,
+							webkey.NewAggregate("key1", "instance1"),
+						),
+					),
+				),
+			},
+			args: args{"key1"},
+			want: &domain.ObjectDetails{
+				ResourceOwner: "instance1",
+				ID:            "key1",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -807,5 +853,23 @@ func mustNewWebkeyAddedEvent(
 	if err != nil {
 		panic(err)
 	}
+	return event
+}
+
+// mustUnmarshalWebkeyAddedEvent is an added event decoded from its stored form,
+// with publicKey as the stored public key.
+func mustUnmarshalWebkeyAddedEvent(t *testing.T, ctx context.Context, keyID, publicKey string) *webkey.AddedEvent {
+	t.Helper()
+	event := mustNewWebkeyAddedEvent(ctx,
+		webkey.NewAggregate(keyID, "instance1"),
+		&crypto.CryptoValue{CryptoType: crypto.TypeEncryption, Algorithm: "alg", KeyID: "encKey", Crypted: []byte("crypted")},
+		nil,
+		&crypto.WebKeyED25519Config{},
+	)
+	stored, err := json.Marshal(event)
+	require.NoError(t, err)
+	stored = bytes.Replace(stored, []byte(`"publicKey":null`), []byte(`"publicKey":`+publicKey), 1)
+	require.NoError(t, json.Unmarshal(stored, event))
+	require.Nil(t, event.PublicKey)
 	return event
 }

@@ -45,11 +45,12 @@ message WebKey {
   // State of the key
   State state = 4;
 
-  // Configured type of the key (either RSA, ECDSA or ED25519)
+  // Configured type of the key (either RSA, ECDSA, ED25519 or ML-DSA)
   oneof key {
     RSA rsa = 5;
     ECDSA ecdsa = 6;
     ED25519 ed25519 = 7;
+    MLDSA mldsa = 8;
   }
 }
 
@@ -112,3 +113,25 @@ enum ECDSACurve {
 }
 
 message ED25519 {}
+
+// ML-DSA (FIPS 204) key pair, used with the algorithms registered by RFC 9964.
+// Requires the server to be built with Go 1.27 or later.
+message MLDSA {
+  // Parameter set of the ML-DSA key. Default is ML-DSA-65.
+  MLDSAParameterSet parameter_set = 1 [
+    (validate.rules).enum = {defined_only: true},
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+      default: "MLDSA_PARAMETER_SET_65";
+    }
+  ];
+}
+
+enum MLDSAParameterSet {
+  MLDSA_PARAMETER_SET_UNSPECIFIED = 0;
+  // ML-DSA-44 resulting in the ML-DSA-44 algorithm header
+  MLDSA_PARAMETER_SET_44 = 1;
+  // ML-DSA-65 resulting in the ML-DSA-65 algorithm header
+  MLDSA_PARAMETER_SET_65 = 2;
+  // ML-DSA-87 resulting in the ML-DSA-87 algorithm header
+  MLDSA_PARAMETER_SET_87 = 3;
+}

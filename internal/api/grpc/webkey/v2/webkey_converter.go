@@ -17,6 +17,8 @@ func createWebKeyRequestToConfig(req *webkey.CreateWebKeyRequest) crypto.WebKeyC
 		return ecdsaToCrypto(config.Ecdsa)
 	case *webkey.CreateWebKeyRequest_Ed25519:
 		return new(crypto.WebKeyED25519Config)
+	case *webkey.CreateWebKeyRequest_Mldsa:
+		return mldsaToCrypto(config.Mldsa)
 	default:
 		return rsaToCrypto(nil)
 	}
@@ -73,6 +75,25 @@ func ecdsaToCrypto(config *webkey.ECDSA) *crypto.WebKeyECDSAConfig {
 	return out
 }
 
+func mldsaToCrypto(config *webkey.MLDSA) *crypto.WebKeyMLDSAConfig {
+	out := new(crypto.WebKeyMLDSAConfig)
+
+	switch config.GetParameterSet() {
+	case webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_UNSPECIFIED:
+		out.ParameterSet = crypto.MLDSAParameterSetMLDSA65
+	case webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_44:
+		out.ParameterSet = crypto.MLDSAParameterSetMLDSA44
+	case webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_65:
+		out.ParameterSet = crypto.MLDSAParameterSetMLDSA65
+	case webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87:
+		out.ParameterSet = crypto.MLDSAParameterSetMLDSA87
+	default:
+		out.ParameterSet = crypto.MLDSAParameterSetMLDSA65
+	}
+
+	return out
+}
+
 func webKeyDetailsListToPb(list []query.WebKeyDetails) []*webkey.WebKey {
 	out := make([]*webkey.WebKey, len(list))
 	for i := range list {
@@ -101,6 +122,10 @@ func webKeyDetailsToPb(details *query.WebKeyDetails) *webkey.WebKey {
 	case *crypto.WebKeyED25519Config:
 		out.Key = &webkey.WebKey_Ed25519{
 			Ed25519: new(webkey.ED25519),
+		}
+	case *crypto.WebKeyMLDSAConfig:
+		out.Key = &webkey.WebKey_Mldsa{
+			Mldsa: webKeyMLDSAConfigToPb(config),
 		}
 	}
 
@@ -164,6 +189,23 @@ func webKeyECDSAConfigToPb(config *crypto.WebKeyECDSAConfig) *webkey.ECDSA {
 		out.Curve = webkey.ECDSACurve_ECDSA_CURVE_P384
 	case crypto.EllipticCurveP512:
 		out.Curve = webkey.ECDSACurve_ECDSA_CURVE_P512
+	}
+
+	return out
+}
+
+func webKeyMLDSAConfigToPb(config *crypto.WebKeyMLDSAConfig) *webkey.MLDSA {
+	out := new(webkey.MLDSA)
+
+	switch config.ParameterSet {
+	case crypto.MLDSAParameterSetUnspecified:
+		out.ParameterSet = webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_UNSPECIFIED
+	case crypto.MLDSAParameterSetMLDSA44:
+		out.ParameterSet = webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_44
+	case crypto.MLDSAParameterSetMLDSA65:
+		out.ParameterSet = webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_65
+	case crypto.MLDSAParameterSetMLDSA87:
+		out.ParameterSet = webkey.MLDSAParameterSet_MLDSA_PARAMETER_SET_87
 	}
 
 	return out

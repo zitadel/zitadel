@@ -236,7 +236,7 @@ service WebKeyService {
 }
 
 message CreateWebKeyRequest {
-  // The key type to create (RSA, ECDSA, ED25519).
+  // The key type to create (RSA, ECDSA, ED25519, ML-DSA).
   // If no key type is provided, a RSA key pair with 2048 bits and SHA256 hashing will be created.
   oneof key {
     // Create a RSA key pair and specify the bit size and hashing algorithm.
@@ -247,6 +247,10 @@ message CreateWebKeyRequest {
     ECDSA ecdsa = 2;
     // Create a ED25519 key pair.
     ED25519 ed25519 = 3;
+    // Create a ML-DSA (FIPS 204) key pair and specify the parameter set.
+    // If no parameter set is provided, a ML-DSA-65 key pair will be created.
+    // Requires the server to be built with Go 1.27 or later; otherwise the request is rejected as an invalid argument.
+    MLDSA mldsa = 4;
   }
   option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
     example: "{\"rsa\":{\"bits\":\"RSA_BITS_2048\",\"hasher\":\"RSA_HASHER_SHA256\"}}";

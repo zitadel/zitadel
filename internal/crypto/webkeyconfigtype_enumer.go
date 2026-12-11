@@ -8,11 +8,11 @@ import (
 	"strings"
 )
 
-const _WebKeyConfigTypeName = "RSAECDSAED25519"
+const _WebKeyConfigTypeName = "RSAECDSAED25519MLDSA"
 
-var _WebKeyConfigTypeIndex = [...]uint8{0, 0, 3, 8, 15}
+var _WebKeyConfigTypeIndex = [...]uint8{0, 0, 3, 8, 15, 20}
 
-const _WebKeyConfigTypeLowerName = "rsaecdsaed25519"
+const _WebKeyConfigTypeLowerName = "rsaecdsaed25519mldsa"
 
 func (i WebKeyConfigType) String() string {
 	if i < 0 || i >= WebKeyConfigType(len(_WebKeyConfigTypeIndex)-1) {
@@ -29,19 +29,22 @@ func _WebKeyConfigTypeNoOp() {
 	_ = x[WebKeyConfigTypeRSA-(1)]
 	_ = x[WebKeyConfigTypeECDSA-(2)]
 	_ = x[WebKeyConfigTypeED25519-(3)]
+	_ = x[WebKeyConfigTypeMLDSA-(4)]
 }
 
-var _WebKeyConfigTypeValues = []WebKeyConfigType{WebKeyConfigTypeUnspecified, WebKeyConfigTypeRSA, WebKeyConfigTypeECDSA, WebKeyConfigTypeED25519}
+var _WebKeyConfigTypeValues = []WebKeyConfigType{WebKeyConfigTypeUnspecified, WebKeyConfigTypeRSA, WebKeyConfigTypeECDSA, WebKeyConfigTypeED25519, WebKeyConfigTypeMLDSA}
 
 var _WebKeyConfigTypeNameToValueMap = map[string]WebKeyConfigType{
-	_WebKeyConfigTypeName[0:0]:       WebKeyConfigTypeUnspecified,
-	_WebKeyConfigTypeLowerName[0:0]:  WebKeyConfigTypeUnspecified,
-	_WebKeyConfigTypeName[0:3]:       WebKeyConfigTypeRSA,
-	_WebKeyConfigTypeLowerName[0:3]:  WebKeyConfigTypeRSA,
-	_WebKeyConfigTypeName[3:8]:       WebKeyConfigTypeECDSA,
-	_WebKeyConfigTypeLowerName[3:8]:  WebKeyConfigTypeECDSA,
-	_WebKeyConfigTypeName[8:15]:      WebKeyConfigTypeED25519,
-	_WebKeyConfigTypeLowerName[8:15]: WebKeyConfigTypeED25519,
+	_WebKeyConfigTypeName[0:0]:        WebKeyConfigTypeUnspecified,
+	_WebKeyConfigTypeLowerName[0:0]:   WebKeyConfigTypeUnspecified,
+	_WebKeyConfigTypeName[0:3]:        WebKeyConfigTypeRSA,
+	_WebKeyConfigTypeLowerName[0:3]:   WebKeyConfigTypeRSA,
+	_WebKeyConfigTypeName[3:8]:        WebKeyConfigTypeECDSA,
+	_WebKeyConfigTypeLowerName[3:8]:   WebKeyConfigTypeECDSA,
+	_WebKeyConfigTypeName[8:15]:       WebKeyConfigTypeED25519,
+	_WebKeyConfigTypeLowerName[8:15]:  WebKeyConfigTypeED25519,
+	_WebKeyConfigTypeName[15:20]:      WebKeyConfigTypeMLDSA,
+	_WebKeyConfigTypeLowerName[15:20]: WebKeyConfigTypeMLDSA,
 }
 
 var _WebKeyConfigTypeNames = []string{
@@ -49,6 +52,7 @@ var _WebKeyConfigTypeNames = []string{
 	_WebKeyConfigTypeName[0:3],
 	_WebKeyConfigTypeName[3:8],
 	_WebKeyConfigTypeName[8:15],
+	_WebKeyConfigTypeName[15:20],
 }
 
 // WebKeyConfigTypeString retrieves an enum value from the enum constants string name.

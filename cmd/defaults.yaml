@@ -1388,10 +1388,17 @@ DefaultInstance:
     Config:
      RSABits: "2048" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_BITS
      RSAHasher: "sha256" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_HASHER
+     # Used only when Type is "mldsa"; listed here so it can be set from the environment.
+     MLDSAParameterSet: "MLDSA65" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_MLDSAPARAMETERSET
   # WebKeys:
   #  Type: "ecdsa"
   #  Config:
   #    EllipticCurve: "P256" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_CURVE
+  # ML-DSA (FIPS 204, RFC 9964) keys require ZITADEL to be built with Go 1.27 or later.
+  # WebKeys:
+  #  Type: "mldsa"
+  #  Config:
+  #    MLDSAParameterSet: "MLDSA65" # ZITADEL_DEFAULTINSTANCE_WEBKEYS_CONFIG_MLDSAPARAMETERSET
 
   # Sets the default values for lifetime and expiration for OIDC in each newly created instance
   # This default can be overwritten for each instance during runtime
