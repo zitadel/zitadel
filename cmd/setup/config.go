@@ -202,6 +202,7 @@ type Steps struct {
 	s80Users14InstanceResourceOwnerIndex    *Users14InstanceResourceOwnerIndex
 	s81CommandsToEventsClockTimestamp       *CommandsToEventsClockTimestamp
 	s82CurrentStatesInTxOrder               *CurrentStatesInTxOrder
+	s83SecurityPolicies3AddCIMD             *SecurityPolicies3AddClientIDMetadataDocument
 	BackfillUniqueConstraintOwners          *BackfillUniqueConstraintOwners
 	ProjectionCursorFinalize                *ProjectionCursorFinalize
 	RelationalTables                        *TransactionalTables
