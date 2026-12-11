@@ -77,6 +77,7 @@ Errors:
     NotFound: "Pengguna tidak dapat ditemukan"
     AlreadyExists: "Pengguna sudah ada"
     NotFoundOnOrg: "Pengguna tidak dapat ditemukan di organisasi yang dipilih"
+    IDAmbiguous: "ID pengguna dibuat lebih dari satu kali. Kredensial baru tidak dapat diterbitkan sampai hal ini dibereskan"
     NotAllowedOrg: "Pengguna bukan anggota organisasi yang diperlukan"
     UserIDMissing: "ID pengguna hilang"
     UserIDWrong: "Permintaan pengguna tidak sama dengan pengguna yang diautentikasi"
@@ -176,6 +177,7 @@ Errors:
         NotExisting: "OTP multifaktor (OneTimePassword) tidak ada"
         NotReady: "OTP multifaktor (OneTimePassword) belum siap"
         InvalidCode: "Kode tidak valid"
+        Reused: "Kode ini sudah digunakan. Silakan tunggu kode baru"
       U2F:
         NotExisting: "U2F tidak ada"
       Passwordless:
@@ -204,6 +206,7 @@ Errors:
     AlreadyActive: "Organisasi sudah aktif"
     Empty: "Organisasi kosong"
     NotFound: "Organisasi tidak ditemukan"
+    NotActive: "Organisasi tidak aktif"
     NotChanged: "Organisasi tidak berubah"
     DefaultOrgNotDeletable: "Organisasi Default tidak boleh dihapus"
     ZitadelOrgNotDeletable: "Organisasi dengan proyek Zitadel tidak boleh dihapus"
@@ -282,6 +285,8 @@ Errors:
     LabelPolicy:
       NotFound: "Kebijakan Label Pribadi tidak ditemukan"
       NotChanged: "Kebijakan Label Pribadi belum diubah"
+    IDPConfig:
+      NotExisting: "Konfigurasi Penyedia Identitas tidak ada"
   Project:
     ProjectIDMissing: "Id Proyek tidak ada"
     AlreadyExists: "Proyek sudah ada di organisasi"
@@ -538,6 +543,7 @@ Errors:
     NotExisting: "Permintaan Otentikasi tidak ada"
     WrongLoginClient: "Permintaan Otentikasi dibuat oleh klien login lain"
     AlreadyHandled: "Permintaan Otentikasi sudah ditangani"
+    NotAuthenticated: "Pengguna tidak diautentikasi"
   OIDCSession:
     RefreshTokenInvalid: "Token Penyegaran tidak valid"
     Token:
@@ -645,6 +651,8 @@ EventTypes:
     removed: "Sasaran dihapus"
   user:
     added: "Pengguna ditambahkan"
+    notification:
+      rejected: "Notifikasi ditolak"
     selfregistered: "Pengguna mendaftarkan dirinya sendiri"
     initialization:
       code:
@@ -759,6 +767,7 @@ EventTypes:
           check:
             succeeded: "Pemeriksaan OTP multifaktor berhasil"
             failed: "Pemeriksaan OTP multifaktor gagal"
+            reused: "Kode OTP multifaktor digunakan kembali"
           sms:
             added: "OTP SMS multifaktor ditambahkan"
             removed: "OTP SMS multifaktor dihapus"

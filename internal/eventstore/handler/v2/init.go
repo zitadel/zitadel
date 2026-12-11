@@ -70,6 +70,8 @@ type InitColumn struct {
 	nullable      bool
 	defaultValue  interface{}
 	deleteCascade string
+	generated     string
+	isStored      bool
 }
 
 type ColumnOption func(*InitColumn)
@@ -102,6 +104,13 @@ func Default(value interface{}) ColumnOption {
 func DeleteCascade(column string) ColumnOption {
 	return func(c *InitColumn) {
 		c.deleteCascade = column
+	}
+}
+
+func Generated(stmt string, isStored bool) ColumnOption {
+	return func(c *InitColumn) {
+		c.generated = stmt
+		c.isStored = isStored
 	}
 }
 
@@ -251,7 +260,10 @@ func NewMultiTableCheck(primaryTable *Table, secondaryTables ...*SuffixedTable) 
 func NewViewCheck(selectStmt string, secondaryTables ...*SuffixedTable) *handler.Check {
 	config := execConfig{}
 	create := func(config execConfig) string {
-		var stmt string
+		// The tables and indices are only created together with the view:
+		// once the view exists, the statement fails before it locks the tables,
+		// which would deadlock with the writes of running projections.
+		stmt := failIfExists(config.tableName)
 		for _, table := range secondaryTables {
 			stmt += createTableStatement(&table.Table, config.tableName, "_"+table.suffix)
 		}
@@ -350,7 +362,24 @@ func createIndexStatement(index *Index, tableName string) string {
 	if len(index.includes) > 0 {
 		stmt += " INCLUDE (" + strings.Join(index.includes, ", ") + ")"
 	}
-	return stmt + ";"
+	// the index is in the schema of its table
+	schema := strings.TrimSuffix(tableName, tableNameWithoutSchema(tableName))
+	return unlessExists(schema+indexName(index.Name, tableName), stmt)
+}
+
+// failIfExists fails like CREATE on an existing relation (42P07), so [execNextIfExists] skips the rest of the statement.
+func failIfExists(relation string) string {
+	return fmt.Sprintf(`DO $$ BEGIN
+	IF to_regclass('%s') IS NOT NULL THEN RAISE duplicate_table; END IF;
+END $$;`, relation)
+}
+
+// unlessExists runs the statement only if the relation does not exist.
+// Unlike IF NOT EXISTS, which locks the table before it checks the name, to_regclass takes no lock.
+func unlessExists(relation, stmt string) string {
+	return fmt.Sprintf(`DO $$ BEGIN
+	IF to_regclass('%s') IS NULL THEN %s; END IF;
+END $$;`, relation, stmt)
 }
 
 func foreignKeyName(name, tableName, suffix string) string {
@@ -380,6 +409,12 @@ func createColumnsStatement(cols []*InitColumn, tableName string) string {
 		}
 		if col.defaultValue != nil {
 			column += " DEFAULT " + defaultValue(col.defaultValue)
+		}
+		if col.generated != "" {
+			column += " GENERATED ALWAYS AS (" + col.generated + ")"
+			if col.isStored {
+				column += " STORED"
+			}
 		}
 		if len(col.deleteCascade) != 0 {
 			column += fmt.Sprintf(" REFERENCES %s (%s) ON DELETE CASCADE", tableName, col.deleteCascade)

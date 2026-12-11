@@ -77,6 +77,7 @@ Errors:
     NotFound: "Gebruiker kon niet worden gevonden"
     AlreadyExists: "Gebruiker bestaat al"
     NotFoundOnOrg: "Gebruiker kon niet worden gevonden op gekozen organisatie"
+    IDAmbiguous: "Gebruikers-ID is meer dan één keer aangemaakt. Er kunnen geen nieuwe inloggegevens worden uitgegeven totdat dit is opgelost"
     NotAllowedOrg: "Gebruiker is geen lid van de vereiste organisatie"
     UserIDMissing: "UserID is leeg"
     UserIDWrong: "Verzoekgebruiker niet gelijk aan geverifieerde gebruiker"
@@ -176,6 +177,7 @@ Errors:
         NotExisting: "Multifactor OTP (OneTimePassword) bestaat niet"
         NotReady: "Multifactor OTP (OneTimePassword) is niet klaar"
         InvalidCode: "Ongeldige code"
+        Reused: "Deze code is al gebruikt. Wacht op een nieuwe code"
       U2F:
         NotExisting: "U2F bestaat niet"
       Passwordless:
@@ -204,6 +206,7 @@ Errors:
     AlreadyActive: "Organisatie is al actief"
     Empty: "Organisatie is leeg"
     NotFound: "Organisatie niet gevonden"
+    NotActive: "Organisatie is niet actief"
     NotChanged: "Organisatie is niet veranderd"
     DefaultOrgNotDeletable: "Standaard organisatie kan niet worden verwijderd"
     ZitadelOrgNotDeletable: "Organisatie met Zitadel-project kan niet worden verwijderd"
@@ -282,6 +285,8 @@ Errors:
     LabelPolicy:
       NotFound: "Privé Label Beleid niet gevonden"
       NotChanged: "Privé Label Beleid is niet veranderd"
+    IDPConfig:
+      NotExisting: "Identiteitsprovider-configuratie bestaat niet"
   Project:
     ProjectIDMissing: "Project ID ontbreekt"
     AlreadyExists: "Project bestaat al op organisatie"
@@ -538,6 +543,7 @@ Errors:
     NotExisting: "Auth Verzoek bestaat niet"
     WrongLoginClient: "Auth Verzoek aangemaakt door andere login client"
     AlreadyHandled: "Authenticatieverzoek is al verwerkt"
+    NotAuthenticated: "Gebruiker is niet geauthenticeerd"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token is ongeldig"
     Token:
@@ -650,6 +656,8 @@ EventTypes:
     removed: "Doel verwijderd"
   user:
     added: "Gebruiker toegevoegd"
+    notification:
+      rejected: "Melding geweigerd"
     selfregistered: "Gebruiker heeft zichzelf geregistreerd"
     initialization:
       code:
@@ -764,6 +772,7 @@ EventTypes:
           check:
             succeeded: "Multifactor OTP controle geslaagd"
             failed: "Multifactor OTP controle mislukt"
+            reused: "Multifactor OTP code hergebruikt"
           sms:
             added: "Multifactor OTP SMS toegevoegd"
             removed: "Multifactor OTP SMS verwijderd"

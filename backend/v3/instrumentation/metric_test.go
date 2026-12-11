@@ -1,10 +1,19 @@
 package instrumentation
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+	sdk_metric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	"go.opentelemetry.io/otel/sdk/resource"
 )
 
@@ -201,6 +210,81 @@ func Test_newMeterProvider(t *testing.T) {
 	}
 }
 
+func TestMeter_RegisterCounterObserver(t *testing.T) {
+	reader := sdk_metric.NewManualReader()
+	provider := sdk_metric.NewMeterProvider(sdk_metric.WithReader(reader))
+	m := &Meter{Meter: provider.Meter(t.Name())}
+
+	callback := func(_ context.Context, o metric.Int64Observer) error {
+		o.Observe(42)
+		return nil
+	}
+
+	err := m.RegisterCounterObserver("test.counter.observer", "test counter observer", callback)
+	require.NoError(t, err)
+
+	// registering the same name again is a no-op, not an error.
+	err = m.RegisterCounterObserver("test.counter.observer", "test counter observer", callback)
+	require.NoError(t, err)
+
+	_, exists := m.CounterObservers.Load("test.counter.observer")
+	assert.True(t, exists)
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, reader.Collect(t.Context(), &rm))
+
+	got := findMetric(t, rm, "test.counter.observer")
+	sum, ok := got.Data.(metricdata.Sum[int64])
+	require.True(t, ok, "expected an observable counter (Sum[int64]), got %T", got.Data)
+	assert.True(t, sum.IsMonotonic)
+	require.Len(t, sum.DataPoints, 1)
+	assert.Equal(t, int64(42), sum.DataPoints[0].Value)
+}
+
+func Test_httpMetricView(t *testing.T) {
+	reader := sdk_metric.NewManualReader()
+	provider := sdk_metric.NewMeterProvider(
+		sdk_metric.WithReader(reader),
+		sdk_metric.WithView(httpMetricView),
+	)
+	handler := otelhttp.NewHandler(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusTeapot)
+		}),
+		"test",
+		otelhttp.WithMeterProvider(provider),
+	)
+	req := httptest.NewRequest(http.MethodGet, "https://some.domain.example/oidc/v1/userinfo?secret=1", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, reader.Collect(t.Context(), &rm))
+
+	got := findMetric(t, rm, "http.server.request.duration")
+	histogram, ok := got.Data.(metricdata.Histogram[float64])
+	require.True(t, ok, "expected a histogram, got %T", got.Data)
+	require.Len(t, histogram.DataPoints, 1)
+	assert.Equal(t,
+		attribute.NewSet(
+			attribute.String("http.request.method", http.MethodGet),
+			attribute.Int("http.response.status_code", http.StatusTeapot),
+		),
+		histogram.DataPoints[0].Attributes,
+	)
+}
+
+// findMetric locates a metric by name across all scopes collected from a reader.
+func findMetric(t *testing.T, rm metricdata.ResourceMetrics, name string) metricdata.Metrics {
+	t.Helper()
+	for _, sm := range rm.ScopeMetrics {
+		if i := slices.IndexFunc(sm.Metrics, func(m metricdata.Metrics) bool { return m.Name == name }); i >= 0 {
+			return sm.Metrics[i]
+		}
+	}
+	t.Fatalf("metric %q not found in collected data", name)
+	return metricdata.Metrics{}
+}
+
 func Test_newMeterProvider_autoexport(t *testing.T) {
 	resource, err := resource.New(t.Context())
 	require.NoError(t, err)
@@ -358,6 +442,61 @@ func Test_newMeterProvider_autoexport(t *testing.T) {
 				assert.NoError(t, gotErr)
 				assert.NotNil(t, got)
 			}
+		})
+	}
+}
+
+func Test_metricView(t *testing.T) {
+	tests := []struct {
+		name            string
+		dropInstruments []string
+		wantExported    []string
+	}{
+		{
+			name:         "no drop list exports everything",
+			wantExported: []string{"rpc.server.duration", "rpc.server.request.size", "rpc.client.call.duration", "http.server.request.duration"},
+		},
+		{
+			name:            "exact names are dropped",
+			dropInstruments: []string{"rpc.server.request.size", "", "http.server.request.duration"},
+			wantExported:    []string{"rpc.server.duration", "rpc.client.call.duration"},
+		},
+		{
+			name:            "wildcards are dropped",
+			dropInstruments: []string{"rpc.client.*", "rpc.server.request.si?e"},
+			wantExported:    []string{"rpc.server.duration", "http.server.request.duration"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := sdk_metric.NewManualReader()
+			provider := sdk_metric.NewMeterProvider(
+				sdk_metric.WithReader(reader),
+				sdk_metric.WithView(metricView(tt.dropInstruments)),
+			)
+			meter := provider.Meter(t.Name())
+			// otelhttp scope also matches the attribute filter view,
+			// which must not take precedence over the drop list.
+			httpMeter := provider.Meter(otelhttp.ScopeName)
+
+			for _, name := range []string{"rpc.server.duration", "rpc.server.request.size", "rpc.client.call.duration"} {
+				h, err := meter.Float64Histogram(name)
+				require.NoError(t, err)
+				h.Record(t.Context(), 1)
+			}
+			h, err := httpMeter.Float64Histogram("http.server.request.duration")
+			require.NoError(t, err)
+			h.Record(t.Context(), 1)
+
+			var rm metricdata.ResourceMetrics
+			require.NoError(t, reader.Collect(t.Context(), &rm))
+			var got []string
+			for _, sm := range rm.ScopeMetrics {
+				for _, m := range sm.Metrics {
+					got = append(got, m.Name)
+				}
+			}
+			assert.ElementsMatch(t, tt.wantExported, got)
 		})
 	}
 }

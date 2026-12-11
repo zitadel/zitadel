@@ -53,6 +53,12 @@ type UserV2WriteModel struct {
 	PasswordCheckFailedCount   uint64
 	PasswordCodeGeneratorID    string
 	PasswordCodeVerificationID string
+	// passwordChecksAfterSequence limits the password checks to the ones after the last reset of the failed count
+	// (see [lastHumanPasswordLoadBounds]); 0 loads all of them.
+	passwordChecksAfterSequence uint64
+	// passwordHashEventsAfterSequence limits the password hash events to the ones from the last password change on
+	// (see [lastHumanPasswordLoadBounds]); 0 loads all of them.
+	passwordHashEventsAfterSequence uint64
 
 	EmailWriteModel       bool
 	Email                 domain.EmailAddress
@@ -493,18 +499,10 @@ func (wm *UserV2WriteModel) Query() *eventstore.SearchQueryBuilder {
 		)
 	}
 	if wm.PasswordWriteModel {
+		// the password hash events and checks are loaded by separate (bounded) sub queries below
 		eventTypes = append(eventTypes,
-			user.HumanPasswordHashUpdatedType,
-
-			user.HumanPasswordChangedType,
-			user.UserV1PasswordChangedType,
 			user.HumanPasswordCodeAddedType,
 			user.UserV1PasswordCodeAddedType,
-
-			user.HumanPasswordCheckFailedType,
-			user.UserV1PasswordCheckFailedType,
-			user.HumanPasswordCheckSucceededType,
-			user.UserV1PasswordCheckSucceededType,
 		)
 	}
 	if wm.IDPLinkWriteModel {
@@ -528,8 +526,31 @@ func (wm *UserV2WriteModel) Query() *eventstore.SearchQueryBuilder {
 		AggregateIDs(wm.AggregateID).
 		EventTypes(eventTypes...).
 		Builder()
+	if wm.PasswordWriteModel {
+		// Only the password hash events from the last password change on
+		// and the password checks after the last reset of the failed count are relevant.
+		// This prevents loading the whole (constantly growing) login and password history of the user.
+		query = query.AddQuery().
+			AggregateTypes(user.AggregateType).
+			AggregateIDs(wm.AggregateID).
+			EventTypes(humanPasswordHashEventTypes...).
+			SequenceGreater(wm.passwordHashEventsAfterSequence).
+			Builder().
+			AddQuery().
+			AggregateTypes(user.AggregateType).
+			AggregateIDs(wm.AggregateID).
+			EventTypes(humanPasswordCheckEventTypes...).
+			SequenceGreater(wm.passwordChecksAfterSequence).
+			Builder()
+	}
 	if wm.ResourceOwner != "" {
 		query.ResourceOwner(wm.ResourceOwner)
+	}
+	// On a reload (e.g. the recheck after a password verification) only new events are loaded.
+	// The events up to the last password check reset are already reduced or not relevant,
+	// so the reload doesn't need to scan the checks between the last reduced event and the reset.
+	if wm.ProcessedSequence != 0 {
+		query.SequenceGreater(max(wm.ProcessedSequence, wm.passwordChecksAfterSequence))
 	}
 	return query
 }

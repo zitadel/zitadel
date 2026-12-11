@@ -116,7 +116,10 @@
       ],
       "cache": true,
       "inputs": [
-        "{projectRoot}/scripts/generate-api-reference.mts",
+        "{projectRoot}/scripts/generate-api-reference.ts",
+        {
+          "externalDependencies": ["fumadocs-openapi"]
+        },
         {
           "dependentTasksOutputFiles": "apps/docs/openapi/**"
         }
@@ -137,6 +140,27 @@
         {
           "dependentTasksOutputFiles": "apps/docs/content/reference/api/**"
         }
+      ]
+    },
+    "generate-error-reference": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm generate:error-reference",
+        "cwd": "apps/docs"
+      },
+      "outputs": [
+        "{projectRoot}/components/ErrorReference/data.json"
+      ],
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/scripts/generate-error-reference.ts",
+        "{projectRoot}/scripts/error-reference-overrides/**",
+        "{projectRoot}/lib/grpc-status.ts",
+        "{workspaceRoot}/internal/**/*.go",
+        "{workspaceRoot}/backend/**/*.go",
+        "{workspaceRoot}/internal/static/i18n/en.yaml",
+        "{workspaceRoot}/internal/api/ui/login/static/i18n/en.yaml",
+        "{workspaceRoot}/internal/notification/static/i18n/en.yaml"
       ]
     },
     "generate-index-pages": {
@@ -180,6 +204,7 @@
     },
     "generate": {
       "executor": "nx:run-commands",
+      "cache": true,
       "options": {
         "command": "echo 'Generation complete'",
         "cwd": "apps/docs"
@@ -232,6 +257,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "cache": true,
       "options": {
         "command": "pnpm test:scripts",
         "cwd": "apps/docs"

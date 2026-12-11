@@ -1,5 +1,18 @@
 Instrumentation:
   ServiceName: "zitadel" # ZITADEL_INSTRUMENTATION_SERVICENAME
+  # Resource detectors describe the platform ZITADEL runs on. Their attributes
+  # are attached to every exported trace, metric and log, and telemetry backends
+  # use them to tell instances apart instead of merging them into one series.
+  # Detection is off by default: each detector probes its platform on startup and
+  # the attributes it finds identify the account and host to whichever backend
+  # you export to. Enable one or more of:
+  #   "google": Detects Cloud Run, GKE, GCE, App Engine and Cloud Functions by
+  #             querying the Google Cloud metadata server. Required when
+  #             exporting to Google Cloud: without it every instance reports as
+  #             the same empty generic_node and the series overlap.
+  # Leave the list empty to disable detection. An empty or unknown entry is a
+  # config error and fails startup.
+  Detectors: [] # ZITADEL_INSTRUMENTATION_DETECTORS (comma separated list)
   Trace:
     Fraction: 1.0 # ZITADEL_INSTRUMENTATION_TRACE_FRACTION
     # Trust incoming trace context from remote services for distributed tracing.
@@ -43,6 +56,17 @@ Instrumentation:
       BatchDuration: 1m # ZITADEL_INSTRUMENTATION_METRIC_EXPORTER_BATCHDURATION
       # Project ID for Google Cloud Trace exporter
       GoogleProjectID: "" # ZITADEL_INSTRUMENTATION_METRIC_EXPORTER_GOOGLEPROJECTID
+    # Names of metric instruments that are neither recorded nor exported, for example
+    # to reduce the volume sent to a metrics backend that bills per ingested sample.
+    # Names may contain the wildcards "*" (any sequence) and "?" (single character).
+    # Applies to all exporters, including the Prometheus endpoint.
+    # Example: ["rpc.server.request.size", "rpc.server.response.size", "rpc.client.*"]
+    # A configured list replaces this default, so repeat the default entries to keep them dropped.
+    # The HTTP body size histograms are dropped by default: they are split by method and status
+    # and use duration-shaped buckets, so they add many series and say little.
+    DropInstruments: # ZITADEL_INSTRUMENTATION_METRIC_DROPINSTRUMENTS (comma separated list)
+      - http.server.request.body.size
+      - http.server.response.body.size
   
   # Structured logging can print logs on standard error and/or export them using OTEL.
   Log:
@@ -89,6 +113,7 @@ Instrumentation:
       # Adds the source file, line number and function where the error was created.
       ReportLocation: true # ZITADEL_INSTRUMENTATION_LOG_ERRORS_REPORTLOCATION
       # Adds stack traces to logged errors.
+      # Errors from recovered panics always carry a stack trace.
       StackTrace: false # ZITADEL_INSTRUMENTATION_LOG_ERRORS_STACKTRACE
     Exporter:
       # The following exporter types are supported:
@@ -536,6 +561,11 @@ Projections:
   Customizations:
     custom_texts:
       BulkLimit: 400
+    # The sessions projection processes the highest event volume.
+    # A higher bulk limit amortizes the fixed cost per batch over more events,
+    # which shortens catch-up after the projection fell behind.
+    sessions:
+      BulkLimit: 1000 # ZITADEL_PROJECTIONS_CUSTOMIZATIONS_SESSIONS_BULKLIMIT
     project_grant_fields:
       TransactionDuration: 0s
       BulkLimit: 2000
@@ -584,6 +614,49 @@ Notifications:
   MaxAttempts: 3 # ZITADEL_NOTIFICATIONS_MAXATTEMPTS
   # Automatically cancel the notification if it cannot be handled within a specific time
   MaxTtl: 5m  # ZITADEL_NOTIFICATIONS_MAXTTL
+  # Rules are applied to the emails sent through a matching SMTP provider.
+  # They allow operators to restrict and tag emails of a provider they are responsible for,
+  # e.g. a default provider shared by multiple instances.
+  # The rules cannot be changed through the API. If multiple rules match, the first one is applied.
+  # The environment variable expects a JSON array.
+  # SMTPRules:
+  #   - Match:
+  #       # Every defined criterion must match. At least one criterion is required.
+  #       # Hosts of the SMTP provider. An entry without port matches any port.
+  #       # The host of a provider can be changed without entering its credentials again, and a server can be
+  #       # reachable by several names. To bind a rule to an account of the provider, match the Users.
+  #       Hosts:
+  #         - smtp.example.com
+  #       # Usernames of the SMTP authentication, e.g. the token of the provider. They identify the account
+  #       # of the provider, as opposed to the sender address, which can be changed in the provider config.
+  #       Users:
+  #         - token
+  #       # Domains of the sender address.
+  #       SenderDomains:
+  #         - example.com
+  #     # Removes HTML from custom message texts. Simple formatting (br, strong, b, em, i, u, p) is kept,
+  #     # all other elements like links, images or styles are removed, their text is kept.
+  #     RestrictCustomHTML: true
+  #     # Notifications to recipients of reserved domains (RFC 2606, RFC 6761) like example.com or .test
+  #     # are accepted, but not sent to the provider. The notification is marked as sent, but flagged as not delivered.
+  #     # The reserved domains include localhost, so do not enable it for a provider that delivers to a local mail sink.
+  #     SuppressReservedRecipientDomains: true
+  #     # Limits the emails an instance can send through the provider within a rolling time window.
+  #     # Notifications exceeding the limit are rejected, which is stated as event on the user or session.
+  #     # Emails which are not sent because of a reserved recipient domain are not counted.
+  #     # The emails are counted per provider by their sent events, up to Count events are read for every email.
+  #     # A provider which is removed and added again starts a new count.
+  #     # The limit is therefore meant for small numbers and for credentials the instance cannot use for a provider of its own.
+  #     Limit:
+  #       Count: 100
+  #       Window: 24h
+  #     # Headers are added to every email. The names are canonicalized (X-Instance-Id),
+  #     # the values can contain text and the placeholders {{.InstanceID}} and {{.OrgID}}.
+  #     # The names are case-insensitive, so define each of them only once.
+  #     # Of names which only differ in case in a config file, only one is used.
+  #     Headers:
+  #       X-Instance-ID: "{{.InstanceID}}"
+  SMTPRules: [] # ZITADEL_NOTIFICATIONS_SMTPRULES
 
 Executions:
   # The amount of workers processing the execution request events.
@@ -603,8 +676,6 @@ Executions:
   DenyList: # ZITADEL_EXECUTIONS_DENYLIST (comma separated list)
 
 Auth:
-  # See Projections.BulkLimit
-  SearchLimit: 1000 # ZITADEL_AUTH_SEARCHLIMIT
   Spooler:
     # See Projections.TransationDuration
     TransactionDuration: 10s #ZITADEL_AUTH_SPOOLER_TRANSACTIONDURATION
@@ -617,8 +688,6 @@ Auth:
   AmountOfCachedAuthRequests: 0 #ZITADEL_AUTH_AMOUNTOFCACHEDAUTHREQUESTS
 
 Admin:
-  # See Projections.BulkLimit
-  SearchLimit: 1000 # ZITADEL_ADMIN_SEARCHLIMIT
   Spooler:
     # See Projections.TransationDuration
     TransactionDuration: 10s
@@ -669,6 +738,10 @@ OIDC:
       Path: /oauth/v2/keys # ZITADEL_OIDC_CUSTOMENDPOINTS_KEYS_PATH
     DeviceAuth:
       Path: /oauth/v2/device_authorization # ZITADEL_OIDC_CUSTOMENDPOINTS_DEVICEAUTH_PATH
+    # OAuth 2.0 Dynamic Client Registration (RFC 7591). The endpoint is only served and
+    # advertised when it is enabled in the instance's security settings.
+    Registration:
+      Path: /oauth/v2/register # ZITADEL_OIDC_CUSTOMENDPOINTS_REGISTRATION_PATH
   DeviceAuth:
     Lifetime: 5m # ZITADEL_OIDC_DEVICEAUTH_LIFETIME
     PollInterval: 5s # ZITADEL_OIDC_DEVICEAUTH_POLLINTERVAL
@@ -1021,9 +1094,15 @@ SystemDefaults:
     PublicKeyLifetime: 30h # ZITADEL_SYSTEMDEFAULTS_KEYCONFIG_PUBLICKEYLIFETIME
     # 8766h are 1 year
     CertificateLifetime: 8766h # ZITADEL_SYSTEMDEFAULTS_KEYCONFIG_CERTIFICATELIFETIME
-  # DefaultQueryLimit limits the number of items that can be queried in a single v3 API search request without explicitly passing a limit.
+  # DefaultQueryLimit limits the number of items returned by a single v2 (or newer) API list request without explicitly passing a limit.
+  # 0 disables the default and returns all items.
   DefaultQueryLimit: 100 # ZITADEL_SYSTEMDEFAULTS_DEFAULTQUERYLIMIT
-  # MaxQueryLimit limits the number of items that can be queried in a single v3 API search request with explicitly passing a limit.
+  # MaxQueryLimit is the highest limit that can be explicitly passed in a single API list request,
+  # including the list and change history requests of the v1 APIs.
+  # Requests exceeding it fail with an InvalidArgument error. 0 disables the maximum.
+  # The v1 APIs also use it as default if no limit is passed, as well as the limit for the refresh tokens
+  # listed and revoked by the auth API (ListMyRefreshTokens, RevokeAllMyRefreshTokens).
+  # The events API (ListEvents) is not affected and always returns at most 1000 events.
   MaxQueryLimit: 1000 # ZITADEL_SYSTEMDEFAULTS_MAXQUERYLIMIT
   # The maximum duration of the IDP intent lifetime after which the IDP intent expires and can not be retrieved or used anymore.
   # Note that this time is measured only after the IdP intent was successful and not after the IDP intent was created.
@@ -1066,6 +1145,24 @@ Eventstore:
   PushTimeout: 15s #ZITADEL_EVENTSTORE_PUSHTIMEOUT
   # Maximum amount of push retries in case of primary key violation on the sequence
   MaxRetries: 5 #ZITADEL_EVENTSTORE_MAXRETRIES
+  # Autovacuum tunes PostgreSQL's autovacuum and autoanalyze behavior of the
+  # eventstore.events2 table. As the table grows, PostgreSQL's default,
+  # percentage-based scale factors delay vacuum and analyze runs more and
+  # more, which can degrade read performance on large instances. Enabling
+  # this replaces the scale factors with static thresholds, so vacuum and
+  # analyze keep running at a predictable cadence regardless of table size.
+  # Settings are (re-)applied to the table as a repeatable step during `zitadel setup`.
+  Autovacuum:
+    # If enabled, the thresholds below are applied to the eventstore.events2 table
+    # and the default, percentage-based autovacuum scale factors are disabled.
+    # If disabled, the table is reset to the cluster's default autovacuum settings.
+    Enabled: false # ZITADEL_EVENTSTORE_AUTOVACUUM_ENABLED
+    # Number of modified rows that triggers an autovacuum run, regardless of table size (applied in both autovacuum_vacuum_threshold and autovacuum_vacuum_insert_threshold settings).
+    # Must be greater than 10000.
+    VacuumThreshold: 50000 # ZITADEL_EVENTSTORE_AUTOVACUUM_VACUUMTHRESHOLD
+    # Number of changed rows that triggers an autoanalyze run, regardless of table size.
+    # Must be greater than 10000.
+    AnalyzeThreshold: 50000 # ZITADEL_EVENTSTORE_AUTOVACUUM_ANALYZETHRESHOLD
 
 HTTPClient:
   # Sets the limit of the response body size in bytes, which will be processed by the HTTP client.
@@ -1212,12 +1309,12 @@ DefaultInstance:
       IncludeDigits: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_OTPEMAIL_INCLUDEDIGITS
       IncludeSymbols: false # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_OTPEMAIL_INCLUDESYMBOLS
     InviteCode:
-      Length: 6 # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_LENGTH
-      Expiry: "72h" # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_EXPIRY
-      IncludeLowerLetters: false # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_INCLUDELOWERLETTERS
-      IncludeUpperLetters: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_INCLUDEUPPERLETTERS
-      IncludeDigits: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_INCLUDEDIGITS
-      IncludeSymbols: false # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INITIALIZEUSERCODE_INCLUDESYMBOLS
+      Length: 6 # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_LENGTH
+      Expiry: "72h" # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_EXPIRY
+      IncludeLowerLetters: false # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_INCLUDELOWERLETTERS
+      IncludeUpperLetters: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_INCLUDEUPPERLETTERS
+      IncludeDigits: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_INCLUDEDIGITS
+      IncludeSymbols: false # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_INVITECODE_INCLUDESYMBOLS
     SigningKey:
       Length: 36 # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_SIGNINGKEY_LENGTH
       IncludeLowerLetters: true # ZITADEL_DEFAULTINSTANCE_SECRETGENERATORS_SIGNINGKEY_INCLUDELOWERLETTERS
@@ -1649,6 +1746,7 @@ InternalAuthZ:
         - "project.role.delete"
         - "project.app.read"
         - "project.app.write"
+        - "project.app.register_dynamic"
         - "project.app.delete"
         - "project.grant.read"
         - "project.grant.write"
@@ -1764,6 +1862,7 @@ InternalAuthZ:
         - "project.role.delete"
         - "project.app.read"
         - "project.app.write"
+        - "project.app.register_dynamic"
         - "project.app.delete"
         - "project.grant.read"
         - "project.grant.write"
@@ -1866,6 +1965,7 @@ InternalAuthZ:
         - "project.role.delete"
         - "project.app.read"
         - "project.app.write"
+        - "project.app.register_dynamic"
         - "project.grant.read"
         - "project.grant.write"
         - "project.grant.delete"
@@ -2021,6 +2121,9 @@ InternalAuthZ:
         - "policy.read"
         - "project.read:self"
         - "project.create"
+    - Role: "ORG_DYNAMIC_CLIENT_REGISTRAR"
+      Permissions:
+        - "project.app.register_dynamic"
     - Role: "ORG_ADMIN_IMPERSONATOR"
       Permissions:
         - "admin.impersonation"
@@ -2242,6 +2345,7 @@ SystemAuthZ:
         - "project.role.delete"
         - "project.app.read"
         - "project.app.write"
+        - "project.app.register_dynamic"
         - "project.app.delete"
         - "project.grant.read"
         - "project.grant.write"
@@ -2357,6 +2461,7 @@ SystemAuthZ:
         - "project.role.delete"
         - "project.app.read"
         - "project.app.write"
+        - "project.app.register_dynamic"
         - "project.app.delete"
         - "project.grant.read"
         - "project.grant.write"

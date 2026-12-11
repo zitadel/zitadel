@@ -22,6 +22,7 @@ import "zitadel/filter/v2/filter.proto";
 import "zitadel/settings/v2/organization_settings.proto";
 import "zitadel/settings/v2/link_settings.proto";
 import "zitadel/settings/v2/effective_settings.proto";
+import "zitadel/settings/v2/email_provider.proto";
 
 option go_package = "github.com/zitadel/zitadel/pkg/grpc/settings/v2;settings";
 
@@ -415,8 +416,12 @@ service SettingsService {
   //   - `iam.policy.write`
   rpc SetSecuritySettings(SetSecuritySettingsRequest) returns (SetSecuritySettingsResponse) {
     option (google.api.http) = {
-      put: "/v2/policies/security";
-      body: "*"
+      put: "/v2/settings/security";
+      body: "*";
+      additional_bindings {
+        put: "/v2/policies/security";
+        body: "*";
+      }
     };
 
     option (zitadel.protoc_gen_zitadel.v2.options) = {
@@ -789,6 +794,11 @@ message GetGeneralSettingsResponse {
       example: "[\"en\", \"de\", \"it\"]"
     }
   ];
+
+  // The restrictions the operator of the ZITADEL installation defined for the active email provider,
+  // e.g. a default provider shared by multiple instances. They apply to the notification emails sent by the instance.
+  // The field is not set if the active email provider is not restricted or no email provider is active.
+  EmailProviderRestrictions email_provider_restrictions = 6;
 }
 
 message GetSecuritySettingsRequest{}
@@ -806,6 +816,10 @@ message SetSecuritySettingsRequest{
   // If enabled, users are allowed to impersonate other users.
   // The impersonator needs the appropriate `*_IMPERSONATOR` roles assigned as well".
   bool enable_impersonation = 2;
+
+  // DynamicClientRegistrationSettings defines if OAuth 2.0 clients may register
+  // themselves at runtime (RFC 7591) and whether they may do so without a token.
+  DynamicClientRegistrationSettings dynamic_client_registration = 3;
 }
 
 message SetSecuritySettingsResponse{

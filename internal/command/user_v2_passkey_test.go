@@ -18,6 +18,7 @@ import (
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/id"
 	id_mock "github.com/zitadel/zitadel/internal/id/mock"
+	"github.com/zitadel/zitadel/internal/notification/senders"
 	"github.com/zitadel/zitadel/internal/repository/org"
 	"github.com/zitadel/zitadel/internal/repository/user"
 	webauthn_helper "github.com/zitadel/zitadel/internal/webauthn"
@@ -177,7 +178,7 @@ func TestCommands_RegisterUserPasskeyWithCode(t *testing.T) {
 							),
 						),
 						eventFromEventPusherWithCreationDateNow(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 						),
 					),
 					expectPush(
@@ -205,7 +206,7 @@ func TestCommands_RegisterUserPasskeyWithCode(t *testing.T) {
 							),
 						),
 						eventFromEventPusherWithCreationDateNow(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 						),
 					),
 					expectFilterError(io.ErrClosedPipe),
@@ -286,7 +287,7 @@ func TestCommands_verifyUserPasskeyCode(t *testing.T) {
 							),
 						),
 						eventFromEventPusherWithCreationDateNow(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 						),
 					),
 					expectPush(
@@ -313,7 +314,7 @@ func TestCommands_verifyUserPasskeyCode(t *testing.T) {
 							),
 						),
 						eventFromEventPusherWithCreationDateNow(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 						),
 					),
 				),
@@ -338,7 +339,7 @@ func TestCommands_verifyUserPasskeyCode(t *testing.T) {
 							time.Now().Add(-2*time.Minute),
 						),
 						eventFromEventPusherWithCreationDate(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 							time.Now().Add(-2*time.Minute),
 						),
 					),
@@ -368,7 +369,7 @@ func TestCommands_verifyUserPasskeyCode(t *testing.T) {
 							time.Now().Add(-2*time.Minute),
 						),
 						eventFromEventPusherWithCreationDate(
-							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123"),
+							user.NewHumanPasswordlessInitCodeSentEvent(ctx, userAgg, "123", senders.DeliveryInfo{}),
 							time.Now().Add(-2*time.Minute),
 						),
 						eventFromEventPusherWithCreationDateNow(
@@ -542,7 +543,7 @@ func TestCommands_AddUserPasskeyCode(t *testing.T) {
 			name: "id generator error",
 			fields: fields{
 				newCode:     mockEncryptedCode("passkey1", time.Hour),
-				eventstore:  expectEventstore(),
+				eventstore:  expectEventstore(expectFilter()), // init code write model
 				idGenerator: id_mock.NewIDGeneratorExpectError(t, io.ErrClosedPipe),
 				loginPaths:  expectLoginPathsNoCall,
 			},
@@ -640,6 +641,7 @@ func TestCommands_AddUserPasskeyCode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Commands{
+				checkPermission:  newMockPermissionCheckAllowed(),
 				newEncryptedCode: tt.fields.newCode,
 				eventstore:       tt.fields.eventstore(t),
 				idGenerator:      tt.fields.idGenerator,
@@ -690,7 +692,7 @@ func TestCommands_AddUserPasskeyCodeURLTemplate(t *testing.T) {
 			name: "id generator error",
 			fields: fields{
 				newCode:     newEncryptedCode,
-				eventstore:  expectEventstore(),
+				eventstore:  expectEventstore(expectFilter()), // init code write model
 				idGenerator: id_mock.NewIDGeneratorExpectError(t, io.ErrClosedPipe),
 			},
 			args: args{
@@ -749,6 +751,7 @@ func TestCommands_AddUserPasskeyCodeURLTemplate(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Commands{
+				checkPermission:  newMockPermissionCheckAllowed(),
 				newEncryptedCode: tt.fields.newCode,
 				eventstore:       tt.fields.eventstore(t),
 				idGenerator:      tt.fields.idGenerator,
@@ -784,7 +787,7 @@ func TestCommands_AddUserPasskeyCodeReturn(t *testing.T) {
 			name: "id generator error",
 			fields: fields{
 				newCode:     newEncryptedCode,
-				eventstore:  expectEventstore(),
+				eventstore:  expectEventstore(expectFilter()), // init code write model
 				idGenerator: id_mock.NewIDGeneratorExpectError(t, io.ErrClosedPipe),
 				loginPaths:  expectLoginPathsNoCall,
 			},
@@ -890,6 +893,7 @@ func TestCommands_AddUserPasskeyCodeReturn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Commands{
+				checkPermission:  newMockPermissionCheckAllowed(),
 				newEncryptedCode: tt.fields.newCode,
 				eventstore:       tt.fields.eventstore(t),
 				idGenerator:      tt.fields.idGenerator,
@@ -931,7 +935,7 @@ func TestCommands_addUserPasskeyCode(t *testing.T) {
 			name: "id generator error",
 			fields: fields{
 				newCode:     newEncryptedCode,
-				eventstore:  expectEventstore(),
+				eventstore:  expectEventstore(expectFilter()), // init code write model
 				idGenerator: id_mock.NewIDGeneratorExpectError(t, io.ErrClosedPipe),
 				loginPaths:  expectLoginPathsNoCall,
 			},
@@ -944,8 +948,11 @@ func TestCommands_addUserPasskeyCode(t *testing.T) {
 		{
 			name: "crypto error",
 			fields: fields{
-				newCode:     newEncryptedCode,
-				eventstore:  expectEventstore(expectFilterError(io.ErrClosedPipe)),
+				newCode: newEncryptedCode,
+				eventstore: expectEventstore(
+					expectFilter(), // init code write model
+					expectFilterError(io.ErrClosedPipe),
+				),
 				idGenerator: id_mock.NewIDGeneratorExpectIDs(t, "123"),
 				loginPaths:  expectLoginPathsNoCall,
 			},
@@ -1107,6 +1114,7 @@ func TestCommands_addUserPasskeyCode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Commands{
+				checkPermission:  newMockPermissionCheckAllowed(),
 				newEncryptedCode: tt.fields.newCode,
 				eventstore:       tt.fields.eventstore(t),
 				idGenerator:      tt.fields.idGenerator,

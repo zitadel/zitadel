@@ -77,6 +77,7 @@ Errors:
     NotFound: "L'utilisateur n'a pas été trouvé"
     AlreadyExists: "L'utilisateur existe déjà"
     NotFoundOnOrg: "L'utilisateur n'a pas été trouvé dans l'organisation choisie"
+    IDAmbiguous: "L'ID utilisateur a été créé plus d'une fois. Aucun nouvel identifiant ne peut être émis tant que cela n'est pas corrigé"
     NotAllowedOrg: "L'utilisateur n'est pas membre de l'organisation requise"
     UserIDMissing: "L'ID de l'utilisateur est manquant"
     UserIDWrong: "L'utilisateur de la demande n'est pas égal à l'utilisateur authentifié"
@@ -176,6 +177,7 @@ Errors:
         NotExisting: "OTP multifactoriel (mot de passe à usage unique) n'existe pas."
         NotReady: "OTP multifactoriel (mot de passe à usage unique) n'est pas prêt."
         InvalidCode: "Code invalide"
+        Reused: "Ce code a déjà été utilisé. Veuillez attendre un nouveau code"
       U2F:
         NotExisting: "L'U2F n'existe pas"
       Passwordless:
@@ -204,6 +206,7 @@ Errors:
     AlreadyActive: "L'organisation est déjà active"
     Empty: "L'organisation est vide"
     NotFound: "Organisation non trouvée"
+    NotActive: "L'organisation n'est pas active"
     NotChanged: "L'organisation n'a pas changé"
     DefaultOrgNotDeletable: "L'organisation par défault ne doit pas être supprimée"
     ZitadelOrgNotDeletable: "L'organisation avec Zitadel project ne doit pas être supprimée"
@@ -282,6 +285,8 @@ Errors:
     LabelPolicy:
       NotFound: "La politique d'étiquetage privé n'a pas été trouvée"
       NotChanged: "La politique en matière de marques privées n'a pas été modifiée"
+    IDPConfig:
+      NotExisting: "La configuration du fournisseur d'identité n'existe pas"
   Project:
     ProjectIDMissing: "Id de projet manquant"
     AlreadyExists: "Le projet existe déjà dans l'organisation"
@@ -538,6 +543,7 @@ Errors:
     NotExisting: "Auth Request n'existe pas"
     WrongLoginClient: "Auth Request créé par un autre client de connexion"
     AlreadyHandled: "Auth Request a déjà été traitée"
+    NotAuthenticated: "L'utilisateur n'est pas authentifié"
   OIDCSession:
     RefreshTokenInvalid: "Le jeton de rafraîchissement n'est pas valide"
     Token:
@@ -650,6 +656,8 @@ EventTypes:
     removed: "Cible supprimée"
   user:
     added: "Utilisateur ajouté"
+    notification:
+      rejected: "Notification rejetée"
     selfregistered: "L'utilisateur s'est enregistré lui-même"
     initialization:
       code:
@@ -762,6 +770,7 @@ EventTypes:
           check:
             succeeded: "Vérification de l'OTP multifactorielle réussie"
             failed: "La vérification de l'OTP multifactorielle a échoué"
+            reused: "Code OTP multifactoriel réutilisé"
           sms:
             added: "Ajout de SMS OTP multifactoriels"
             removed: "Suppression des SMS OTP multifactoriels"

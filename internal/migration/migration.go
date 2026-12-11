@@ -17,6 +17,10 @@ const (
 	repeatableDoneType = eventstore.EventType("system.migration.repeatable.done")
 	SystemAggregate    = eventstore.AggregateType("system")
 	SystemAggregateID  = "SYSTEM"
+
+	// EventstorePositionClockTimestampStep is historical setup 77. A Done event
+	// means current_states.filter_offset already stores events2.in_tx_order.
+	EventstorePositionClockTimestampStep = "77_eventstore_position_clock_timestamp"
 )
 
 var (
@@ -149,6 +153,10 @@ func shouldExec(ctx context.Context, es *eventstore.Eventstore, migration Migrat
 		return true, nil
 	}
 	if step.state == StepFailed {
+		if repeatable, ok := migration.(RepeatableMigration); ok {
+			lastRun, _ := step.LastRun.(map[string]interface{})
+			repeatable.Check(lastRun)
+		}
 		return true, nil
 	}
 	if step.state == StepStarted {

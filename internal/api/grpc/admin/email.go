@@ -14,7 +14,7 @@ func (s *Server) GetEmailProvider(ctx context.Context, req *admin_pb.GetEmailPro
 		return nil, err
 	}
 	return &admin_pb.GetEmailProviderResponse{
-		Config: emailProviderToProviderPb(smtp),
+		Config: emailProviderToProviderPb(smtp, s.smtpRules),
 	}, nil
 }
 
@@ -24,7 +24,7 @@ func (s *Server) GetEmailProviderById(ctx context.Context, req *admin_pb.GetEmai
 		return nil, err
 	}
 	return &admin_pb.GetEmailProviderByIdResponse{
-		Config: emailProviderToProviderPb(smtp),
+		Config: emailProviderToProviderPb(smtp, s.smtpRules),
 	}, nil
 }
 
@@ -93,7 +93,7 @@ func (s *Server) UpdateEmailProviderSMTPPassword(ctx context.Context, req *admin
 }
 
 func (s *Server) ListEmailProviders(ctx context.Context, req *admin_pb.ListEmailProvidersRequest) (*admin_pb.ListEmailProvidersResponse, error) {
-	queries, err := listEmailProvidersToModel(req)
+	queries, err := listEmailProvidersToModel(s.systemDefaults, req)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (s *Server) ListEmailProviders(ctx context.Context, req *admin_pb.ListEmail
 	}
 	return &admin_pb.ListEmailProvidersResponse{
 		Details: object.ToListDetails(result.Count, result.Sequence, result.LastRun),
-		Result:  emailProvidersToPb(result.Configs),
+		Result:  emailProvidersToPb(result.Configs, s.smtpRules),
 	}, nil
 }
 

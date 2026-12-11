@@ -7,6 +7,7 @@ import (
 	"github.com/zitadel/zitadel/internal/api/http"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
+	"github.com/zitadel/zitadel/internal/notification/senders"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
@@ -47,16 +48,40 @@ func NewRemoveUsernameUniqueConstraint(userName, resourceOwner string, orgScoped
 		uniqueUserName)
 }
 
-func NewUsernameUniqueConstraints(usernameChanges []string, resourceOwner string, orgScopedUsername, oldOrgScopedUsername bool) []*eventstore.UniqueConstraint {
+// UsernameChange is a username rewrite keyed by the owning user so owner tags stay intact.
+type UsernameChange struct {
+	Username string
+	UserID   string
+}
+
+func NewUsernameUniqueConstraints(usernameChanges []UsernameChange, resourceOwner string, orgScopedUsername, oldOrgScopedUsername bool) []*eventstore.UniqueConstraint {
 	if len(usernameChanges) == 0 || oldOrgScopedUsername == orgScopedUsername {
 		return []*eventstore.UniqueConstraint{}
 	}
 	changes := make([]*eventstore.UniqueConstraint, len(usernameChanges)*2)
-	for i, username := range usernameChanges {
-		changes[i*2] = NewRemoveUsernameUniqueConstraint(username, resourceOwner, oldOrgScopedUsername)
-		changes[i*2+1] = NewAddUsernameUniqueConstraint(username, resourceOwner, orgScopedUsername)
+	for i, change := range usernameChanges {
+		changes[i*2] = NewRemoveUsernameUniqueConstraint(change.Username, resourceOwner, oldOrgScopedUsername)
+		changes[i*2+1] = NewAddUsernameUniqueConstraint(change.Username, resourceOwner, orgScopedUsername).WithOwners(
+			eventstore.OwnerTag(eventstore.UniqueConstraintOwnerOrg, resourceOwner),
+			eventstore.OwnerTag(eventstore.UniqueConstraintOwnerUser, change.UserID),
+		)
 	}
 	return changes
+}
+
+func usernameOwnerTags(agg *eventstore.Aggregate) []string {
+	return []string{
+		eventstore.OwnerTag(eventstore.UniqueConstraintOwnerOrg, agg.ResourceOwner),
+		eventstore.OwnerTag(eventstore.UniqueConstraintOwnerUser, agg.ID),
+	}
+}
+
+func idpLinkOwnerTags(agg *eventstore.Aggregate, idpConfigID string) []string {
+	return []string{
+		eventstore.OwnerTag(eventstore.UniqueConstraintOwnerOrg, agg.ResourceOwner),
+		eventstore.OwnerTag(eventstore.UniqueConstraintOwnerIDP, idpConfigID),
+		eventstore.OwnerTag(eventstore.UniqueConstraintOwnerUser, agg.ID),
+	}
 }
 
 type UserLockedEvent struct {
@@ -177,6 +202,7 @@ type UserRemovedEvent struct {
 	userName          string
 	externalIDPs      []*domain.UserIDPLink
 	orgScopedUsername bool
+	removeByOwner     bool
 }
 
 func (e *UserRemovedEvent) Payload() interface{} {
@@ -184,7 +210,12 @@ func (e *UserRemovedEvent) Payload() interface{} {
 }
 
 func (e *UserRemovedEvent) UniqueConstraints() []*eventstore.UniqueConstraint {
-	events := make([]*eventstore.UniqueConstraint, 0)
+	if e.removeByOwner {
+		return []*eventstore.UniqueConstraint{
+			eventstore.NewRemoveUniqueConstraintsByOwner(eventstore.UniqueConstraintOwnerUser, e.Aggregate().ID),
+		}
+	}
+	events := make([]*eventstore.UniqueConstraint, 0, 1+len(e.externalIDPs))
 	if e.userName != "" {
 		events = append(events, NewRemoveUsernameUniqueConstraint(e.userName, e.Aggregate().ResourceOwner, e.orgScopedUsername))
 	}
@@ -211,6 +242,15 @@ func NewUserRemovedEvent(
 		externalIDPs:      externalIDPs,
 		orgScopedUsername: orgScopedUsername,
 	}
+}
+
+func NewUserRemovedByOwnerEvent(
+	ctx context.Context,
+	aggregate *eventstore.Aggregate,
+) *UserRemovedEvent {
+	removed := NewUserRemovedEvent(ctx, aggregate, "", nil, false)
+	removed.removeByOwner = true
+	return removed
 }
 
 func UserRemovedEventMapper(event eventstore.Event) (eventstore.Event, error) {
@@ -385,7 +425,7 @@ func (e *DomainClaimedEvent) Payload() interface{} {
 func (e *DomainClaimedEvent) UniqueConstraints() []*eventstore.UniqueConstraint {
 	return []*eventstore.UniqueConstraint{
 		NewRemoveUsernameUniqueConstraint(e.oldUserName, e.Aggregate().ResourceOwner, e.orgScopedUsername),
-		NewAddUsernameUniqueConstraint(e.UserName, e.Aggregate().ResourceOwner, e.orgScopedUsername),
+		NewAddUsernameUniqueConstraint(e.UserName, e.Aggregate().ResourceOwner, e.orgScopedUsername).WithOwners(usernameOwnerTags(e.Aggregate())...),
 	}
 }
 
@@ -429,19 +469,31 @@ func DomainClaimedEventMapper(event eventstore.Event) (eventstore.Event, error) 
 
 type DomainClaimedSentEvent struct {
 	eventstore.BaseEvent `json:"-"`
+
+	// DeliveryInfo states the provider the email was sent through or that the delivery was suppressed.
+	senders.DeliveryInfo
 }
 
+// Payload returns nil if no delivery information is set, as the event had no payload before it was introduced.
 func (e *DomainClaimedSentEvent) Payload() interface{} {
-	return nil
+	if e.DeliveryInfo == (senders.DeliveryInfo{}) {
+		return nil
+	}
+	return e
 }
 
 func (e *DomainClaimedSentEvent) UniqueConstraints() []*eventstore.UniqueConstraint {
 	return nil
 }
 
+func (e *DomainClaimedSentEvent) SetBaseEvent(base *eventstore.BaseEvent) {
+	e.BaseEvent = *base
+}
+
 func NewDomainClaimedSentEvent(
 	ctx context.Context,
 	aggregate *eventstore.Aggregate,
+	deliveryInfo senders.DeliveryInfo,
 ) *DomainClaimedSentEvent {
 	return &DomainClaimedSentEvent{
 		BaseEvent: *eventstore.NewBaseEventForPush(
@@ -449,13 +501,8 @@ func NewDomainClaimedSentEvent(
 			aggregate,
 			UserDomainClaimedSentType,
 		),
+		DeliveryInfo: deliveryInfo,
 	}
-}
-
-func DomainClaimedSentEventMapper(event eventstore.Event) (eventstore.Event, error) {
-	return &DomainClaimedSentEvent{
-		BaseEvent: *eventstore.BaseEventFromRepo(event),
-	}, nil
 }
 
 type UsernameChangedEvent struct {
@@ -486,7 +533,7 @@ func (e *UsernameChangedEvent) UniqueConstraints() []*eventstore.UniqueConstrain
 
 	return []*eventstore.UniqueConstraint{
 		NewRemoveUsernameUniqueConstraint(e.oldUserName, e.Aggregate().ResourceOwner, oldSetting),
-		NewAddUsernameUniqueConstraint(e.UserName, e.Aggregate().ResourceOwner, newSetting),
+		NewAddUsernameUniqueConstraint(e.UserName, e.Aggregate().ResourceOwner, newSetting).WithOwners(usernameOwnerTags(e.Aggregate())...),
 	}
 }
 

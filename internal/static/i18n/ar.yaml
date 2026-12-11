@@ -78,6 +78,7 @@ Errors:
     NotFound: "تعذر العثور على المستخدم"
     AlreadyExists: "المستخدم موجود بالفعل"
     NotFoundOnOrg: "تعذر العثور على المستخدم في المنظمة المختارة"
+    IDAmbiguous: "تم إنشاء معرف المستخدم أكثر من مرة. لا يمكن إصدار بيانات اعتماد جديدة حتى يتم حل ذلك"
     NotAllowedOrg: "المستخدم ليس عضواً في المنظمة المطلوبة"
     UserIDMissing: "معرف المستخدم مفقود"
     UserIDWrong: "المستخدم الطالب لا يساوي المستخدم الموثق"
@@ -177,6 +178,7 @@ Errors:
         NotExisting: "المصادقة متعددة العوامل OTP (كلمة مرور لمرة واحدة) غير موجودة"
         NotReady: "المصادقة متعددة العوامل OTP (كلمة مرور لمرة واحدة) ليست جاهزة"
         InvalidCode: "رمز غير صالح"
+        Reused: "تم استخدام هذا الرمز بالفعل. يرجى انتظار رمز جديد"
       U2F:
         NotExisting: "U2F غير موجود"
       Passwordless:
@@ -205,6 +207,7 @@ Errors:
     AlreadyActive: "المنظمة نشطة بالفعل"
     Empty: "المنظمة فارغة"
     NotFound: "المنظمة غير موجودة"
+    NotActive: "المنظمة غير نشطة"
     NotChanged: "المنظمة لم تتغير"
     DefaultOrgNotDeletable: "لا يجب حذف المنظمة الافتراضية"
     ZitadelOrgNotDeletable: "المنظمة التي تحتوي على مشروع ZITADEL لا يجب حذفها"
@@ -283,6 +286,8 @@ Errors:
     LabelPolicy:
       NotFound: "سياسة العلامة الخاصة غير موجودة"
       NotChanged: "سياسة العلامة الخاصة لم تتغير"
+    IDPConfig:
+      NotExisting: "تكوين مزود الهوية غير موجود"
   Project:
     ProjectIDMissing: "معرف المشروع مفقود"
     AlreadyExists: "المشروع موجود بالفعل في المنظمة"
@@ -539,6 +544,7 @@ Errors:
     NotExisting: "طلب المصادقة غير موجود"
     WrongLoginClient: "تم إنشاء طلب المصادقة بواسطة عميل تسجيل دخول آخر"
     AlreadyHandled: "تم التعامل مع طلب المصادقة بالفعل"
+    NotAuthenticated: "المستخدم غير مصادق عليه"
   OIDCSession:
     RefreshTokenInvalid: "رمز التحديث غير صالح"
     Token:
@@ -646,6 +652,8 @@ EventTypes:
     removed: "تم حذف الهدف"
   user:
     added: "تمت إضافة المستخدم"
+    notification:
+      rejected: "تم رفض الإشعار"
     selfregistered: "قام المستخدم بالتسجيل بنفسه"
     initialization:
       code:
@@ -760,6 +768,7 @@ EventTypes:
           check:
             succeeded: "نجح فحص OTP للمصادقة متعددة العوامل"
             failed: "فشل فحص OTP للمصادقة متعددة العوامل"
+            reused: "أعيد استخدام رمز OTP للمصادقة متعددة العوامل"
           sms:
             added: "تمت إضافة OTP SMS للمصادقة متعددة العوامل"
             removed: "تمت إزالة OTP SMS للمصادقة متعددة العوامل"

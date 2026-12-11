@@ -125,7 +125,10 @@ func oidcAppEvents(ctx context.Context, orgID, projectID, id, name, clientID str
 			"",
 			domain.LoginVersionUnspecified,
 			"",
-		),
+			"",
+			"",
+			"",
+			nil),
 	}
 }
 
@@ -145,8 +148,7 @@ func orgFilters(orgID string, machine, human, loginClient bool) []expect {
 		filters = append(filters, adminMemberFilters(orgID, "USER")...)
 	}
 	if loginClient {
-		filters = append(filters, loginClientFilters(orgID, true)...)
-		filters = append(filters, instanceMemberFilters(orgID, "USER-LOGIN-CLIENT")...)
+		filters = append(filters, loginClientFilters(orgID, "USER-LOGIN-CLIENT", true)...)
 	}
 
 	return append(filters,
@@ -331,6 +333,7 @@ func instanceElementsFilters() []expect {
 		expectFilter(),
 		expectFilter(),
 		expectFilter(),
+		expectFilter(),
 	}
 }
 
@@ -348,6 +351,7 @@ func instanceElementsEvents(ctx context.Context, instanceID, instanceName string
 		instance.NewSecretGeneratorAddedEvent(ctx, &instanceAgg.Aggregate, domain.SecretGeneratorTypeVerifyDomain, 32, 0, true, true, true, false),
 		instance.NewSecretGeneratorAddedEvent(ctx, &instanceAgg.Aggregate, domain.SecretGeneratorTypeOTPSMS, 8, 5*time.Minute, false, false, true, false),
 		instance.NewSecretGeneratorAddedEvent(ctx, &instanceAgg.Aggregate, domain.SecretGeneratorTypeOTPEmail, 8, 5*time.Minute, false, false, true, false),
+		instance.NewSecretGeneratorAddedEvent(ctx, &instanceAgg.Aggregate, domain.SecretGeneratorTypeInviteCode, 6, 72*time.Hour, false, true, true, false),
 	}
 }
 
@@ -362,6 +366,7 @@ func instanceElementsConfig() *SecretGenerators {
 		DomainVerification:       &crypto.GeneratorConfig{Length: 32, IncludeLowerLetters: true, IncludeUpperLetters: true, IncludeDigits: true},
 		OTPSMS:                   &crypto.GeneratorConfig{Length: 8, Expiry: 5 * time.Minute, IncludeDigits: true},
 		OTPEmail:                 &crypto.GeneratorConfig{Length: 8, Expiry: 5 * time.Minute, IncludeDigits: true},
+		InviteCode:               &crypto.GeneratorConfig{Length: 6, Expiry: 72 * time.Hour, IncludeUpperLetters: true, IncludeDigits: true},
 	}
 }
 
@@ -465,7 +470,10 @@ func generatedDomainFilters(instanceID, orgID, projectID, appID, generatedDomain
 				"",
 				domain.LoginVersionUnspecified,
 				"",
-			),
+				"",
+				"",
+				"",
+				nil),
 		),
 		expectFilter(
 			func() eventstore.Event {
@@ -548,6 +556,7 @@ func machineFilters(orgID string, pat bool) []expect {
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -575,7 +584,7 @@ func instanceSetupMachineConfig() *AddMachine {
 	}
 }
 
-func loginClientFilters(orgID string, pat bool) []expect {
+func loginClientFilters(orgID, userID string, pat bool) []expect {
 	filters := []expect{
 		expectFilter(),
 		expectFilter(
@@ -589,9 +598,12 @@ func loginClientFilters(orgID string, pat bool) []expect {
 		),
 		expectFilterOrganizationSettings("org1", false, false),
 	}
+	// the instance member is added before the personal access token
+	filters = append(filters, instanceMemberFilters(orgID, userID)...)
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -654,8 +666,8 @@ func humanEvents(ctx context.Context, instanceID, orgID, userID string) []events
 	return []eventstore.Command{
 		addHumanEvent(ctx, orgID, userID),
 		user.NewHumanEmailVerifiedEvent(ctx, &agg.Aggregate),
-		org.NewMemberAddedEvent(ctx, &orgAgg.Aggregate, userID, domain.RoleOrgOwner),
-		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMOwner),
+		org.NewMemberAddedEvent(ctx, &orgAgg.Aggregate, userID, domain.RoleOrgOwner).WithUserResourceOwner(orgID),
+		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMOwner).WithUserResourceOwner(orgID),
 	}
 }
 
@@ -698,8 +710,8 @@ func machineEvents(ctx context.Context, instanceID, orgID, userID, patID string)
 		)
 	}
 	return append(events,
-		org.NewMemberAddedEvent(ctx, &orgAgg.Aggregate, userID, domain.RoleOrgOwner),
-		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMOwner),
+		org.NewMemberAddedEvent(ctx, &orgAgg.Aggregate, userID, domain.RoleOrgOwner).WithUserResourceOwner(orgID),
+		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMOwner).WithUserResourceOwner(orgID),
 	)
 }
 
@@ -721,7 +733,7 @@ func loginClientEvents(ctx context.Context, instanceID, orgID, userID, patID str
 	instanceAgg := instance.NewAggregate(instanceID)
 	events := []eventstore.Command{
 		addLoginClientEvent(ctx, orgID, userID),
-		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMLoginClient),
+		instance.NewMemberAddedEvent(ctx, &instanceAgg.Aggregate, userID, domain.RoleIAMLoginClient).WithUserResourceOwner(orgID),
 	}
 	if patID != "" {
 		events = append(events,
@@ -996,8 +1008,7 @@ func TestCommandSide_setupAdmins(t *testing.T) {
 						adminMemberFilters("ORG", "USER-MACHINE"),
 						humanFilters("ORG"),
 						adminMemberFilters("ORG", "USER"),
-						loginClientFilters("ORG", true),
-						instanceMemberFilters("ORG", "USER-LOGIN-CLIENT"),
+						loginClientFilters("ORG", "USER-LOGIN-CLIENT", true),
 						[]expect{
 							expectPush(
 								slices.Concat(

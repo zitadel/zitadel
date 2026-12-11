@@ -1,11 +1,13 @@
 import { Alert } from "@/components/alert";
 import { DynamicTheme } from "@/components/dynamic-theme";
 import { RegisterU2f } from "@/components/register-u2f";
+import { RestartSignIn } from "@/components/restart-sign-in";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
-import { getServiceConfig } from "@/lib/service-url";
-import { loadMostRecentSession } from "@/lib/session";
-import { getBrandingSettings } from "@/lib/zitadel";
+import { getSetupAuthorizationError, setupErrorTranslationKey } from "@/lib/server/enrollment-guard";
+import { getServiceConfig } from "@/lib/server/service-url";
+import { loadMostRecentSession } from "@/lib/server/session";
+import { getBrandingSettings } from "@/lib/server/zitadel";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -33,6 +35,21 @@ export default async function Page(props: { searchParams: Promise<Record<string 
 
   const branding = await getBrandingSettings({ serviceConfig, organization });
 
+  // Enrollment must be authorized: a bare identify-only session must not be offered the
+  // authenticator-registration form (defense in depth alongside the addU2F/verifyU2F server
+  // actions, GHSA-45f2-5q3r-xgg6).
+  let enrollmentAuthorized = false;
+  let enrollmentError: string | null = null;
+  if (sessionFactors?.id && sessionFactors.factors?.user?.id) {
+    enrollmentError = await getSetupAuthorizationError({
+      serviceConfig,
+      session: sessionFactors,
+      userId: sessionFactors.factors.user.id,
+      method: "u2f",
+    });
+    enrollmentAuthorized = !enrollmentError;
+  }
+
   return (
     <DynamicTheme branding={branding}>
       <div className="flex flex-col items-center space-y-4">
@@ -55,15 +72,26 @@ export default async function Page(props: { searchParams: Promise<Record<string 
       </div>
 
       <div className="w-full">
-        {!sessionFactors && (
+        {(!sessionFactors || !enrollmentAuthorized) && (
           <div className="py-4">
             <Alert>
-              <Translated i18nKey="unknownContext" namespace="error" />
+              {/* the session may not set up U2F, or a loginName was provided but the session could not be resolved (cookie missing, invalid or expired) */}
+              <Translated
+                i18nKey={
+                  enrollmentError
+                    ? setupErrorTranslationKey(enrollmentError)
+                    : !sessionFactors && loginName
+                      ? "sessionExpired"
+                      : "unknownContext"
+                }
+                namespace="error"
+              />
             </Alert>
+            <RestartSignIn loginName={loginName} organization={organization} requestId={requestId} />
           </div>
         )}
 
-        {sessionFactors?.id && (
+        {sessionFactors?.id && enrollmentAuthorized && (
           <RegisterU2f
             loginName={loginName}
             sessionId={sessionFactors.id}

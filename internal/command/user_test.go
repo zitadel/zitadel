@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
 	"github.com/zitadel/zitadel/internal/command/preparation"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
+	"github.com/zitadel/zitadel/internal/notification/senders"
 	"github.com/zitadel/zitadel/internal/repository/group"
 	"github.com/zitadel/zitadel/internal/repository/instance"
 	"github.com/zitadel/zitadel/internal/repository/org"
@@ -1600,6 +1602,53 @@ func TestCommandSide_RemoveUser(t *testing.T) {
 	}
 }
 
+func TestCommandSide_RemoveUserOwnerDeleteReady(t *testing.T) {
+	r := &Commands{
+		eventstore: expectEventstore(
+			expectFilter(
+				eventFromEventPusher(
+					user.NewHumanAddedEvent(context.Background(),
+						&user.NewAggregate("user1", "org1").Aggregate,
+						"username",
+						"firstname",
+						"lastname",
+						"nickname",
+						"displayname",
+						language.German,
+						domain.GenderUnspecified,
+						"email@test.ch",
+						true,
+					),
+				),
+			),
+			expectFilter(),
+			expectFilter(
+				eventFromEventPusher(
+					instance.NewDomainPolicyAddedEvent(context.Background(),
+						&user.NewAggregate("user1", "org1").Aggregate,
+						true,
+						true,
+						true,
+					),
+				),
+			),
+			expectFilterOrganizationSettings("org1", false, false),
+			expectPush(
+				user.NewUserRemovedByOwnerEvent(context.Background(),
+					&user.NewAggregate("user1", "org1").Aggregate,
+				),
+			),
+		)(t),
+		ownerDeleteReady: func(context.Context) (bool, error) { return true, nil },
+	}
+	assertOwnerOnlyUniqueConstraints(t, user.NewUserRemovedByOwnerEvent(context.Background(),
+		&user.NewAggregate("user1", "org1").Aggregate,
+	), eventstore.UniqueConstraintOwnerUser, "user1")
+	got, err := r.RemoveUser(context.Background(), "user1", "org1", nil, nil, nil)
+	require.NoError(t, err)
+	assertObjectDetails(t, &domain.ObjectDetails{ResourceOwner: "org1"}, got)
+}
+
 func TestCommands_RevokeAccessToken(t *testing.T) {
 	type fields struct {
 		eventstore func(t *testing.T) *eventstore.Eventstore
@@ -1806,6 +1855,7 @@ func TestCommandSide_UserDomainClaimedSent(t *testing.T) {
 					expectPush(
 						user.NewDomainClaimedSentEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
+							senders.DeliveryInfo{},
 						),
 					),
 				),
@@ -1823,7 +1873,7 @@ func TestCommandSide_UserDomainClaimedSent(t *testing.T) {
 			r := &Commands{
 				eventstore: tt.fields.eventstore(t),
 			}
-			err := r.UserDomainClaimedSent(tt.args.ctx, tt.args.resourceOwner, tt.args.userID)
+			err := r.UserDomainClaimedSent(tt.args.ctx, tt.args.resourceOwner, tt.args.userID, senders.DeliveryInfo{})
 			if tt.res.err == nil {
 				assert.NoError(t, err)
 			}

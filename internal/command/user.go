@@ -12,6 +12,8 @@ import (
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
+	"github.com/zitadel/zitadel/internal/notification/senders"
+	"github.com/zitadel/zitadel/internal/repository/org"
 	"github.com/zitadel/zitadel/internal/repository/user"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
 	"github.com/zitadel/zitadel/internal/zerrors"
@@ -200,7 +202,15 @@ func (c *Commands) RemoveUser(ctx context.Context, userID, resourceOwner string,
 	}
 	var events []eventstore.Command
 	userAgg := UserAggregateFromWriteModel(&existingUser.WriteModel)
-	events = append(events, user.NewUserRemovedEvent(ctx, userAgg, existingUser.UserName, existingUser.IDPLinks, domainPolicy.UserLoginMustBeDomain || orgScopedUsername))
+	ownerDeleteReady, err := c.isUniqueConstraintOwnerDeleteReady(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if ownerDeleteReady {
+		events = append(events, user.NewUserRemovedByOwnerEvent(ctx, userAgg))
+	} else {
+		events = append(events, user.NewUserRemovedEvent(ctx, userAgg, existingUser.UserName, existingUser.IDPLinks, domainPolicy.UserLoginMustBeDomain || orgScopedUsername))
+	}
 
 	for _, grantID := range cascadingGrantIDs {
 		removeEvent, _, err := c.removeUserGrant(ctx, grantID, "", true, false, nil)
@@ -208,6 +218,7 @@ func (c *Commands) RemoveUser(ctx context.Context, userID, resourceOwner string,
 			logging.WithFields("usergrantid", grantID).WithError(err).Warn("could not cascade remove role on user grant")
 			continue
 		}
+		skipCascadeUniqueConstraints(ownerDeleteReady, removeEvent)
 		events = append(events, removeEvent)
 	}
 
@@ -216,6 +227,7 @@ func (c *Commands) RemoveUser(ctx context.Context, userID, resourceOwner string,
 		if err != nil {
 			return nil, err
 		}
+		skipCascadeUniqueConstraints(ownerDeleteReady, membershipEvents...)
 		events = append(events, membershipEvents...)
 	}
 
@@ -343,7 +355,7 @@ func (c *Commands) prepareUserDomainClaimed(ctx context.Context, filter preparat
 	), nil
 }
 
-func (c *Commands) UserDomainClaimedSent(ctx context.Context, orgID, userID string) (err error) {
+func (c *Commands) UserDomainClaimedSent(ctx context.Context, orgID, userID string, deliveryInfo senders.DeliveryInfo) (err error) {
 	if userID == "" {
 		return zerrors.ThrowInvalidArgument(nil, "COMMAND-5m0fs", "Errors.IDMissing")
 	}
@@ -356,7 +368,7 @@ func (c *Commands) UserDomainClaimedSent(ctx context.Context, orgID, userID stri
 	}
 
 	_, err = c.eventstore.Push(ctx,
-		user.NewDomainClaimedSentEvent(ctx, UserAggregateFromWriteModel(&existingUser.WriteModel)))
+		user.NewDomainClaimedSentEvent(ctx, UserAggregateFromWriteModelCtx(ctx, &existingUser.WriteModel), deliveryInfo))
 	return err
 }
 
@@ -387,6 +399,11 @@ func (c *Commands) userWriteModelByID(ctx context.Context, userID, resourceOwner
 }
 
 func ExistsUser(ctx context.Context, filter preparation.FilterToQueryReducer, id, resourceOwner string, machineOnly bool) (exists bool, err error) {
+	_, exists, err = existingUser(ctx, filter, id, resourceOwner, machineOnly)
+	return exists, err
+}
+
+func existingUser(ctx context.Context, filter preparation.FilterToQueryReducer, id, resourceOwner string, machineOnly bool) (userResourceOwner string, exists bool, err error) {
 	eventTypes := []eventstore.EventType{
 		user.MachineAddedEventType,
 		user.UserRemovedType,
@@ -408,19 +425,21 @@ func ExistsUser(ctx context.Context, filter preparation.FilterToQueryReducer, id
 		EventTypes(eventTypes...).
 		Builder())
 	if err != nil {
-		return false, err
+		return "", false, err
 	}
 
 	for _, event := range events {
 		switch event.(type) {
 		case *user.HumanRegisteredEvent, *user.HumanAddedEvent, *user.MachineAddedEvent:
 			exists = true
+			userResourceOwner = event.Aggregate().ResourceOwner
 		case *user.UserRemovedEvent:
 			exists = false
+			userResourceOwner = ""
 		}
 	}
 
-	return exists, nil
+	return userResourceOwner, exists, nil
 }
 
 func (c *Commands) newUserInitCode(ctx context.Context, filter preparation.FilterToQueryReducer, alg crypto.EncryptionAlgorithm) (*EncryptedCode, error) {
@@ -429,6 +448,84 @@ func (c *Commands) newUserInitCode(ctx context.Context, filter preparation.Filte
 
 func (c *Commands) newUserInviteCode(ctx context.Context, filter preparation.FilterToQueryReducer, alg crypto.EncryptionAlgorithm) (*EncryptedCode, error) {
 	return c.newEncryptedCodeWithDefault(ctx, filter, domain.SecretGeneratorTypeInviteCode, alg, c.defaultSecretGenerators.InviteCode)
+}
+
+var userCreatedTypes = []eventstore.EventType{
+	user.HumanAddedType,
+	user.UserV1AddedType,
+	user.HumanRegisteredType,
+	user.UserV1RegisteredType,
+	user.MachineAddedEventType,
+}
+
+// creationsInEffect counts the creations of the ID that are still in effect.
+// A creation ends with a later removal of the ID or a later removal of the organization that owns the creation event.
+// The removed organizations are only read when at least atLeast creations follow the last removal of the ID.
+func creationsInEffect(ctx context.Context, filter preparation.FilterToQueryReducer, aggregateType eventstore.AggregateType, id string, removedType eventstore.EventType, createdTypes []eventstore.EventType, atLeast int) (int, error) {
+	events, err := filter(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
+		OrderAsc().
+		AddQuery().
+		AggregateTypes(aggregateType).
+		AggregateIDs(id).
+		EventTypes(append([]eventstore.EventType{removedType}, createdTypes...)...).
+		Builder())
+	if err != nil {
+		return 0, err
+	}
+	var created []eventstore.Event
+	for _, event := range events {
+		if event.Type() == removedType {
+			created = nil
+			continue
+		}
+		created = append(created, event)
+	}
+	if len(created) < atLeast {
+		return len(created), nil
+	}
+	owners := make([]string, len(created))
+	for i, event := range created {
+		owners[i] = event.Aggregate().ResourceOwner
+	}
+	removedOrgs, err := filter(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
+		AddQuery().
+		AggregateTypes(org.AggregateType).
+		AggregateIDs(owners...).
+		EventTypes(org.OrgRemovedEventType).
+		Builder())
+	if err != nil {
+		return 0, err
+	}
+	inEffect := len(created)
+	for _, event := range created {
+		for _, removed := range removedOrgs {
+			// an org ID can be used again after its removal, so only a removal after the creation counts
+			if removed.Aggregate().ID == event.Aggregate().ResourceOwner && eventstore.IsAfter(removed, event) {
+				inEffect--
+				break
+			}
+		}
+	}
+	return inEffect, nil
+}
+
+// userExistsInInstance checks the user ID across all organizations of the instance.
+// User IDs must be unique per instance, not only per organization.
+func userExistsInInstance(ctx context.Context, filter preparation.FilterToQueryReducer, userID string) (bool, error) {
+	inEffect, err := creationsInEffect(ctx, filter, user.AggregateType, userID, user.UserRemovedType, userCreatedTypes, 1)
+	return inEffect > 0, err
+}
+
+// checkUserCreatedTwice rejects a user ID with more than one creation still in effect, in the same or in different organizations.
+func checkUserCreatedTwice(ctx context.Context, filter preparation.FilterToQueryReducer, userID string) error {
+	inEffect, err := creationsInEffect(ctx, filter, user.AggregateType, userID, user.UserRemovedType, userCreatedTypes, 2)
+	if err != nil {
+		return err
+	}
+	if inEffect > 1 {
+		return zerrors.ThrowPreconditionFailed(nil, "COMMAND-Pq7xd", "Errors.User.IDAmbiguous")
+	}
+	return nil
 }
 
 func userWriteModelByID(ctx context.Context, filter preparation.FilterToQueryReducer, userID, resourceOwner string) (*UserWriteModel, error) {

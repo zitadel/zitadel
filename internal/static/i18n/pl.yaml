@@ -77,6 +77,7 @@ Errors:
     NotFound: "Nie znaleziono użytkownika"
     AlreadyExists: "Użytkownik już istnieje"
     NotFoundOnOrg: "Użytkownik nie został znaleziony w wybranej organizacji"
+    IDAmbiguous: "Identyfikator użytkownika został utworzony więcej niż raz. Do czasu uporządkowania tego nie można wydać nowych danych uwierzytelniających"
     NotAllowedOrg: "Użytkownik nie jest członkiem wymaganej organizacji"
     UserIDMissing: "Brakuje ID użytkownika"
     UserIDWrong: "Żądanie użytkownika nie jest równe uwierzytelnionemu użytkownikowi"
@@ -176,6 +177,7 @@ Errors:
         NotExisting: "Wieloskładnikowe OTP (OneTimePassword) nie istnieje"
         NotReady: "Wieloskładnikowe OTP (OneTimePassword) nie jest gotowe"
         InvalidCode: "Nieprawidłowy kod"
+        Reused: "Ten kod został już użyty. Poczekaj na nowy kod"
       U2F:
         NotExisting: "U2F nie istnieje"
       Passwordless:
@@ -204,6 +206,7 @@ Errors:
     AlreadyActive: "Organizacja jest już aktywna"
     Empty: "Organizacja jest pusta"
     NotFound: "Organizacja nie znaleziona"
+    NotActive: "Organizacja nie jest aktywna"
     NotChanged: "Organizacja nie zmieniona"
     DefaultOrgNotDeletable: "Domyślna organizacja nie może być usunięta"
     ZitadelOrgNotDeletable: "Organizacja z projektem Zitadel nie może być usunięta"
@@ -282,6 +285,8 @@ Errors:
     LabelPolicy:
       NotFound: "Nie znaleziono polityki marki własnej"
       NotChanged: "Polityka dotycząca marek własnych nie została zmieniona"
+    IDPConfig:
+      NotExisting: "Konfiguracja dostawcy tożsamości nie istnieje"
   Project:
     ProjectIDMissing: "Identyfikator projektu brak"
     AlreadyExists: "Projekt już istnieje w organizacji"
@@ -538,6 +543,7 @@ Errors:
     NotExisting: "Auth Request nie istnieje"
     WrongLoginClient: "Auth Request utworzony przez innego klienta logowania"
     AlreadyHandled: "Żądanie uwierzytelnienia zostało już obsłużone"
+    NotAuthenticated: "Użytkownik nie jest uwierzytelniony"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token jest nieprawidłowy"
     Token:
@@ -650,6 +656,8 @@ EventTypes:
     removed: "Cel usunięty"
   user:
     added: "Użytkownik dodany"
+    notification:
+      rejected: "Powiadomienie odrzucone"
     selfregistered: "Użytkownik zarejestrował się"
     initialization:
       code:
@@ -764,6 +772,7 @@ EventTypes:
           check:
             succeeded: "Sprawdzenie wielofaktorowego OTP zakończone powodzeniem"
             failed: "Sprawdzenie wielofaktorowego OTP nie powiodło się"
+            reused: "Kod wielofaktorowego OTP użyty ponownie"
           sms:
             added: "Dodano wieloskładnikowy OTP SMS"
             removed: "Usunięto wieloskładnikowy OTP SMS"

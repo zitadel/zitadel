@@ -154,14 +154,14 @@ The Login Policy defines how the login process should look like and which authen
 
 ### Default Redirect URI
 
-The Default Redirect URI will be used, if a user calls the login page directly.
-More specifically, typically an application will initiate login with an auth request.
-The auth request contains a client-id and a redirect uri, that must match the settings in ZITADEL.
-If there is no [auth request](https://zitadel.com/playgrounds/oidc), users will be redirected to the Default Redirect URI, which is by default `https://${CUSTOM_DOMAIN}/ui/console/`
+The Default Redirect URI will be used when the context of the auth request is lost or when a user accesses the login page directly without an OIDC flow.
 
-Reasons why ZITADEL doesn't have a redirect URI:
+Typically, an application will initiate login with an auth request that contains a client-id and a redirect uri that must match the settings in ZITADEL. However, if there is no [auth request](https://zitadel.com/playgrounds/oidc) context, users will be redirected to the Default Redirect URI, which is by default `https://${CUSTOM_DOMAIN}/ui/console/`
+
+Common scenarios where the auth request context is lost:
 
 - The login has not been called with an OIDC authorize request
+- The user bookmarked the login page and accesses it directly
 - The user landed on the login through an email link, e.g. Password Reset, Initialize User
 
 We recommend setting your own default redirect URI, if you do not want end users to access ZITADEL Management Console.
@@ -196,6 +196,13 @@ Second factors (2FA):
 Force a user to register and use a multifactor authentication, by checking the option "Force MFA".
 Ensure that you have added the MFA methods you want to allow.
 Or you can enable the "Force MFA for local authenticated users", which will enforce this rule only on local authentication, but not on users authenticated through an Identity Provider.
+
+<Callout type="info" title="Customizing the TOTP issuer name">
+The issuer name shown in authenticator apps (e.g. Google Authenticator, Authy) when users register TOTP defaults to **ZITADEL**. It is not derived from your domain or instance name.
+
+- **Self-hosted:** Set the environment variable `ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER=YourName`. Note that setting this via Helm values (`SystemDefaults.Multifactors.Issuer`) does **not** work — the raw environment variable must be used directly.
+- **ZITADEL Cloud:** The TOTP issuer name is not currently configurable.
+</Callout>
 
 ### Login Lifetimes
 
@@ -262,6 +269,34 @@ The following settings are available:
 If an account is locked, the administrator has to unlock it in the ZITADEL Management Console
 
 <img src="/docs/img/guides/console/lockout.png" alt="Lockout" width="600px" />
+
+### Response delay after failed attempts
+
+In addition to the lockout, ZITADEL delays the response of a failed check (tarpit) to slow down brute-force attacks.
+The delay grows with the number of failed attempts of the user, counted separately for the password and each OTP method.
+The count is reset by a successful check of the same method or an unlock, and for the password also by a password change.
+With the default configuration, there's no delay for the first 9 failed attempts, then 1 second is added for every 5 further failed attempts, up to 10 seconds:
+
+| Failed attempts | Delay        |
+| --------------- | ------------ |
+| 1–9             | none         |
+| 10–14           | 1 second     |
+| 30–34           | 5 seconds    |
+| 55 and more     | 10 seconds   |
+
+The delay applies to failed:
+
+- password checks of the [Session API](/guides/integrate/login-ui/username-password) and the hosted login
+- TOTP, SMS and email code checks of the [Session API](/guides/integrate/login-ui/mfa) and the hosted login
+- password changes with the current password, e.g. [Set Password](/reference/api/user/zitadel.user.v2.UserService.SetPassword) or [Update User](/reference/api/user/zitadel.user.v2.UserService.UpdateUser) with the current password
+
+The delay is independent of the lockout settings: if the Maximum Password Attempts or Maximum OTP Attempts are set to 0, the user isn't locked, but the delay continues to grow up to its maximum.
+
+In the hosted login v1 and the event-based Session API, enabling [Ignore unknown usernames](#login-behavior-and-security) disables the delay for failed login password checks, so the response time doesn't reveal whether a user exists.
+This exception does not apply to checks of the current password during password changes, which remain subject to the delay.
+
+The delay is a system-wide setting and can't be changed per instance or organization.
+Self-hosted installations can configure it in the [runtime configuration](/self-hosting/manage/production#tarpit-for-failed-checks).
 
 ## Domain settings
 
@@ -387,6 +422,7 @@ The following secrets can be specified:
 - Application secrets
 - One Time Password (OTP) - SMS
 - One Time Password (OTP) - Email
+- Invite Code
 
 <img
   src="/docs/img/guides/console/secretappearance.png"

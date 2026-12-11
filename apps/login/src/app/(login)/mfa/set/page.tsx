@@ -2,19 +2,19 @@ import { Alert } from "@/components/alert";
 import { BackButton } from "@/components/back-button";
 import { ChooseSecondFactorToSetup } from "@/components/choose-second-factor-to-setup";
 import { DynamicTheme } from "@/components/dynamic-theme";
+import { RestartSignIn } from "@/components/restart-sign-in";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
-import { getSessionCookieById } from "@/lib/cookies";
-import { getServiceConfig } from "@/lib/service-url";
-import { loadMostRecentSession } from "@/lib/session";
+import { getSessionCookieById } from "@/lib/server/cookies";
+import { getServiceConfig } from "@/lib/server/service-url";
+import { hasVerifiedPrimaryFactor, loadMostRecentSession } from "@/lib/server/session";
 import {
   getBrandingSettings,
   getLoginSettings,
   getSession,
   getUserByID,
   listAuthenticationMethodTypes,
-} from "@/lib/zitadel";
-import { Timestamp, timestampDate } from "@zitadel/client";
+} from "@/lib/server/zitadel";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { SecondFactorType } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { Metadata } from "next";
@@ -25,25 +25,6 @@ import { redirect } from "next/navigation";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("mfa");
   return { title: t("set.title") };
-}
-
-function isSessionValid(session: Partial<Session>): {
-  valid: boolean;
-  verifiedAt?: Timestamp;
-} {
-  const validPassword = session?.factors?.password?.verifiedAt;
-  const validPasskey =
-    session?.factors?.webAuthN?.verifiedAt && !!session?.factors?.webAuthN?.userVerified
-      ? session?.factors?.webAuthN?.verifiedAt
-      : undefined;
-  const validIDP = session?.factors?.intent?.verifiedAt;
-
-  const stillValid = session.expirationDate ? timestampDate(session.expirationDate) > new Date() : true;
-
-  const verifiedAt = validPassword || validPasskey || validIDP;
-  const valid = !!((validPassword || validPasskey || validIDP) && stillValid);
-
-  return { valid, verifiedAt };
 }
 
 export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
@@ -111,7 +92,7 @@ export default async function Page(props: { searchParams: Promise<Record<string 
     organization: sessionWithData?.factors?.user?.organizationId,
   });
 
-  const { valid } = sessionWithData ? isSessionValid(sessionWithData) : { valid: false };
+  const { valid } = sessionWithData ? hasVerifiedPrimaryFactor(sessionWithData) : { valid: false };
 
   if (force === "true" && valid && sessionWithData?.factors?.user?.loginName && loginSettings) {
     const emailVerified = sessionWithData.emailVerified ?? false;
@@ -178,14 +159,16 @@ export default async function Page(props: { searchParams: Promise<Record<string 
           )}
 
           {!valid && (
-            <Alert>
-              <Translated i18nKey="sessionExpired" namespace="error" />
-            </Alert>
+            <>
+              <Alert>
+                <Translated i18nKey="sessionExpired" namespace="error" />
+              </Alert>
+              <RestartSignIn loginName={loginName} organization={organization} requestId={requestId} />
+            </>
           )}
 
           {valid && loginSettings && sessionWithData && sessionWithData.factors?.user?.id && (
             <ChooseSecondFactorToSetup
-              userId={sessionWithData.factors?.user?.id}
               loginName={loginName}
               sessionId={sessionWithData.id}
               requestId={requestId}

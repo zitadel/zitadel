@@ -77,6 +77,7 @@ Errors:
     NotFound: "A felhasználó nem található"
     AlreadyExists: "A felhasználó már létezik"
     NotFoundOnOrg: "A felhasználó nem található a kiválasztott szervezetben"
+    IDAmbiguous: "A felhasználói azonosító többször is létre lett hozva. Amíg ez nincs rendezve, nem adható ki új hitelesítő adat"
     NotAllowedOrg: "A felhasználó nem tagja a szükséges szervezetnek"
     UserIDMissing: "Felhasználói ID hiányzik"
     UserIDWrong: "A kért felhasználó nem egyezik meg a hitelesített felhasználóval"
@@ -176,6 +177,7 @@ Errors:
         NotExisting: "A multifaktoros OTP (OneTimePassword) nem létezik"
         NotReady: "A multifaktoros OTP (OneTimePassword) nincs készen"
         InvalidCode: "Érvénytelen kód"
+        Reused: "Ezt a kódot már felhasználták. Kérjük, várjon egy új kódra"
       U2F:
         NotExisting: "Az U2F nem létezik"
       Passwordless:
@@ -204,6 +206,7 @@ Errors:
     AlreadyActive: "A szervezet már aktív"
     Empty: "A szervezet üres"
     NotFound: "Szervezet nem található"
+    NotActive: "A szervezet nem aktív"
     NotChanged: "A szervezet nem változott"
     DefaultOrgNotDeletable: "Az alapértelmezett szervezetet nem szabad törölni"
     ZitadelOrgNotDeletable: "A Zitadel projekttel rendelkező szervezetet nem szabad törölni"
@@ -282,6 +285,8 @@ Errors:
     LabelPolicy:
       NotFound: "A Private Label Policy nem található"
       NotChanged: "A Private Label Policy nem lett megváltoztatva"
+    IDPConfig:
+      NotExisting: "Az identitásszolgáltató konfiguráció nem létezik"
   Project:
     ProjectIDMissing: "Hiányzó Project Id"
     AlreadyExists: "A projekt már létezik a szervezetben"
@@ -538,6 +543,7 @@ Errors:
     NotExisting: "Az Auth Request nem létezik"
     WrongLoginClient: "Az Auth Requestet egy másik bejelentkezési kliens hozta létre"
     AlreadyHandled: "A hitelesítési kérelem már feldolgozva"
+    NotAuthenticated: "A felhasználó nincs hitelesítve"
   OIDCSession:
     RefreshTokenInvalid: "Az Refresh Token érvénytelen"
     Token:
@@ -650,6 +656,8 @@ EventTypes:
     removed: "Cél törölve"
   user:
     added: "Felhasználó hozzáadva"
+    notification:
+      rejected: "Értesítés elutasítva"
     selfregistered: "A felhasználó regisztrálta magát"
     initialization:
       code:
@@ -764,6 +772,7 @@ EventTypes:
           check:
             succeeded: "A multifaktoros OTP ellenőrzés sikeres"
             failed: "A multifaktoros OTP ellenőrzés sikertelen"
+            reused: "A multifaktoros OTP kód újrafelhasználva"
           sms:
             added: "Multifaktoros OTP SMS hozzáadva"
             removed: "Multifaktoros OTP SMS eltávolítva"

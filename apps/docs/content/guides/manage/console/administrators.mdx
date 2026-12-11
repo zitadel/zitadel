@@ -23,14 +23,18 @@ In the right part of the management console you can find **ADMINISTRATORS** in t
 
 <AddAdministrator components={props.components}  name="AddAdministrator" />
 
+<Callout type="info">
+For separation of instance administrators from application organizations, login settings alignment, and login client hygiene, see [Hardening instance administrators](/guides/manage/console/administrator-hardening).
+</Callout>
+
 ## Roles
 
 | Name                          | Role                          | Description                                                                                                  |
 |-------------------------------|-------------------------------|--------------------------------------------------------------------------------------------------------------|
 | Instance Owner                | IAM_OWNER                     | Manage the Instance, manage all organizations with their content                                             |
 | Instance Owner Viewer         | IAM_OWNER_VIEWER              | View the Instance and view all organizations with their content                                              |
-| Instance Org Manager          | IAM_ORG_MANAGER               | Manage all organizations including their policies, projects and users                                        |
-| Instance User Manager         | IAM_USER_MANAGER              | Manage all users and their authorizations over all organizations                                             |
+| Instance Org Manager          | IAM_ORG_MANAGER               | Manage all organizations including their policies, projects and users. Includes the credentials of every user, see [Roles that manage users](#roles-that-manage-users) |
+| Instance User Manager         | IAM_USER_MANAGER              | Manage all users and their authorizations over all organizations. Includes the credentials of every user, see [Roles that manage users](#roles-that-manage-users) |
 | Instance Admin Impersonator   | IAM_ADMIN_IMPERSONATOR        | Allow impersonation of admin and end users from all organizations                                            |
 | Instance Impersonator         | IAM_END_USER_IMPERSONATOR     | Allow impersonation of end users from all organizations                                                      |
 | Instance Login Client         | IAM_LOGIN_CLIENT              | Get all permissions needed to implement your own Login UI.                                                   |
@@ -40,6 +44,7 @@ In the right part of the management console you can find **ADMINISTRATORS** in t
 | Org User Permission Editor    | ORG_USER_PERMISSION_EDITOR    | Manage user grants and view everything needed for this                                                       |
 | Org Project Permission Editor | ORG_PROJECT_PERMISSION_EDITOR | Grant Projects to other organizations and view everything needed for this                                    |
 | Org Project Creator           | ORG_PROJECT_CREATOR           | This role is used for users in the global organization. They are allowed to create projects and manage them. |
+| Org Dynamic Client Registrar  | ORG_DYNAMIC_CLIENT_REGISTRAR  | Register OAuth 2.0 clients through the [dynamic client registration](/guides/integrate/dynamic-client-registration) endpoint, and nothing else |
 | Org Admin Impersonator        | ORG_ADMIN_IMPERSONATOR        | Allow impersonation of admin and end users from the organization                                             |
 | Org Impersonator              | ORG_END_USER_IMPERSONATOR     | Allow impersonation of end users from the organization                                                       |
 | Project Owner                 | PROJECT_OWNER                 | Manage everything within a project. This includes to grant users for the project.                            |
@@ -47,6 +52,27 @@ In the right part of the management console you can find **ADMINISTRATORS** in t
 | Project Owner Global          | PROJECT_OWNER_GLOBAL          | Same as PROJECT_OWNER, but in the global organization.                                                       |
 | Project Owner Viewer Global   | PROJECT_OWNER_VIEWER_GLOBAL   | Same as PROJECT_OWNER_VIEWER, but in the global organization.                                                |
 | Project Grant Owner           | PROJECT_GRANT_OWNER           | Same as PROJECT_OWNER but for a granted project.                                                             |
+| Org User Self Manager         | ORG_USER_SELF_MANAGER         | Grants a user permission to read policies and delete their own account.                                      |
+| Self Management Global        | SELF_MANAGEMENT_GLOBAL        | Grants a user permission to create organizations, read policies, and delete their own account, in the global organization. |
+
+### Roles that manage users
+
+Roles are sets of permissions. They are not a hierarchy: ZITADEL does not compare the roles of the caller with the roles of the user being managed.
+
+A role that can manage users can also manage their credentials. With `user.write`, an Administrator can create personal access tokens, keys and client secrets for Service Accounts, and set passwords or remove authentication factors for Users (Human). This applies to every user in scope of the role, including users who hold a more powerful role.
+
+| Role | Scope of user management |
+| --- | --- |
+| `IAM_OWNER`, `IAM_ORG_MANAGER`, `IAM_USER_MANAGER`, `IAM_LOGIN_CLIENT` | Every user in every Organization of the Instance, including users with `IAM_OWNER` |
+| `ORG_OWNER`, `ORG_USER_MANAGER` | Every user in the Organization, including Instance Administrators whose user is in that Organization |
+
+<Callout type="warn" title="Treat instance-wide user management like Instance Owner">
+An Administrator with `IAM_ORG_MANAGER` or `IAM_USER_MANAGER` can create a personal access token for a Service Account that holds `IAM_OWNER` and then act with that role.
+Not having `iam.member.write` only means these roles cannot change Instance Administrators directly.
+Grant `IAM_ORG_MANAGER` and `IAM_USER_MANAGER` only to users and Service Accounts you would also trust with `IAM_OWNER`, and protect their credentials the same way.
+</Callout>
+
+See [Hardening instance administrators](/guides/manage/console/administrator-hardening) for the recommended layout and monitoring.
 
 ## Configure roles
 
