@@ -605,6 +605,49 @@ describe("sendPassword", () => {
     expect(mockSetSessionAndUpdateCookie).toHaveBeenCalled();
     expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalled();
   });
+
+  // Regression tests for: https://github.com/zitadel/zitadel/issues/13270
+  // A wrong password on an existing session is counted once by the session update. Creating a
+  // new session afterwards would check the same password again and count it twice.
+  test("should not check the password again when it is wrong on an existing session", async () => {
+    mockGetSessionCookieByLoginName.mockResolvedValue({
+      id: "session123",
+      token: "token123",
+      organization: "org123",
+    });
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false, allowLocalAuthentication: true });
+    mockSetSessionAndUpdateCookie.mockRejectedValue({ failedAttempts: 1 });
+    mockGetLockoutSettings.mockResolvedValue({ maxPasswordAttempts: BigInt(10) });
+
+    const result = await sendPassword({
+      loginName: "user@example.com",
+      checks: { password: { password: "wrong" } } as any,
+    });
+
+    expect(result).toEqual({ error: "errors.failedToAuthenticate" });
+    expect(mockGetLockoutSettings).toHaveBeenCalledWith(expect.objectContaining({ orgId: "org123" }));
+    expect(mockSearchUsers).not.toHaveBeenCalled();
+    expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
+  });
+
+  test("should not check the password again when it is wrong on an existing session and ignoreUnknownUsernames is true", async () => {
+    mockGetSessionCookieByLoginName.mockResolvedValue({
+      id: "session123",
+      token: "token123",
+      organization: "org123",
+    });
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true, allowLocalAuthentication: true });
+    mockSetSessionAndUpdateCookie.mockRejectedValue({ failedAttempts: 1 });
+
+    const result = await sendPassword({
+      loginName: "user@example.com",
+      checks: { password: { password: "wrong" } } as any,
+    });
+
+    expect(result).toEqual({ error: "errors.failedToAuthenticateNoLimit" });
+    expect(mockGetLockoutSettings).not.toHaveBeenCalled();
+    expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
+  });
 });
 describe("resetPassword", () => {
   let mockHeaders: any;
