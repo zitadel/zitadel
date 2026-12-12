@@ -944,3 +944,79 @@ func TestServer_TokenExchange_OrgRoleIDScopeDownscope(t *testing.T) {
 	)
 	require.Error(t, err)
 }
+
+// TestServer_FlatRoles_RoleScopeCeiling makes sure a token whose flat roles claim
+// is restricted by project role scopes cannot be widened to all granted roles
+// by dropping the role scopes in a token exchange or a refresh.
+func TestServer_FlatRoles_RoleScopeCeiling(t *testing.T) {
+	const (
+		roleFoo = "foo"
+		roleBar = "bar"
+	)
+
+	project := Instance.CreateProject(CTX, t, "", integration.ProjectName(), false, false)
+	oidcApp, keyData, err := Instance.CreateOIDCWebClientJWT(CTX, redirectURI, logoutRedirectURI, project.GetId(),
+		app.OIDCGrantType_OIDC_GRANT_TYPE_TOKEN_EXCHANGE,
+		app.OIDCGrantType_OIDC_GRANT_TYPE_AUTHORIZATION_CODE,
+		app.OIDCGrantType_OIDC_GRANT_TYPE_REFRESH_TOKEN,
+	)
+	require.NoError(t, err)
+	addProjectRolesGrants(t, User.GetUserId(), project.GetId(), roleFoo, roleBar)
+
+	authRequestID := createAuthRequest(t, Instance, oidcApp.GetClientId(), redirectURI,
+		oidc.ScopeOpenID, oidc.ScopeOfflineAccess, oidc_api.ScopeProjectRolesFlat, oidc_api.ScopeProjectRolePrefix+roleFoo)
+	sessionID, sessionToken, _, _ := Instance.CreateVerifiedWebAuthNSession(t, CTXLOGIN, User.GetUserId())
+	linkResp, err := Instance.Client.OIDCv2.CreateCallback(CTXLOGIN, &oidc_pb.CreateCallbackRequest{
+		AuthRequestId: authRequestID,
+		CallbackKind: &oidc_pb.CreateCallbackRequest_Session{
+			Session: &oidc_pb.Session{
+				SessionId:    sessionID,
+				SessionToken: sessionToken,
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	provider, err := rp.NewRelyingPartyOIDC(CTX, Instance.OIDCIssuer(), oidcApp.GetClientId(), "", redirectURI, []string{oidc.ScopeOpenID},
+		rp.WithJWTProfile(rp.SignerFromKeyFile(keyData)))
+	require.NoError(t, err)
+	code := assertCodeResponse(t, linkResp.GetCallbackUrl())
+	tokens, err := rp.CodeExchange[*oidc.IDTokenClaims](context.Background(), code, provider, codeExchangeOptions(t, provider)...)
+	require.NoError(t, err)
+
+	assertFlatRoles := func(t *testing.T, accessToken, tokenType string) {
+		t.Helper()
+		userinfo, err := rp.Userinfo[*oidc.UserInfo](CTX, accessToken, tokenType, User.GetUserId(), provider)
+		require.NoError(t, err)
+		assert.Equal(t, []any{roleFoo}, userinfo.Claims[oidc_api.ClaimProjectRolesFlat])
+	}
+	assertFlatRoles(t, tokens.AccessToken, tokens.TokenType)
+
+	t.Run("token exchange", func(t *testing.T) {
+		signer, err := rp.SignerFromKeyFile(keyData)()
+		require.NoError(t, err)
+		exchanger, err := tokenexchange.NewTokenExchangerJWTProfile(CTX, Instance.OIDCIssuer(), oidcApp.GetClientId(), signer)
+		require.NoError(t, err)
+
+		exchanged, err := tokenexchange.ExchangeToken(CTX, exchanger,
+			tokens.AccessToken, oidc.AccessTokenType, "", "", nil, nil,
+			[]string{oidc.ScopeOpenID, oidc_api.ScopeProjectRolesFlat},
+			oidc.AccessTokenType,
+		)
+		require.NoError(t, err)
+		assert.Contains(t, []string(exchanged.Scopes), oidc_api.ScopeProjectRolePrefix+roleFoo)
+		assertFlatRoles(t, exchanged.AccessToken, exchanged.TokenType)
+	})
+
+	t.Run("refresh token", func(t *testing.T) {
+		refreshProvider, err := rp.NewRelyingPartyOIDC(CTX, Instance.OIDCIssuer(), oidcApp.GetClientId(), "", redirectURI,
+			[]string{oidc.ScopeOpenID, oidc.ScopeOfflineAccess, oidc_api.ScopeProjectRolesFlat},
+			rp.WithJWTProfile(rp.SignerFromKeyFile(keyData)))
+		require.NoError(t, err)
+		clientAssertion, err := client.SignedJWTProfileAssertion(refreshProvider.OAuthConfig().ClientID, []string{refreshProvider.Issuer()}, time.Hour, refreshProvider.Signer())
+		require.NoError(t, err)
+		refreshed, err := rp.RefreshTokens[*oidc.IDTokenClaims](CTX, refreshProvider, tokens.RefreshToken, clientAssertion, oidc.ClientAssertionTypeJWTAssertion)
+		require.NoError(t, err)
+		assertFlatRoles(t, refreshed.AccessToken, refreshed.TokenType)
+	})
+}

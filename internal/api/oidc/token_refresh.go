@@ -103,5 +103,5 @@ func validateRefreshTokenScopes(currentScope, requestedScope []string) ([]string
 			return nil, oidc.ErrInvalidScope()
 		}
 	}
-	return requestedScope, nil
+	return keepRoleScopesForFlatRoles(requestedScope, currentScope), nil
 }

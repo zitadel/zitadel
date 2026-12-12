@@ -97,6 +97,7 @@ func (s *Server) userInfo(
 		rawUserInfo                  *oidc.UserInfo
 		qu                           *query.OIDCUserInfo
 		roleAudience, requestedRoles []string
+		flatProjectID                string
 	)
 	return func(ctx context.Context, roleAssertion bool, triggerType domain.TriggerType, actor *domain.TokenActor) (_ *oidc.UserInfo, err error) {
 		once.Do(func() {
@@ -104,8 +105,9 @@ func (s *Server) userInfo(
 			defer func() { span.EndWithError(err) }()
 
 			roleAudience, requestedRoles = prepareRoles(ctx, scope, projectID, projectRoleAssertion, currentProjectOnly)
+			flatProjectID = flatRolesProjectID(ctx, scope, projectID, currentProjectOnly)
 			roleOrgIDs := domain.RoleOrgIDsFromScope(scope)
-			qu, err = s.query.GetOIDCUserInfo(ctx, userID, roleAudience, roleOrgIDs...)
+			qu, err = s.query.GetOIDCUserInfo(ctx, userID, grantAudience(roleAudience, flatProjectID), roleOrgIDs...)
 			if err != nil {
 				return
 			}
@@ -123,7 +125,7 @@ func (s *Server) userInfo(
 			Address:         rawUserInfo.Address,
 			Claims:          maps.Clone(rawUserInfo.Claims),
 		}
-		assertRoles(projectID, qu, roleAudience, requestedRoles, roleAssertion, userInfo)
+		assertRoles(projectID, qu, roleAudience, requestedRoles, roleAssertion, flatProjectID, userInfo)
 		return userInfo, s.userinfoFlows(ctx, qu, userInfo, triggerType, clientID, actor)
 	}
 }
@@ -160,6 +162,39 @@ func prepareRoles(ctx context.Context, scope []string, projectID string, project
 		roleAudience = append(roleAudience, projectID)
 	}
 	return roleAudience, requestedRoles
+}
+
+// flatRolesProjectID returns the ID of the project whose roles are asserted
+// in the flat roles claim, or an empty string if the claim must not be asserted.
+//
+// When [ScopeProjectRolesFlat] is requested, this is the project of the client.
+// Clients without a project (for example a service account using client credentials)
+// get the roles of the project requested as audience through a
+// [domain.ProjectIDScope] scope, as long as that is exactly one project.
+// With more than one project the flat claim would be ambiguous and is omitted.
+func flatRolesProjectID(ctx context.Context, scope []string, projectID string, currentProjectOnly bool) string {
+	if !slices.Contains(scope, ScopeProjectRolesFlat) {
+		return ""
+	}
+	if projectID != "" || currentProjectOnly {
+		return projectID
+	}
+	if audience := domain.AddAudScopeToAudience(ctx, nil, scope); len(audience) == 1 {
+		return audience[0]
+	}
+	return ""
+}
+
+// grantAudience returns the audience for which user grants are queried.
+// When the flat roles claim is requested, its project is added,
+// so that [ScopeProjectRolesFlat] alone is enough to obtain the roles of that project.
+// The returned slice is only used for the query: the map role claims keep being gated
+// by the unmodified roleAudience, so their presence does not change.
+func grantAudience(roleAudience []string, flatProjectID string) []string {
+	if flatProjectID == "" || slices.Contains(roleAudience, flatProjectID) {
+		return roleAudience
+	}
+	return append(slices.Clip(roleAudience), flatProjectID)
 }
 
 func userInfoToOIDC(user *query.OIDCUserInfo, userInfoAssertion bool, scope []string, assetPrefix string) *oidc.UserInfo {
@@ -209,13 +244,21 @@ func userInfoToOIDC(user *query.OIDCUserInfo, userInfoAssertion bool, scope []st
 	return out
 }
 
-func assertRoles(projectID string, user *query.OIDCUserInfo, roleAudience, requestedRoles []string, assertion bool, info *oidc.UserInfo) {
+func assertRoles(projectID string, user *query.OIDCUserInfo, roleAudience, requestedRoles []string, assertion bool, flatProjectID string, info *oidc.UserInfo) {
 	if !assertion {
 		return
 	}
+	var roles *projectsRoles
 	// prevent returning obtained grants if none where requested
 	if (projectID != "" && len(requestedRoles) > 0) || len(roleAudience) > 0 {
-		setUserInfoRoleClaims(info, newProjectRoles(projectID, user.UserGrants, requestedRoles))
+		roles = newProjectRoles(projectID, user.UserGrants, requestedRoles)
+		setUserInfoRoleClaims(info, roles)
+	}
+	if flatProjectID != "" {
+		if roles == nil {
+			roles = newProjectRoles(projectID, user.UserGrants, requestedRoles)
+		}
+		setUserInfoFlatRoleClaim(info, flatProjectID, roles)
 	}
 }
 
@@ -291,6 +334,19 @@ func setUserInfoRoleClaims(userInfo *oidc.UserInfo, roles *projectsRoles) {
 			userInfo.AppendClaims(fmt.Sprintf(ClaimProjectRolesFormat, projectID), roles)
 		}
 	}
+}
+
+// setUserInfoFlatRoleClaim sets [ClaimProjectRolesFlat] to the sorted role keys
+// the user holds on the given project. The claim is omitted if there are none.
+func setUserInfoFlatRoleClaim(userInfo *oidc.UserInfo, projectID string, roles *projectsRoles) {
+	if roles == nil {
+		return
+	}
+	projectRoles := roles.projects[projectID]
+	if len(projectRoles) == 0 {
+		return
+	}
+	userInfo.AppendClaims(ClaimProjectRolesFlat, slices.Sorted(maps.Keys(projectRoles)))
 }
 
 func setUserInfoCustomUserGroups(userGroups []query.UserInfoUserGroup, out *oidc.UserInfo) {
