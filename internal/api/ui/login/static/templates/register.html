@@ -106,8 +106,8 @@
     {{template "error-message" .}}
 
     <div class="lgn-actions">
-        <a class="lgn-icon-button lgn-left-action" id="back" href="{{ loginNameChangeUrl .AuthReqID }}" formnovalidate>
-            <i class="lgn-icon-arrow-left-solid"></i>
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" id="back" href="{{ loginNameChangeUrl .AuthReqID }}" formnovalidate>
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
         <span class="fill-space"></span>
         <button class="lgn-raised-button lgn-primary" id="register-button" type="submit">{{t "RegistrationUser.NextButtonText"}}</button>

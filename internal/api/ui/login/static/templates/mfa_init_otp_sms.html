@@ -54,8 +54,8 @@
 
     <div class="lgn-actions lgn-reverse-order">
         <!-- position element in header -->
-        <a class="lgn-icon-button lgn-left-action" href="{{ mfaPromptChangeUrl .AuthReqID .MFAType }}">
-            <i class="lgn-icon-arrow-left-solid"></i>
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" href="{{ mfaPromptChangeUrl .AuthReqID .MFAType }}">
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
         <button class="lgn-raised-button lgn-primary" id="submit-button" type="submit">{{t "InitMFAOTPSMS.NextButtonText"}}</button>
         {{if and .Phone (not .Edit) }}
