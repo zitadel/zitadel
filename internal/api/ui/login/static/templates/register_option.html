@@ -12,8 +12,8 @@
     <input type="hidden" name="authRequestID" value="{{ .AuthReqID }}" />
 
     <div class="lgn-actions">
-        <a class="lgn-icon-button lgn-left-action" href="{{ loginNameChangeUrl .AuthReqID }}">
-            <i class="lgn-icon-arrow-left-solid"></i>
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" href="{{ loginNameChangeUrl .AuthReqID }}">
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
     </div>
     <div class="lgn-register-options">

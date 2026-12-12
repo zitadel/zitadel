@@ -150,9 +150,9 @@
     {{template "error-message" .}}
 
     <div class="lgn-actions">
-        <button class="lgn-icon-button lgn-left-action" name="resetlinking" value="true"
+        <button class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" name="resetlinking" value="true"
                 formnovalidate>
-            <i class="lgn-icon-arrow-left-solid"></i>
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </button>
 
         {{ if .IsLinkingAllowed }}
