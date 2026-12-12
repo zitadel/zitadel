@@ -3,6 +3,7 @@
 import "server-only";
 
 import { LANGUAGE_COOKIE_NAME } from "@/lib/i18n";
+import { equalsIgnoreCase } from "@/lib/server/auth-utils";
 import { createLogger } from "@/lib/server/logger";
 import { parseAndVerifySessions, signSession } from "@/lib/server/session-cookie-signature";
 import { timestampDate, timestampFromMs } from "@zitadel/client";
@@ -258,9 +259,11 @@ function selectSessionCookie<E extends Partial<Cookie>>(entries: E[], lookup: Se
     case "id":
       return candidates.find((entry) => entry.id === lookup.sessionId);
     case "loginName":
-      return candidates.find((entry) => entry.loginName === lookup.loginName);
+      return candidates.find((entry) => equalsIgnoreCase(entry.loginName, lookup.loginName));
     case "mostRecent": {
-      const matching = lookup.loginName ? candidates.filter((entry) => entry.loginName === lookup.loginName) : candidates;
+      const matching = lookup.loginName
+        ? candidates.filter((entry) => equalsIgnoreCase(entry.loginName, lookup.loginName))
+        : candidates;
       return matching.length
         ? matching.reduce((prev, current) => ((prev.changeTs ?? "") > (current.changeTs ?? "") ? prev : current))
         : undefined;

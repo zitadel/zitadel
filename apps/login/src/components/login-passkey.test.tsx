@@ -246,6 +246,64 @@ describe("LoginPasskey Component", () => {
       });
     });
 
+    test("should reuse the challenged sessionId for verification and retries when started by loginName", async () => {
+      const mockPublicKey = setupSuccessfulChallenge();
+      mockUpdateSession.mockResolvedValue({
+        sessionId: "challenge-session-id",
+        challenges: {
+          webAuthN: {
+            publicKeyCredentialRequestOptions: {
+              publicKey: mockPublicKey,
+            },
+          },
+        },
+      });
+
+      const cancelled = Object.assign(new Error("User cancelled"), { name: "NotAllowedError" });
+      mockCredentialsGet.mockRejectedValueOnce(cancelled).mockResolvedValueOnce({
+        id: "credential-id",
+        rawId: new ArrayBuffer(8),
+        type: "public-key",
+        response: {
+          authenticatorData: new ArrayBuffer(8),
+          clientDataJSON: new ArrayBuffer(8),
+          signature: new ArrayBuffer(8),
+          userHandle: new ArrayBuffer(8),
+        },
+      });
+
+      mockSendPasskey.mockResolvedValue({
+        redirect: "/success",
+      });
+
+      renderWithIntl(<LoginPasskey loginName="Jan@org.example.com" organization="org-1" altPassword={false} />);
+
+      const continueButton = screen.getByTestId("submit-button");
+      await waitFor(() => {
+        expect(continueButton).not.toBeDisabled();
+      });
+
+      fireEvent.click(continueButton);
+
+      await waitFor(() => {
+        expect(mockSendPasskey).toHaveBeenCalledWith(
+          expect.objectContaining({
+            loginName: "Jan@org.example.com",
+            sessionId: "challenge-session-id",
+            organization: "org-1",
+          }),
+        );
+      });
+      expect(mockUpdateSession).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          loginName: "Jan@org.example.com",
+          sessionId: "challenge-session-id",
+          organization: "org-1",
+        }),
+      );
+    });
+
     test("should display error when sendPasskey returns error", async () => {
       setupSuccessfulChallenge();
 

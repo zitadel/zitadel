@@ -776,6 +776,26 @@ describe("cookies", () => {
       expect(result?.loginName).toBe("user1@example.com");
     });
 
+    it("should match loginName case-insensitively", async () => {
+      mockCookies.get.mockReturnValue({
+        ...stored(session1, session2),
+      });
+
+      await expect(
+        getSessionCookieByLoginName({
+          loginName: "User1@Example.com",
+          organization: "org-1",
+        }),
+      ).resolves.toMatchObject({ id: "session-1", loginName: "user1@example.com" });
+
+      await expect(
+        getMostRecentCookieWithLoginname({
+          loginName: "User1@Example.com",
+          organization: "org-1",
+        }),
+      ).resolves.toMatchObject({ id: "session-1", loginName: "user1@example.com" });
+    });
+
     it("should filter by organization when provided", async () => {
       mockCookies.get.mockReturnValue({
         ...stored(session1, session2),

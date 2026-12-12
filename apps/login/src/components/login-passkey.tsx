@@ -50,6 +50,12 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
   // its results. A ref, not state: two taps can land before React commits loading=true.
   const ceremony = useRef<AbortController | null>(null);
   const releaseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Session resolved when requesting a challenge, reused for verification and retries when started without sessionId.
+  const challengedSessionId = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    challengedSessionId.current = undefined;
+  }, [sessionId, loginName, organization]);
 
   useEffect(() => {
     runCeremony();
@@ -95,17 +101,20 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
     void (async () => {
       let navigating = false;
       try {
-        const publicKey = await requestChallenge(report);
-        if (!publicKey || !isCurrent()) {
+        const challenge = await requestChallenge(report);
+        if (!challenge || !isCurrent()) {
           return;
         }
+        if (challenge.sessionId) {
+          challengedSessionId.current = challenge.sessionId;
+        }
 
-        const credential = await getCredential(publicKey, controller.signal, report);
+        const credential = await getCredential(challenge.publicKey, controller.signal, report);
         if (!credential || !isCurrent()) {
           return;
         }
 
-        navigating = await submitLogin(credential, isCurrent, report);
+        navigating = await submitLogin(credential, challenge.sessionId, isCurrent, report);
       } finally {
         // While the page navigates away after a successful verification, keep Continue
         // disabled and the ceremony current, so no new challenge replaces the verified one.
@@ -129,12 +138,12 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
     setLoading(false);
   }
 
-  async function requestChallenge(report: ReportError): Promise<any> {
+  async function requestChallenge(report: ReportError): Promise<{ publicKey: any; sessionId?: string } | undefined> {
     // Called directly, without waiting for the page update: no navigation follows, and the
     // passkey prompt that does must open while the user's activation (Continue) still holds.
     const sessionResponse = await updateOrCreateSession({
       loginName,
-      sessionId,
+      sessionId: challengedSessionId.current ?? sessionId,
       organization,
       challenges: create(RequestChallengesSchema, {
         webAuthN: {
@@ -162,7 +171,10 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
       return undefined;
     }
 
-    return publicKey;
+    return {
+      publicKey,
+      sessionId: sessionResponse && "sessionId" in sessionResponse ? sessionResponse.sessionId : undefined,
+    };
   }
 
   async function getCredential(publicKey: any, signal: AbortSignal, report: ReportError): Promise<JsonObject | undefined> {
@@ -211,12 +223,17 @@ export function LoginPasskey({ loginName, sessionId, requestId, altPassword, org
   }
 
   // Returns true when the page is navigating away (redirect or SAML post).
-  async function submitLogin(data: JsonObject, isCurrent: () => boolean, report: ReportError): Promise<boolean> {
+  async function submitLogin(
+    data: JsonObject,
+    challengeSessionId: string | undefined,
+    isCurrent: () => boolean,
+    report: ReportError,
+  ): Promise<boolean> {
     try {
       const response = await runAction(() =>
         sendPasskey({
           loginName,
-          sessionId,
+          sessionId: challengeSessionId ?? challengedSessionId.current ?? sessionId,
           organization,
           checks: {
             webAuthN: { credentialAssertionData: data },
