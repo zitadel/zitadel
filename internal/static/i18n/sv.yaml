@@ -154,6 +154,7 @@ Errors:
       Invalid: "Lösenord är ogiltigt"
       NotSet: "Användare har inte ställt in ett lösenord"
       NotChanged: "Nytt lösenord kan inte vara samma som ditt nuvarande lösenord"
+      TooLong: "Lösenordet är för långt (högst 72 byte)"
       NotSupported: "Lösenordshash-kodning stöds inte. Kolla https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Lösenordspolicy hittades inte"

@@ -155,6 +155,7 @@ Errors:
       Invalid: "密码无效"
       NotSet: "用户未设置密码"
       NotChanged: "新密码不能与您当前的密码相同"
+      TooLong: "密码太长（最多 72 字节）"
       NotSupported: "不支持密码哈希编码。查看 https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "未找到密码策略"
