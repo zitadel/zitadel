@@ -495,6 +495,8 @@
     "couldNotContinueSession": "Impossibile continuare con la sessione - informazioni utente mancanti",
     "couldNotClearSession": "Impossibile terminare la sessione. Riprova.",
     "secondFactorRequired": "Verifica prima il tuo secondo fattore per configurare un nuovo metodo di autenticazione.",
-    "authenticatorNotAllowed": "Questo metodo di autenticazione non è consentito per la tua organizzazione."
+    "authenticatorNotAllowed": "Questo metodo di autenticazione non è consentito per la tua organizzazione.",
+    "grantRequired": "Accesso non possibile. L'utente deve avere almeno un'assegnazione di ruolo sull'applicazione. Contatta il tuo amministratore.",
+    "projectRequired": "Accesso non possibile. L'organizzazione dell'utente deve avere un permesso di progetto per questo progetto. Contatta il tuo amministratore."
   }
 }

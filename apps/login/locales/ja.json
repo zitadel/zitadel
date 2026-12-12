@@ -488,7 +488,9 @@
     "couldNotContinueSession": "セッションを継続できませんでした - ユーザー情報が不足しています",
     "couldNotClearSession": "セッションを終了できませんでした。もう一度お試しください。",
     "secondFactorRequired": "新しい認証方法を設定するには、まず2要素目を確認してください。",
-    "authenticatorNotAllowed": "この認証方法は組織で許可されていません。"
+    "authenticatorNotAllowed": "この認証方法は組織で許可されていません。",
+    "grantRequired": "ログインできません。このユーザーには、アプリケーションに対するロール割り当てが少なくとも1つ必要です。管理者にお問い合わせください。",
+    "projectRequired": "ログインできません。ユーザーの組織がプロジェクトに権限を付与されている必要があります。管理者にお問い合わせください。"
   },
   "zitadel": {
     "errors": {

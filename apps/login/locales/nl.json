@@ -495,6 +495,8 @@
     "couldNotContinueSession": "Kon de sessie niet voortzetten - ontbrekende gebruikersinformatie",
     "couldNotClearSession": "De sessie kon niet worden beëindigd. Probeer het opnieuw.",
     "secondFactorRequired": "Verifieer eerst uw tweede factor om een nieuwe authenticatiemethode in te stellen.",
-    "authenticatorNotAllowed": "Deze authenticatiemethode is niet toegestaan voor uw organisatie."
+    "authenticatorNotAllowed": "Deze authenticatiemethode is niet toegestaan voor uw organisatie.",
+    "grantRequired": "Inloggen niet mogelijk. De gebruiker heeft minimaal één roltoewijzing voor de applicatie nodig. Neem contact op met uw beheerder.",
+    "projectRequired": "Inloggen niet mogelijk. De organisatie van de gebruiker heeft een projectverlening voor dit project nodig. Neem contact op met uw beheerder."
   }
 }
