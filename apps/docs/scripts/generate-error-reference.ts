@@ -12,7 +12,10 @@
 // every docs build would cache-invalidate the whole site on unrelated
 // backend PRs. Output (data.json + overrides) is committed instead, the
 // same way apps/docs/content/apis/benchmarks/**/output.json is committed
-// despite being externally generated.
+// despite being externally generated. The Nx target lists no backend inputs
+// and is not cached: as inputs, the Go files would mark the docs project
+// affected by every backend change, and the docs deploy only when affected
+// (scripts/vercel-ignore-build.sh).
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
