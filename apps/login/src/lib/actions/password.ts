@@ -24,6 +24,7 @@ import {
   listAuthenticationMethodTypes,
   passwordReset,
   searchUsers,
+  ServiceConfig,
   setPassword,
   setUserPassword,
 } from "@/lib/server/zitadel";
@@ -143,6 +144,32 @@ export type UpdateSessionCommand = {
   requestId?: string;
 };
 
+// The error for a wrong password, with the attempts left before the lockout policy locks the user.
+async function failedPasswordCheckError(
+  t: Awaited<ReturnType<typeof getTranslations<"password">>>,
+  serviceConfig: ServiceConfig,
+  failedAttempts: number,
+  ignoreUnknownUsernames: boolean | undefined,
+  orgId: string | undefined,
+): Promise<{ error: string }> {
+  if (ignoreUnknownUsernames) {
+    return { error: t("errors.failedToAuthenticateNoLimit") };
+  }
+  const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId });
+
+  const hasLimit = lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
+  const locked = hasLimit && failedAttempts >= lockoutSettings?.maxPasswordAttempts;
+  const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
+
+  return {
+    error: t(messageKey, {
+      failedAttempts,
+      maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
+      lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
+    }),
+  };
+}
+
 export async function sendPassword(
   command: UpdateSessionCommand,
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {
@@ -210,7 +237,19 @@ export async function sendPassword(
         // Force fallback if settings can't be loaded
         throw new Error("Could not load login settings");
       }
-    } catch {
+    } catch (error: any) {
+      // The wrong password was already counted against the lockout policy by this check. Creating a
+      // new session below would check the same password again and count it a second time.
+      if (error && typeof error === "object" && "failedAttempts" in error && error.failedAttempts) {
+        recordAuthFailure("password", "invalid_password", command.organization);
+        return failedPasswordCheckError(
+          t,
+          serviceConfig,
+          error.failedAttempts,
+          loginSettingsByUser?.ignoreUnknownUsernames,
+          sessionCookie.organization,
+        );
+      }
       logger.warn("[Password] Could not update session");
       // If the session was terminated or any other error occurred during update,
       // we fall back to creating a new session.
@@ -322,23 +361,13 @@ export async function sendPassword(
       } catch (error: any) {
         if ("failedAttempts" in error && error.failedAttempts) {
           recordAuthFailure("password", "invalid_password", command.organization);
-          if (loginSettingsByContext?.ignoreUnknownUsernames) {
-            return { error: t("errors.failedToAuthenticateNoLimit") };
-          }
-          const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId: command.organization });
-
-          const hasLimit =
-            lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
-          const locked = hasLimit && error.failedAttempts >= lockoutSettings?.maxPasswordAttempts;
-          const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
-
-          return {
-            error: t(messageKey, {
-              failedAttempts: error.failedAttempts,
-              maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
-              lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
-            }),
-          };
+          return failedPasswordCheckError(
+            t,
+            serviceConfig,
+            error.failedAttempts,
+            loginSettingsByContext?.ignoreUnknownUsernames,
+            command.organization,
+          );
         }
         recordAuthFailure("password", "session_creation_failed", command.organization);
         if (loginSettingsByContext?.ignoreUnknownUsernames) {
