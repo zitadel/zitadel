@@ -26,6 +26,9 @@ import (
 
 type MetricConfig struct {
 	Exporter ExporterConfig
+	// DropInstruments lists the names of metric instruments which are not
+	// recorded nor exported. Names may contain the wildcards "*" and "?".
+	DropInstruments []string
 }
 
 type Meter struct {
@@ -220,19 +223,9 @@ func newMeterProvider(ctx context.Context, cfg MetricConfig, resource *resource.
 		return nil, fmt.Errorf("meter reader: %w", err)
 	}
 
-	// create a view to filter out unwanted attributes
-	view := sdk_metric.NewView(
-		sdk_metric.Instrument{
-			Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
-		},
-		sdk_metric.Stream{
-			AttributeFilter: attribute.NewAllowKeysFilter("http.method", "http.status_code", "http.target"),
-		},
-	)
-
 	opts := []sdk_metric.Option{
 		sdk_metric.WithResource(resource),
-		sdk_metric.WithView(view),
+		sdk_metric.WithView(metricView(cfg.DropInstruments)),
 	}
 	if readerOption != nil {
 		opts = append(opts, readerOption)
@@ -240,6 +233,53 @@ func newMeterProvider(ctx context.Context, cfg MetricConfig, resource *resource.
 	meterProvider := sdk_metric.NewMeterProvider(opts...)
 	return meterProvider, nil
 }
+
+// metricView combines all rules into a single view, so that at most one rule
+// applies to an instrument and the first matching rule wins. The SDK would
+// otherwise create a stream for every matching view, so the drop rules would
+// interfere with the attribute filter.
+func metricView(dropInstruments []string) sdk_metric.View {
+	views := make([]sdk_metric.View, 0, len(dropInstruments)+1)
+	for _, name := range dropInstruments {
+		if name == "" {
+			continue
+		}
+		views = append(views, sdk_metric.NewView(
+			sdk_metric.Instrument{Name: name},
+			sdk_metric.Stream{Aggregation: sdk_metric.AggregationDrop{}},
+		))
+	}
+	views = append(views, httpMetricView)
+	return func(instrument sdk_metric.Instrument) (sdk_metric.Stream, bool) {
+		for _, view := range views {
+			if stream, ok := view(instrument); ok {
+				return stream, true
+			}
+		}
+		return sdk_metric.Stream{}, false
+	}
+}
+
+// httpMetricView filters the attributes of the otelhttp metrics. It matches the whole
+// otelhttp scope, so it would also apply to client metrics from otelhttp.Transport;
+// today only the server handler records into it.
+// otelhttp records the stable HTTP semantic conventions (http.request.method,
+// http.response.status_code), so the former allow list of the old names
+// (http.method, http.status_code, http.target) matched nothing and removed every attribute.
+// server.address is left out on purpose: it is the client-supplied Host header
+// and would give one series per requested domain.
+var httpMetricView = sdk_metric.NewView(
+	sdk_metric.Instrument{
+		Scope: instrumentation.Scope{Name: otelhttp.ScopeName},
+	},
+	sdk_metric.Stream{
+		AttributeFilter: attribute.NewAllowKeysFilter(
+			"http.request.method",
+			"http.response.status_code",
+			"http.route",
+		),
+	},
+)
 
 func metricStdOutOption(cfg ExporterConfig) (sdk_metric.Option, error) {
 	options := []stdoutmetric.Option{
