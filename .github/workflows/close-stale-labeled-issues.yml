@@ -1,40 +1,54 @@
 name: Close stale to-be-closed issues
 
-# Reply-detection and label removal live in the separate
-# move-commented-issues-to-review.yml workflow, which reacts instantly per
-# comment (plus a daily safety-net sweep at 07:00 UTC). This workflow only
-# handles the closing side: any issue still labeled "To-be-closed" (i.e.
-# nobody replied, so it was never moved to to-be-reviewed) gets closed once
-# 30+ days have passed since the label was first applied.
+# Closes issues that have had the "To-be-closed" label for 30+ days with no
+# sign that anyone still cares about them. Runs daily at 08:00 UTC, after the
+# 07:00 sweep in move-commented-issues-to-review.yml.
 #
-# Exception: if the issue was cross-referenced from another issue or PR
-# after the label was applied, someone is likely still working on or
-# pointing at it. Those are moved to "to-be-reviewed" instead of closed.
+# Before closing, every issue is checked for activity since the label was
+# first applied. Any of these moves it to "to-be-reviewed" instead, so a
+# person decides:
+#   - a comment from a person (our own cleanup comments don't count)
+#   - a link from another issue or PR
+#   - the issue was reopened
+#   - a reaction on the issue from a person
+#   - Priority is High, Urgent or Critical (the "Priority" issue field,
+#     not a label)
+# The reply check here doesn't rely on the 07:00 workflow having run.
+#
+# When an issue is closed, the "To-be-closed" label is removed, so if someone
+# reopens it, it isn't picked up again by the next run.
+#
+# Each run closes at most MAX_CLOSES issues (50 by default) and pauses between
+# changes, so a big backlog is worked through over several days instead of in
+# one burst that could hit GitHub's rate limits. A failed request is retried,
+# then logged and skipped: it never stops the whole run.
 #
 # Uses the FIRST "labeled" event as the reference point, same as the review
-# workflow, so both workflows agree on when the 30-day window started even
-# if the label was removed and re-applied at some point.
+# workflow, so both agree on when the 30-day window started.
 #
-# Manual runs only for now: there is no schedule yet, so nothing closes until
-# someone starts a run from the Actions tab. The daily schedule is added in a
-# follow-up PR together with the priority and reopen fixes.
-#
-# Label name comparisons are case-insensitive: the actual label is
-# "To-be-closed" (capital T/B), not all-lowercase.
-#
-# Test manually via workflow_dispatch before trusting the schedule. A manual
-# run with dry_run=true logs what would happen without changing anything.
+# Manual runs are dry runs by default: they log what would happen without
+# changing anything.
 
 on:
+  schedule:
+    - cron: "0 8 * * *" # daily at 08:00 UTC, after the 07:00 review sweep
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Only log what would be closed or moved to review"
         type: boolean
         default: true
+      max_closes:
+        description: "Maximum number of issues to close in this run"
+        type: number
+        default: 50
 
 permissions:
   issues: write
+
+concurrency:
+  group: close-stale-issues
+  cancel-in-progress: false
 
 jobs:
   close-stale:
@@ -44,48 +58,86 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          # Scheduled runs have no inputs: they make real changes, 50 at most.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          MAX_CLOSES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_closes || 50 }}
         run: |
-          set -euo pipefail
+          # No "set -e": one failed request must not stop the run halfway.
+          set -uo pipefail
 
           CLOSE_LABEL="To-be-closed"
           REVIEW_LABEL="to-be-reviewed"
-          EXEMPT_LABELS=("priority/critical" "priority/high")
+          KEEP_PRIORITIES="high urgent critical"
           CUTOFF_DAYS=30
+          PAUSE_SECONDS=3
+          CLEANUP_MARKER="zitadel-backlog-cleanup-auto-comment"
+          CLEANUP_OPENING="Thanks for filing this issue. As part of an ongoing backlog cleanup"
+          CLOSE_COMMENT="Closing due to no further activity within the 30-day window. If this is still relevant, feel free to reopen.
+
+          <!-- zitadel-backlog-cleanup-auto-close -->"
+
+          # Read from the GitHub API, retrying a few times before giving up.
+          fetch() {
+            local out attempt=1
+            until out=$(gh api "$@" 2>/dev/null); do
+              if (( attempt >= 4 )); then return 1; fi
+              sleep $(( attempt * 15 ))
+              attempt=$(( attempt + 1 ))
+            done
+            printf '%s' "$out"
+          }
+
+          # Make a change, retrying a few times, then pause before the next one.
+          change() {
+            local attempt=1
+            until "$@"; do
+              if (( attempt >= 4 )); then return 1; fi
+              sleep $(( attempt * 15 ))
+              attempt=$(( attempt + 1 ))
+            done
+            sleep "$PAUSE_SECONDS"
+          }
 
           [[ "$DRY_RUN" == "true" ]] && echo "DRY RUN: no issues will be changed."
+          echo "Closing at most $MAX_CLOSES issues in this run."
 
-          ISSUES=$(gh issue list --repo "$REPO" --search "is:open label:\"$CLOSE_LABEL\"" --limit 1000 --json number --jq '.[].number')
-          ISSUE_COUNT=$(echo "$ISSUES" | wc -w | tr -d ' ')
-          if [[ "$ISSUE_COUNT" -ge 1000 ]]; then
-            echo "Warning: reached the 1000 issue cap for label '$CLOSE_LABEL'; there may be additional issues not processed."
-          fi
+          # Oldest first, so the backlog is worked through in order.
+          ISSUES=$(gh issue list --repo "$REPO" --search "is:open label:\"$CLOSE_LABEL\" sort:created-asc" \
+            --limit 1000 --json number --jq '.[].number')
 
           if [[ -z "$ISSUES" ]]; then
             echo "No to-be-closed issues found."
             exit 0
           fi
 
-          CLOSED=0; MOVED=0; WAITING=0; SKIPPED=0
+          CLOSED=0; MOVED=0; WAITING=0; SKIPPED=0; FAILED=0; CAPPED=false
+
+          move_to_review() {
+            local num="$1" why="$2"
+            echo "#$num: $why -- moving to '$REVIEW_LABEL'"
+            if [[ "$DRY_RUN" != "true" ]]; then
+              if ! change gh issue edit "$num" --repo "$REPO" --remove-label "$CLOSE_LABEL" --add-label "$REVIEW_LABEL"; then
+                echo "#$num: could not move to review, will retry next run"
+                FAILED=$((FAILED + 1)); return
+              fi
+            fi
+            MOVED=$((MOVED + 1))
+          }
 
           for NUM in $ISSUES; do
+            if [[ "$CLOSED" -ge "$MAX_CLOSES" ]]; then
+              CAPPED=true
+              echo "Reached the limit of $MAX_CLOSES closes for this run; the rest wait for the next run."
+              break
+            fi
+
             echo "--- Checking #$NUM ---"
 
-            # Skip if it carries an exempt label (case-insensitive).
-            LABELS=$(gh issue view "$NUM" --repo "$REPO" --json labels --jq '.labels[].name')
-            SKIP=false
-            for e in "${EXEMPT_LABELS[@]}"; do
-              if echo "$LABELS" | grep -qxi "$e"; then
-                echo "#$NUM has exempt label '$e' -- skipping"
-                SKIP=true
-                break
-              fi
-            done
-            if [[ "$SKIP" == true ]]; then SKIPPED=$((SKIPPED + 1)); continue; fi
-
-            # Full timeline, all pages merged into one array (--paginate alone
-            # would run the filter once per page of 100 events).
-            TIMELINE=$(gh api "repos/$REPO/issues/$NUM/timeline?per_page=100" --paginate | jq -s 'add')
+            # Full timeline, all pages merged into one array.
+            if ! TIMELINE=$(fetch "repos/$REPO/issues/$NUM/timeline?per_page=100" --paginate | jq -s 'add // []'); then
+              echo "#$NUM: could not read the timeline, skipping"
+              FAILED=$((FAILED + 1)); continue
+            fi
 
             # When was To-be-closed first applied? (case-insensitive match)
             LABEL_EVENT=$(echo "$TIMELINE" | CLOSE_LABEL="$CLOSE_LABEL" jq -r \
@@ -93,44 +145,89 @@ jobs:
 
             if [[ -z "$LABEL_EVENT" ]]; then
               echo "#$NUM: couldn't find a labeling event, skipping"
-              SKIPPED=$((SKIPPED + 1))
-              continue
+              SKIPPED=$((SKIPPED + 1)); continue
+            fi
+
+            # Signs of life since the label was applied: comments from people
+            # (not our own cleanup comments), links from other issues or PRs,
+            # and reopens.
+            ACTIVITY=$(echo "$TIMELINE" | LABEL_EVENT="$LABEL_EVENT" NUM="$NUM" \
+              MARKER="$CLEANUP_MARKER" OPENING="$CLEANUP_OPENING" jq -r '
+              def is_bot: ((.user.type // .actor.type // "") == "Bot")
+                          or (((.user.login // .actor.login // "")) | test("\\[bot\\]$"));
+              [ .[] | select((.created_at // "") > env.LABEL_EVENT) |
+                if .event == "commented"
+                   and (is_bot | not)
+                   and ((.body // "") | contains(env.MARKER) | not)
+                   and ((.body // "") | startswith(env.OPENING) | not)
+                  then "comment from @\(.user.login // .actor.login)"
+                elif .event == "cross-referenced"
+                   and (((.source.issue.number // 0) | tostring) != env.NUM)
+                  then "linked from #\(.source.issue.number)"
+                elif .event == "reopened"
+                  then "reopened by @\(.actor.login // "someone")"
+                else empty end
+              ] | unique | join(", ")')
+
+            if [[ -n "$ACTIVITY" ]]; then
+              move_to_review "$NUM" "activity since labeling ($ACTIVITY)"; continue
             fi
 
             LABEL_EPOCH=$(date -u -d "$LABEL_EVENT" +%s)
-            NOW_EPOCH=$(date -u +%s)
-            DAYS=$(( (NOW_EPOCH - LABEL_EPOCH) / 86400 ))
+            DAYS=$(( ($(date -u +%s) - LABEL_EPOCH) / 86400 ))
 
             if [[ "$DAYS" -lt "$CUTOFF_DAYS" ]]; then
               echo "#$NUM: labeled $DAYS days ago, still within the 30-day window"
-              WAITING=$((WAITING + 1))
-              continue
+              WAITING=$((WAITING + 1)); continue
             fi
 
-            # Linked from another issue or PR since it was labeled?
-            CROSS_REFS=$(echo "$TIMELINE" | LABEL_EVENT="$LABEL_EVENT" NUM="$NUM" jq -r '
-              [.[] | select(.event=="cross-referenced"
-                            and .created_at > env.LABEL_EVENT
-                            and ((.source.issue.number // 0) | tostring) != env.NUM)
-                   | "#\(.source.issue.number)"] | unique | join(", ")')
-
-            if [[ -n "$CROSS_REFS" ]]; then
-              echo "#$NUM: labeled $DAYS days ago but referenced since from $CROSS_REFS -- moving to '$REVIEW_LABEL'"
-              if [[ "$DRY_RUN" != "true" ]]; then
-                gh issue edit "$NUM" --repo "$REPO" --remove-label "$CLOSE_LABEL" --add-label "$REVIEW_LABEL"
-              fi
-              MOVED=$((MOVED + 1))
-              continue
+            # Reactions from people since labeling (checked only for issues
+            # that are otherwise ready to close, to save API calls).
+            if ! REACTIONS=$(fetch "repos/$REPO/issues/$NUM/reactions?per_page=100" --paginate | jq -s 'add // []'); then
+              echo "#$NUM: could not read reactions, skipping"
+              FAILED=$((FAILED + 1)); continue
+            fi
+            REACTED=$(echo "$REACTIONS" | LABEL_EVENT="$LABEL_EVENT" jq -r '
+              [ .[] | select(.created_at > env.LABEL_EVENT and (.user.type // "") != "Bot")
+                    | "\(.content) from @\(.user.login)" ] | unique | join(", ")')
+            if [[ -n "$REACTED" ]]; then
+              move_to_review "$NUM" "reaction since labeling ($REACTED)"; continue
             fi
 
-            echo "#$NUM: labeled $DAYS days ago, no replies or references -- closing"
+            # Priority is an issue field, not a label.
+            if ! FIELDS=$(fetch "repos/$REPO/issues/$NUM/issue-field-values"); then
+              echo "#$NUM: could not read the Priority field, skipping to be safe"
+              FAILED=$((FAILED + 1)); continue
+            fi
+            PRIORITY=$(echo "$FIELDS" | jq -r '
+              [ .[] | select((.issue_field_name // "" | ascii_downcase) == "priority")
+                    | (.single_select_option.name // (.value | tostring)) ] | first // empty')
+            if [[ -n "$PRIORITY" ]] && [[ " $KEEP_PRIORITIES " == *" $(echo "$PRIORITY" | tr '[:upper:]' '[:lower:]') "* ]]; then
+              move_to_review "$NUM" "Priority is $PRIORITY"; continue
+            fi
+
+            echo "#$NUM: labeled $DAYS days ago, no activity since${PRIORITY:+, Priority $PRIORITY} -- closing"
             if [[ "$DRY_RUN" != "true" ]]; then
-              gh issue close "$NUM" --repo "$REPO" --reason "not planned" \
-                --comment "Closing due to no further activity within the 30-day window. If this is still relevant, feel free to reopen."
+              # Close first (safe to retry), then comment.
+              if ! change gh api -X PATCH "repos/$REPO/issues/$NUM" -f state=closed -f state_reason=not_planned --silent; then
+                echo "#$NUM: could not close, will retry next run"
+                FAILED=$((FAILED + 1)); continue
+              fi
+              if ! change gh issue comment "$NUM" --repo "$REPO" --body "$CLOSE_COMMENT"; then
+                echo "#$NUM: closed, but could not post the closing comment"
+                FAILED=$((FAILED + 1))
+              fi
+              # Remove the label so a reopened issue isn't closed again.
+              if ! change gh issue edit "$NUM" --repo "$REPO" --remove-label "$CLOSE_LABEL"; then
+                echo "#$NUM: closed, but could not remove the '$CLOSE_LABEL' label"
+                FAILED=$((FAILED + 1))
+              fi
             fi
             CLOSED=$((CLOSED + 1))
           done
 
           echo ""
           PREFIX=""; [[ "$DRY_RUN" == "true" ]] && PREFIX="DRY RUN, nothing changed. Would have: "
-          echo "${PREFIX}closed=$CLOSED, moved to review=$MOVED, still waiting=$WAITING, skipped=$SKIPPED"
+          echo "${PREFIX}closed=$CLOSED, moved to review=$MOVED, still waiting=$WAITING, skipped=$SKIPPED, failed=$FAILED"
+          [[ "$CAPPED" == true ]] && echo "Stopped at the limit of $MAX_CLOSES closes; the rest are handled by the next runs."
+          exit 0
