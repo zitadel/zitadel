@@ -82,7 +82,7 @@
         {{ 'ORG.PAGES.CREATIONDATE' | translate }}
       </th>
       <td mat-cell *cnslCellDef="let org; dataSource: dataSource" (click)="setAndNavigateToOrg(org)">
-        {{ org.details?.creationDate | timestampToDate | localizedDate: 'fromNow' }}
+        {{ $safeNavigationMigration(org.details?.creationDate) | timestampToDate | localizedDate: 'fromNow' }}
       </td>
     </ng-container>
 
@@ -91,7 +91,7 @@
         {{ 'ORG.PAGES.DATECHANGED' | translate }}
       </th>
       <td mat-cell *cnslCellDef="let org; dataSource: dataSource" (click)="setAndNavigateToOrg(org)">
-        {{ org.details?.changeDate | timestampToDate | localizedDate: 'fromNow' }}
+        {{ $safeNavigationMigration(org.details?.changeDate) | timestampToDate | localizedDate: 'fromNow' }}
       </td>
     </ng-container>
 
@@ -112,7 +112,7 @@
   <cnsl-paginator
     #paginator
     class="paginator"
-    [timestamp]="listOrganizationsQuery.data()?.details?.timestamp"
+    [timestamp]="$safeNavigationMigration(listOrganizationsQuery.data()?.details?.timestamp)"
     [length]="Number(listOrganizationsQuery.data()?.details?.totalResult ?? 0)"
     [pageSize]="listQuery().limit"
     [pageSizeOptions]="[10, 20, 50, 100]"

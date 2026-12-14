@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, Type } from '@angular/core';
+import { Component, Injector, Input, OnInit, Type, ChangeDetectionStrategy } from '@angular/core';
 import { AdminService } from 'src/app/services/admin.service';
 import { ManagementService } from 'src/app/services/mgmt.service';
 
@@ -8,6 +8,7 @@ import { PolicyComponentServiceType } from '../policy-component-types.enum';
   selector: 'cnsl-idp-settings',
   templateUrl: './idp-settings.component.html',
   styleUrls: ['./idp-settings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class IdpSettingsComponent implements OnInit {

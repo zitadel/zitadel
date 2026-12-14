@@ -1,6 +1,6 @@
 import { COMMA, ENTER, SPACE } from '@angular/cdk/keycodes';
 import { Location } from '@angular/common';
-import { Component, Injector, Type } from '@angular/core';
+import { Component, Injector, Type, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { MatChipInputEvent } from '@angular/material/chips';
 import { ActivatedRoute } from '@angular/router';
@@ -31,6 +31,7 @@ const MAX_ALLOWED_SIZE = 5 * 1024;
 @Component({
   selector: 'cnsl-provider-apple',
   templateUrl: './provider-apple.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProviderAppleComponent {

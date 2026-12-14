@@ -1,10 +1,11 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { formatPhone } from 'src/app/utils/formatPhone';
 
 @Component({
   selector: 'cnsl-phone-detail',
   templateUrl: './phone-detail.component.html',
   styleUrls: ['./phone-detail.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class PhoneDetailComponent implements OnChanges {

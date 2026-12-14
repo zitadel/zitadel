@@ -50,9 +50,12 @@
       <ng-container matColumnDef="type">
         <th mat-header-cell *matHeaderCellDef>{{ 'APP.TYPE' | translate }}</th>
         <td class="pointer" [routerLink]="['/projects', projectId, 'apps', app.id]" mat-cell *matCellDef="let app">
-          @if (app?.oidcConfig?.appType !== undefined && app?.oidcConfig?.appType !== null) {
+          @if (
+            $safeNavigationMigration(app?.oidcConfig?.appType) !== undefined &&
+            $safeNavigationMigration(app?.oidcConfig?.appType) !== null
+          ) {
             <span>
-              {{ 'APP.OIDC.APPTYPE.' + app?.oidcConfig?.appType | translate }}
+              {{ 'APP.OIDC.APPTYPE.' + $safeNavigationMigration(app?.oidcConfig?.appType) | translate }}
             </span>
           }
           @if (app.apiConfig) {
@@ -71,7 +74,7 @@
               inactive: app.state === AppState.APP_STATE_INACTIVE,
             }"
           >
-            {{ 'APP.PAGES.DETAIL.STATE.' + app?.state | translate }}
+            {{ 'APP.PAGES.DETAIL.STATE.' + $safeNavigationMigration(app?.state) | translate }}
           </span>
         </td>
       </ng-container>

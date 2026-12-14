@@ -3,13 +3,13 @@
     @if (authService.privacypolicy$ | async; as pP) {
       <div class="footer-links">
         @if (pP?.tosLink) {
-          <a target="_blank" rel="noreferrer" [href]="pP?.tosLink" external>
+          <a target="_blank" rel="noreferrer" [href]="$safeNavigationMigration(pP?.tosLink)" external>
             <span>{{ 'FOOTER.LINKS.TOS' | translate }}</span>
             <i class="las la-external-link-alt"></i>
           </a>
         }
         @if (pP?.privacyLink) {
-          <a target="_blank" rel="noreferrer" [href]="pP?.privacyLink" external>
+          <a target="_blank" rel="noreferrer" [href]="$safeNavigationMigration(pP?.privacyLink)" external>
             <span>{{ 'FOOTER.LINKS.PP' | translate }}</span>
             <i class="las la-external-link-alt"></i>
           </a>

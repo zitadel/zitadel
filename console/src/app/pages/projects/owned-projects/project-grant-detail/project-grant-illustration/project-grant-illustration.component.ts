@@ -1,10 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { GrantedProject, ProjectGrantState, Role } from 'src/app/proto/generated/zitadel/project_pb';
 
 @Component({
   selector: 'cnsl-project-grant-illustration',
   templateUrl: './project-grant-illustration.component.html',
   styleUrls: ['./project-grant-illustration.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectGrantIllustrationComponent {

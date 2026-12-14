@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { PolicyComponentServiceType } from '../policy-component-types.enum';
 import * as SMTPKnownProviders from '../../smtp-provider/known-smtp-providers-settings';
@@ -13,6 +13,7 @@ import { EmailProviderRestrictionsComponent } from '../../email-provider-restric
   selector: 'cnsl-notification-smtp-provider',
   templateUrl: './notification-smtp-provider.component.html',
   styleUrls: ['./notification-smtp-provider.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     TranslatePipe,
     SMTPTableModule,

@@ -22,11 +22,11 @@
       <cnsl-app-card
         class="grid-card"
         matRipple
-        [type]="app.samlConfig ? 'SAML' : app.oidcConfig?.appType"
+        [type]="app.samlConfig ? 'SAML' : $safeNavigationMigration(app.oidcConfig?.appType)"
         [isApiApp]="app.apiConfig !== undefined"
       >
         {{ app.name.charAt(0) }}
-        @if (app.oidcConfig?.appType !== undefined) {
+        @if ($safeNavigationMigration(app.oidcConfig?.appType) !== undefined) {
           @if (app.oidcConfig?.appType === OIDCAppType.OIDC_APP_TYPE_NATIVE) {
             <i class="lab la-openid"></i>
           }
@@ -45,8 +45,11 @@
         }
       </cnsl-app-card>
       <span class="name">{{ app.name }}</span>
-      @if (app.oidcConfig?.appType !== undefined && app.oidcConfig?.appType !== null) {
-        <span class="type"> {{ 'APP.OIDC.APPTYPE.' + app.oidcConfig?.appType | translate }}</span>
+      @if (
+        $safeNavigationMigration(app.oidcConfig?.appType) !== undefined &&
+        $safeNavigationMigration(app.oidcConfig?.appType) !== null
+      ) {
+        <span class="type"> {{ 'APP.OIDC.APPTYPE.' + $safeNavigationMigration(app.oidcConfig?.appType) | translate }}</span>
       }
       @if (app.apiConfig !== undefined) {
         <span class="type"> API</span>

@@ -10,6 +10,7 @@ import {
   signal,
   Signal,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort, SortDirection } from '@angular/material/sort';
@@ -56,6 +57,7 @@ type Query = NonNullable<QueryWrapper extends { query?: infer Q } ? Q : never>;
   templateUrl: './user-table.component.html',
   styleUrls: ['./user-table.component.scss'],
   animations: [enterAnimations],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserTableComponent implements OnInit {

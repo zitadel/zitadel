@@ -46,7 +46,7 @@
                       [name]="row.displayName"
                       [avatarUrl]="row.avatarUrl || ''"
                       [avatarUrl]="row.avatarUrl || ''"
-                      [forColor]="row?.preferredLoginName"
+                      [forColor]="$safeNavigationMigration(row?.preferredLoginName)"
                       [size]="32"
                     >
                     </cnsl-avatar>

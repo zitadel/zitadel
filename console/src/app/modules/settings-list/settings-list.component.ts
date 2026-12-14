@@ -1,4 +1,4 @@
-import { Component, effect, Input, OnInit, signal } from '@angular/core';
+import { Component, effect, Input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { PolicyComponentServiceType } from '../policies/policy-component-types.enum';
 import { SidenavSetting } from '../sidenav/sidenav.component';
@@ -7,6 +7,7 @@ import { SidenavSetting } from '../sidenav/sidenav.component';
   selector: 'cnsl-settings-list',
   templateUrl: './settings-list.component.html',
   styleUrls: ['./settings-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SettingsListComponent implements OnInit {
