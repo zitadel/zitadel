@@ -302,7 +302,15 @@
         "link": "パスキー認証"
       },
       "skip": "スキップ",
-      "submit": "続行"
+      "submit": "続行",
+      "errors": {
+        "couldNotRegister": "パスキーの登録を開始できませんでした",
+        "linkInvalid": "このリンクはすでに使用されているか、有効期限が切れています。新しいリンクをリクエストしてください。",
+        "registrationCancelled": "パスキーの登録がキャンセルされたか、許可されませんでした。「続行」を押して再試行してください。",
+        "alreadyRegistered": "このデバイスにはすでにこのアカウントのパスキーがあります。",
+        "registrationFailed": "パスキーの登録中にエラーが発生しました",
+        "couldNotVerify": "パスキーを検証できませんでした"
+      }
     }
   },
   "u2f": {
