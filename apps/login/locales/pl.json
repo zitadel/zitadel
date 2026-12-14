@@ -309,7 +309,15 @@
         "link": "Uwierzytelnianie kluczem dostępu"
       },
       "skip": "Pomiń",
-      "submit": "Kontynuuj"
+      "submit": "Kontynuuj",
+      "errors": {
+        "couldNotRegister": "Nie można rozpocząć rejestracji klucza dostępu",
+        "linkInvalid": "Ten link został już użyty lub wygasł. Poproś o nowy.",
+        "registrationCancelled": "Rejestracja klucza dostępu została anulowana lub nie była dozwolona. Naciśnij Kontynuuj, aby spróbować ponownie.",
+        "alreadyRegistered": "To urządzenie ma już klucz dostępu dla tego konta.",
+        "registrationFailed": "Wystąpił błąd podczas rejestracji klucza dostępu",
+        "couldNotVerify": "Nie można zweryfikować klucza dostępu"
+      }
     }
   },
   "u2f": {
