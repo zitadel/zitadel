@@ -190,7 +190,7 @@ Made with [contrib.rocks](https://contrib.rocks/preview?repo=zitadel/zitadel).
 
 Security policy: [SECURITY.md](./SECURITY.md)
 
-[Vulnerability Disclosure Policy](https://zitadel.com/docs/legal/policies/vulnerability-disclosure-policy) — how to responsibly report security issues.
+[Vulnerability Disclosure Policy](https://zitadel.com/legal/vulnerability-disclosure-policy) — how to responsibly report security issues.
 
 [Technical Advisories](https://zitadel.com/docs/support/technical_advisory) are published for major issues that could impact security or stability in production.
 

@@ -17,7 +17,9 @@
       ],
       "inputs": [
         "default",
-        "^production"
+        "^production",
+        "{workspaceRoot}/cmd/defaults.yaml",
+        "{workspaceRoot}/cmd/setup/steps.yaml"
       ],
       "cache": true
     },
@@ -151,17 +153,7 @@
       "outputs": [
         "{projectRoot}/components/ErrorReference/data.json"
       ],
-      "cache": true,
-      "inputs": [
-        "{projectRoot}/scripts/generate-error-reference.ts",
-        "{projectRoot}/scripts/error-reference-overrides/**",
-        "{projectRoot}/lib/grpc-status.ts",
-        "{workspaceRoot}/internal/**/*.go",
-        "{workspaceRoot}/backend/**/*.go",
-        "{workspaceRoot}/internal/static/i18n/en.yaml",
-        "{workspaceRoot}/internal/api/ui/login/static/i18n/en.yaml",
-        "{workspaceRoot}/internal/notification/static/i18n/en.yaml"
-      ]
+      "cache": false
     },
     "generate-index-pages": {
       "executor": "nx:run-commands",
@@ -197,6 +189,8 @@
       "cache": true,
       "inputs": [
         "default",
+        "{workspaceRoot}/cmd/defaults.yaml",
+        "{workspaceRoot}/cmd/setup/steps.yaml",
         {
           "dependentTasksOutputFiles": "apps/docs/content/**"
         }
