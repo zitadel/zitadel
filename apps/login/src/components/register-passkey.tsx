@@ -5,7 +5,7 @@ import { registerPasskeyLink, verifyPasskeyRegistration } from "@/lib/actions/pa
 import { useWebAuthnCeremony } from "@/lib/webauthn-ceremony";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Alert } from "./alert";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
@@ -25,6 +25,13 @@ type Props = {
 
 // A started registration: the passkey to verify and the options for navigator.credentials.create.
 type Registration = { passkeyId: string; options: CredentialCreationOptions };
+
+// The registrations started with an emailed code, by user and code ID. The server uses up the
+// code when a registration starts, before the passkey prompt, so a second registration with the
+// same code fails. Later ceremonies (Continue after a cancelled or refused prompt) and later mounts
+// of the page in the same document reuse the first one. Module scope, not a ref: the page can
+// remount, for example when React recovers from a hydration error.
+const codeRegistrations = new Map<string, Promise<Registration | { error: string }>>();
 
 // Shows an error of the running ceremony.
 type ReportError = (message: string) => void;
@@ -50,15 +57,10 @@ export function RegisterPasskey({
   const t = useTranslations("passkey");
   const router = useRouter();
 
-  // The registration of the emailed code. The server uses up the code when the registration
-  // starts, before the passkey prompt, so a second registration with the same code fails. Every
-  // later ceremony of this page (Continue after a cancelled or refused prompt, the second mount
-  // under strict mode) reuses this one.
-  const codeRegistration = useRef<Promise<Registration | { error: string }> | null>(null);
-
   // The registration, navigator.credentials.create and the verification run as one ceremony,
-  // one at a time. In the emailed code flow the page starts it on mount, so Continue starts
-  // disabled.
+  // one at a time. It starts only on Continue, also with an emailed code: a ceremony started on
+  // mount would spend the code again whenever the page mounts again or reloads, and Safari can
+  // refuse a passkey prompt that no tap started.
   const {
     running: loading,
     start: runCeremony,
@@ -92,7 +94,7 @@ export function RegisterPasskey({
 
       return submitVerification(registration.passkeyId, credential, isCurrent, report);
     },
-    { autoStart: useCode },
+    { autoStart: false },
   );
 
   function continueAndLogin(loginName?: string) {
@@ -126,13 +128,16 @@ export function RegisterPasskey({
     let result: Registration | { error: string };
 
     if (useCode) {
-      if (!codeRegistration.current) {
-        codeRegistration.current = requestRegistration({ userId: userId!, code: code!, codeId: codeId! });
+      const key = `${userId}:${codeId}`;
+      let registration = codeRegistrations.get(key);
+      if (!registration) {
+        registration = requestRegistration({ userId: userId!, code: code!, codeId: codeId! });
+        codeRegistrations.set(key, registration);
       }
-      result = await codeRegistration.current;
+      result = await registration;
       // A failed registration may not have used up the code, so let Continue try again.
       if ("error" in result) {
-        codeRegistration.current = null;
+        codeRegistrations.delete(key);
       }
     } else if (sessionId) {
       result = await requestRegistration({ sessionId });

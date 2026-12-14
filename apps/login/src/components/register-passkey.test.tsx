@@ -43,6 +43,11 @@ describe("RegisterPasskey", () => {
   let registerPasskeyLink: any;
   let verifyPasskeyRegistration: any;
   let create: ReturnType<typeof vi.fn>;
+  // The page keeps the registration of an emailed code for the document, so each test gets its own code.
+  let codeId: string;
+  let codeCount = 0;
+  const codeProps = () => ({ userId: "user-1", code: "code", codeId });
+  const tapContinue = () => fireEvent.click(screen.getByTestId("submit-button"));
 
   // Keeps navigator.credentials.create() pending until the test settles it.
   const holdPrompt = () => {
@@ -64,6 +69,7 @@ describe("RegisterPasskey", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    codeId = `code-id-${++codeCount}`;
     const actions = await import("@/lib/actions/passkeys");
     registerPasskeyLink = vi.mocked(actions.registerPasskeyLink);
     verifyPasskeyRegistration = vi.mocked(actions.verifyPasskeyRegistration);
@@ -82,11 +88,12 @@ describe("RegisterPasskey", () => {
   afterEach(cleanup);
 
   test("uses the emailed code instead of a session in the browser", async () => {
-    render(<RegisterPasskey sessionId="session-1" userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+    render(<RegisterPasskey sessionId="session-1" {...codeProps()} isPrompt={false} />);
+    tapContinue();
 
     await waitFor(() => expect(verifyPasskeyRegistration).toHaveBeenCalled());
 
-    expect(registerPasskeyLink).toHaveBeenCalledWith({ userId: "user-1", code: "code", codeId: "code-id" });
+    expect(registerPasskeyLink).toHaveBeenCalledWith(codeProps());
     expect(verifyPasskeyRegistration).toHaveBeenCalledWith(
       expect.objectContaining({ passkeyId: "passkey-1", sessionId: undefined, userId: "user-1" }),
     );
@@ -129,12 +136,23 @@ describe("RegisterPasskey", () => {
   });
 
   describe("one ceremony at a time", () => {
-    test("keeps Continue disabled and starts no second registration while the automatic prompt is open", async () => {
+    // a ceremony started on mount would spend the code again on every remount or reload
+    test("starts nothing until Continue is tapped, also with an emailed code", async () => {
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+
+      expect(submit).not.toBeDisabled();
+      await act(async () => {});
+      expect(registerPasskeyLink).not.toHaveBeenCalled();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    test("keeps Continue disabled and starts no second registration while the prompt is open", async () => {
       const prompt = holdPrompt();
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
       const submit = screen.getByTestId("submit-button");
-      expect(submit).toBeDisabled();
+      fireEvent.click(submit);
 
       await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
       expect(submit).toBeDisabled();
@@ -173,15 +191,17 @@ describe("RegisterPasskey", () => {
     });
 
     test("keeps Continue disabled while navigating after a successful registration", async () => {
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
 
       await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
       expect(screen.getByTestId("submit-button")).toBeDisabled();
     });
 
     test("re-enables Continue when the page is restored from the back/forward cache", async () => {
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
       const submit = screen.getByTestId("submit-button");
+      fireEvent.click(submit);
 
       await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
       expect(submit).toBeDisabled();
@@ -199,9 +219,10 @@ describe("RegisterPasskey", () => {
 
       render(
         <StrictMode>
-          <RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />
+          <RegisterPasskey {...codeProps()} isPrompt={false} />
         </StrictMode>,
       );
+      tapContinue();
 
       await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
       expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
@@ -211,7 +232,8 @@ describe("RegisterPasskey", () => {
     test("aborts the open prompt when skipping", async () => {
       const prompt = holdPrompt();
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={true} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={true} />);
+      tapContinue();
       await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
 
       fireEvent.click(screen.getByText("set.skip"));
@@ -229,7 +251,8 @@ describe("RegisterPasskey", () => {
     test("aborts the open prompt when the page is left another way", async () => {
       const prompt = holdPrompt();
 
-      const { unmount } = render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      const { unmount } = render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
       await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
 
       unmount();
@@ -247,8 +270,9 @@ describe("RegisterPasskey", () => {
     test("reuses the registration of the code when Continue retries a refused prompt", async () => {
       create.mockRejectedValueOnce(domError("NotAllowedError"));
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
       const submit = screen.getByTestId("submit-button");
+      fireEvent.click(submit);
 
       await waitFor(() => expect(screen.getByText("set.errors.registrationCancelled")).toBeInTheDocument());
       expect(submit).not.toBeDisabled();
@@ -265,10 +289,32 @@ describe("RegisterPasskey", () => {
       expect(verifyPasskeyRegistration).toHaveBeenCalledWith(expect.objectContaining({ passkeyId: "passkey-1" }));
     });
 
+    // e.g. React recovering from a hydration error while the prompt is open
+    test("reuses the registration of the code when the page mounts again", async () => {
+      const prompt = holdPrompt();
+
+      const { unmount } = render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+      unmount();
+      expect(prompt.signal?.aborted).toBe(true);
+      create.mockResolvedValue(credential);
+
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(verifyPasskeyRegistration).toHaveBeenCalledTimes(1);
+    });
+
     test("shows the server's message for a used or expired link", async () => {
       registerPasskeyLink.mockResolvedValue({ error: "set.errors.linkInvalid" });
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
 
       await waitFor(() => expect(screen.getByText("set.errors.linkInvalid")).toBeInTheDocument());
       expect(create).not.toHaveBeenCalled();
@@ -279,7 +325,8 @@ describe("RegisterPasskey", () => {
     test("shows a generic message when the registration request fails", async () => {
       registerPasskeyLink.mockRejectedValue(new Error("network"));
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
+      tapContinue();
 
       await waitFor(() => expect(screen.getByText("set.errors.couldNotRegister")).toBeInTheDocument());
       expect(screen.queryByText("set.errors.linkInvalid")).toBeNull();
@@ -289,8 +336,9 @@ describe("RegisterPasskey", () => {
     test("tries a failed registration again on Continue", async () => {
       registerPasskeyLink.mockResolvedValueOnce({ error: "Could not create session" });
 
-      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      render(<RegisterPasskey {...codeProps()} isPrompt={false} />);
       const submit = screen.getByTestId("submit-button");
+      fireEvent.click(submit);
 
       await waitFor(() => expect(screen.getByText("Could not create session")).toBeInTheDocument());
       fireEvent.click(submit);
