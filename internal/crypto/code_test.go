@@ -198,6 +198,48 @@ func Test_verifyEncryptedCode(t *testing.T) {
 			},
 			false,
 		},
+		{
+			"verification code without lower letters, lowercase input ok",
+			args{
+				cryptoCode: &CryptoValue{
+					CryptoType: TypeEncryption,
+					Algorithm:  "enc",
+					KeyID:      "id",
+					Crypted:    []byte("1NQ3DL"),
+				},
+				verificationCode: "1nq3dl",
+				alg:              CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			false,
+		},
+		{
+			"verification code with lower letters, case mismatch error",
+			args{
+				cryptoCode: &CryptoValue{
+					CryptoType: TypeEncryption,
+					Algorithm:  "enc",
+					KeyID:      "id",
+					Crypted:    []byte("1nQ3dL"),
+				},
+				verificationCode: "1NQ3DL",
+				alg:              CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			true,
+		},
+		{
+			"verification code with lower letters, lowercase input error",
+			args{
+				cryptoCode: &CryptoValue{
+					CryptoType: TypeEncryption,
+					Algorithm:  "enc",
+					KeyID:      "id",
+					Crypted:    []byte("1nQ3dL"),
+				},
+				verificationCode: "1nq3dl",
+				alg:              CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

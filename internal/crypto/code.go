@@ -3,6 +3,7 @@ package crypto
 import (
 	"crypto/rand"
 	"math/big"
+	"strings"
 	"time"
 
 	"github.com/zitadel/zitadel/internal/zerrors"
@@ -177,8 +178,14 @@ func verifyEncryptedCode(cryptoCode *CryptoValue, verificationCode string, alg E
 		return err
 	}
 
-	if code != verificationCode {
+	if code != verificationCode && !matchesCodeWithoutLowerLetters(code, verificationCode) {
 		return zerrors.ThrowInvalidArgument(nil, "CODE-woT0xc", "Errors.User.Code.Invalid")
 	}
 	return nil
+}
+
+// matchesCodeWithoutLowerLetters allows a code which contains no lower case letters
+// (e.g. generated from upper case letters and digits only) to be entered in lower case.
+func matchesCodeWithoutLowerLetters(code, verificationCode string) bool {
+	return code == strings.ToUpper(code) && code == strings.ToUpper(verificationCode)
 }
