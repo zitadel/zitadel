@@ -2,9 +2,10 @@
 
 import { coerceToArrayBuffer, coerceToBase64Url } from "@/helpers/base64";
 import { registerPasskeyLink, verifyPasskeyRegistration } from "@/lib/actions/passkeys";
+import { useWebAuthnCeremony } from "@/lib/webauthn-ceremony";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "./alert";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
@@ -45,44 +46,54 @@ export function RegisterPasskey({
   const useCode = !!(userId && code && codeId);
 
   const [error, setError] = useState<string>("");
-  // In the emailed code flow the page starts the ceremony on mount, so Continue starts disabled.
-  const [loading, setLoading] = useState<boolean>(useCode);
 
   const t = useTranslations("passkey");
   const router = useRouter();
 
-  // The running ceremony (registration, navigator.credentials.create, verification), or null.
-  // At most one runs at a time; a ceremony whose controller is no longer current drops its
-  // results. A ref, not state: two taps can land before React commits loading=true.
-  const ceremony = useRef<AbortController | null>(null);
-
-  // The registration started with the emailed code. The server uses up the code when the
-  // registration starts, before the passkey prompt, so a second registration with the same code
-  // fails. Every later ceremony of this page (Continue after a cancelled or refused prompt, the
-  // second mount under strict mode) reuses this one.
+  // The registration of the emailed code. The server uses up the code when the registration
+  // starts, before the passkey prompt, so a second registration with the same code fails. Every
+  // later ceremony of this page (Continue after a cancelled or refused prompt, the second mount
+  // under strict mode) reuses this one.
   const codeRegistration = useRef<Promise<Registration | { error: string }> | null>(null);
 
-  useEffect(() => {
-    if (useCode) {
-      runCeremony();
-    }
+  // The registration, navigator.credentials.create and the verification run as one ceremony,
+  // one at a time. In the emailed code flow the page starts it on mount, so Continue starts
+  // disabled.
+  const {
+    running: loading,
+    start: runCeremony,
+    abort: abortCeremony,
+  } = useWebAuthnCeremony(
+    async ({ signal, isCurrent }) => {
+      setError("");
 
-    // Safari can restore the page from the back/forward cache after it navigated away;
-    // make Continue usable again.
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        releaseCeremony();
+      // Ignored once this ceremony was aborted or replaced.
+      const report: ReportError = (message) => {
+        if (isCurrent()) {
+          setError(message);
+        }
+      };
+
+      // Require either sessionId or userId
+      if (!sessionId && !userId) {
+        report("Missing session or user information");
+        return false;
       }
-    };
-    window.addEventListener("pageshow", onPageShow);
 
-    // Leaving the page any way (Skip, Back, navigation) aborts the ceremony.
-    return () => {
-      window.removeEventListener("pageshow", onPageShow);
-      abortCeremony();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      const registration = await startRegistration(report);
+      if (!registration || !isCurrent()) {
+        return false;
+      }
+
+      const credential = await createCredential(registration.options, signal, report);
+      if (!credential || !isCurrent()) {
+        return false;
+      }
+
+      return submitVerification(registration.passkeyId, credential, isCurrent, report);
+    },
+    { autoStart: useCode },
+  );
 
   function continueAndLogin(loginName?: string) {
     const params = new URLSearchParams();
@@ -109,65 +120,6 @@ export function RegisterPasskey({
     }
 
     router.push("/passkey?" + params);
-  }
-
-  function runCeremony() {
-    if (ceremony.current) {
-      return;
-    }
-
-    // Require either sessionId or userId
-    if (!sessionId && !userId) {
-      setError("Missing session or user information");
-      return;
-    }
-
-    const controller = new AbortController();
-    ceremony.current = controller;
-    setError("");
-    setLoading(true);
-
-    const isCurrent = () => ceremony.current === controller;
-    // Ignored once this ceremony was aborted or replaced.
-    const report: ReportError = (message) => {
-      if (isCurrent()) {
-        setError(message);
-      }
-    };
-
-    void (async () => {
-      let navigating = false;
-      try {
-        const registration = await startRegistration(report);
-        if (!registration || !isCurrent()) {
-          return;
-        }
-
-        const credential = await createCredential(registration.options, controller.signal, report);
-        if (!credential || !isCurrent()) {
-          return;
-        }
-
-        navigating = await submitVerification(registration.passkeyId, credential, isCurrent, report);
-      } finally {
-        // While the page navigates away after a successful verification, keep Continue
-        // disabled and the ceremony current, so no new registration starts.
-        if (isCurrent() && !navigating) {
-          ceremony.current = null;
-          setLoading(false);
-        }
-      }
-    })();
-  }
-
-  function abortCeremony() {
-    ceremony.current?.abort();
-    ceremony.current = null;
-  }
-
-  function releaseCeremony() {
-    ceremony.current = null;
-    setLoading(false);
   }
 
   async function startRegistration(report: ReportError): Promise<Registration | undefined> {
