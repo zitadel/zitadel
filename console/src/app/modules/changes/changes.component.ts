@@ -1,5 +1,6 @@
 import { KeyValue } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 import { BehaviorSubject, from, Observable, of } from 'rxjs';
 import { catchError, debounceTime, scan, take, tap } from 'rxjs/operators';
@@ -76,7 +77,50 @@ export class ChangesComponent implements OnInit {
     private readonly mgmtUserService: ManagementService,
     private readonly authUserService: GrpcAuthService,
     private readonly destroyRef: DestroyRef,
+    private readonly router: Router,
   ) {}
+
+  public openEventViewer(date?: Timestamp.AsObject, eventType?: string): void {
+    const filter: Record<string, any> = {};
+
+    const aggregateTypeMap: Partial<Record<ChangeType, string>> = {
+      [ChangeType.USER]: 'user',
+      [ChangeType.MYUSER]: 'user',
+      [ChangeType.ORG]: 'org',
+      [ChangeType.PROJECT]: 'project',
+      [ChangeType.PROJECT_GRANT]: 'projectgrant',
+      [ChangeType.APP]: 'app',
+    };
+
+    const aggType = aggregateTypeMap[this.changeType];
+    if (aggType) {
+      filter['aggregateTypesList'] = [{ type: aggType }];
+    }
+
+    const aggId =
+      this.changeType === ChangeType.APP || this.changeType === ChangeType.PROJECT_GRANT
+        ? this.secId || this.id
+        : this.id;
+    if (aggId) {
+      filter['aggregateId'] = aggId;
+    }
+
+    if (eventType) {
+      filter['eventTypesList'] = [{ type: eventType }];
+    }
+
+    if (date) {
+      const eventDate = new Date(date.seconds * 1000);
+      const since = new Date(eventDate.getTime() - 60_000);
+      const until = new Date(eventDate.getTime() + 60_000);
+      filter['creationDateSince'] = since.toISOString();
+      filter['creationDateUntil'] = until.toISOString();
+    }
+
+    this.router.navigate(['/events'], {
+      queryParams: { filter: encodeURIComponent(JSON.stringify(filter)) },
+    });
+  }
 
   ngOnInit(): void {
     this.init();

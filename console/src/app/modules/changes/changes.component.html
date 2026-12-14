@@ -1,5 +1,13 @@
 <div class="change-header">
   <span class="ch-header">{{ 'CHANGES.LISTTITLE' | translate }}</span>
+  <button
+    mat-icon-button
+    (click)="openEventViewer()"
+    matTooltip="Open in Event Viewer"
+    aria-label="Open in Event Viewer"
+  >
+    <i class="las la-external-link-alt"></i>
+  </button>
 </div>
 
 <div class="scroll-container">
