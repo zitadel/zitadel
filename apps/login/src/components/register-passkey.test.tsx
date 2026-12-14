@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { RegisterPasskey } from "./register-passkey";
 
@@ -17,9 +18,49 @@ vi.mock("@/lib/actions/passkeys", () => ({
   verifyPasskeyRegistration: vi.fn(),
 }));
 
+const registration = () => ({
+  passkeyId: "passkey-1",
+  publicKeyCredentialCreationOptions: {
+    publicKey: {
+      challenge: "Y2hhbGxlbmdl",
+      user: { id: "dXNlcg" },
+      excludeCredentials: [{ id: "Y3JlZA", type: "public-key" }],
+    },
+  },
+});
+
+const buffer = new Uint8Array([1, 2, 3]).buffer;
+const credential = {
+  id: "cred-1",
+  type: "public-key",
+  rawId: buffer,
+  response: { attestationObject: buffer, clientDataJSON: buffer },
+};
+
+const domError = (name: string) => Object.assign(new Error(name), { name });
+
 describe("RegisterPasskey", () => {
   let registerPasskeyLink: any;
   let verifyPasskeyRegistration: any;
+  let create: ReturnType<typeof vi.fn>;
+
+  // Keeps navigator.credentials.create() pending until the test settles it.
+  const holdPrompt = () => {
+    const prompt: {
+      signal?: AbortSignal;
+      resolve: (value: unknown) => void;
+      reject: (reason: unknown) => void;
+    } = { resolve: () => {}, reject: () => {} };
+    create.mockImplementation(
+      (options: CredentialCreationOptions) =>
+        new Promise((resolve, reject) => {
+          prompt.signal = options.signal ?? undefined;
+          prompt.resolve = resolve;
+          prompt.reject = reject;
+        }),
+    );
+    return prompt;
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -27,24 +68,15 @@ describe("RegisterPasskey", () => {
     registerPasskeyLink = vi.mocked(actions.registerPasskeyLink);
     verifyPasskeyRegistration = vi.mocked(actions.verifyPasskeyRegistration);
 
-    registerPasskeyLink.mockResolvedValue({
-      passkeyId: "passkey-1",
-      publicKeyCredentialCreationOptions: { publicKey: { challenge: "Y2hhbGxlbmdl", user: { id: "dXNlcg" } } },
-    });
+    registerPasskeyLink.mockImplementation(async () => registration());
     verifyPasskeyRegistration.mockResolvedValue({ loginName: "user@example.com" });
 
-    const buffer = new Uint8Array([1, 2, 3]).buffer;
+    create = vi.fn().mockResolvedValue(credential);
     Object.defineProperty(navigator, "credentials", {
       configurable: true,
-      value: {
-        create: vi.fn().mockResolvedValue({
-          id: "cred-1",
-          type: "public-key",
-          rawId: buffer,
-          response: { attestationObject: buffer, clientDataJSON: buffer },
-        }),
-      },
+      value: { create },
     });
+    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(cleanup);
@@ -71,6 +103,7 @@ describe("RegisterPasskey", () => {
 
     const submit = screen.getByTestId("submit-button");
     await waitFor(() => expect(submit).not.toBeDisabled());
+    expect(registerPasskeyLink).not.toHaveBeenCalled();
     fireEvent.click(submit);
 
     await waitFor(() => expect(verifyPasskeyRegistration).toHaveBeenCalled());
@@ -92,5 +125,203 @@ describe("RegisterPasskey", () => {
 
     await waitFor(() => expect(screen.getByText("You have to verify your second factor first")).toBeInTheDocument());
     expect(push).not.toHaveBeenCalled();
+    expect(submit).not.toBeDisabled();
+  });
+
+  describe("one ceremony at a time", () => {
+    test("keeps Continue disabled and starts no second registration while the automatic prompt is open", async () => {
+      const prompt = holdPrompt();
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+      expect(submit).toBeDisabled();
+
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect(submit).toBeDisabled();
+
+      // iOS Safari passes taps to the page while the passkey sheet is open
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        prompt.resolve(credential);
+      });
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+    });
+
+    test("keeps Continue disabled while a ceremony started by Continue is open", async () => {
+      const prompt = holdPrompt();
+
+      render(<RegisterPasskey sessionId="session-1" isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+      expect(submit).not.toBeDisabled();
+
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect(submit).toBeDisabled();
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        prompt.reject(domError("NotAllowedError"));
+      });
+      await waitFor(() => expect(submit).not.toBeDisabled());
+    });
+
+    test("keeps Continue disabled while navigating after a successful registration", async () => {
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId("submit-button")).toBeDisabled();
+    });
+
+    test("re-enables Continue when the page is restored from the back/forward cache", async () => {
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(submit).toBeDisabled();
+
+      const pageShow = new Event("pageshow");
+      Object.defineProperty(pageShow, "persisted", { value: true });
+      act(() => {
+        window.dispatchEvent(pageShow);
+      });
+      expect(submit).not.toBeDisabled();
+    });
+
+    test("starts a single registration and prompt under strict mode", async () => {
+      const prompt = holdPrompt();
+
+      render(
+        <StrictMode>
+          <RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />
+        </StrictMode>,
+      );
+
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+      expect(prompt.signal?.aborted).toBe(false);
+    });
+
+    test("aborts the open prompt when skipping", async () => {
+      const prompt = holdPrompt();
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={true} />);
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+      fireEvent.click(screen.getByText("set.skip"));
+      expect(prompt.signal?.aborted).toBe(true);
+      expect(push).toHaveBeenCalledTimes(1);
+
+      // a late result of the aborted prompt is ignored
+      await act(async () => {
+        prompt.resolve(credential);
+      });
+      expect(verifyPasskeyRegistration).not.toHaveBeenCalled();
+      expect(push).toHaveBeenCalledTimes(1);
+    });
+
+    test("aborts the open prompt when the page is left another way", async () => {
+      const prompt = holdPrompt();
+
+      const { unmount } = render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+      unmount();
+      expect(prompt.signal?.aborted).toBe(true);
+
+      await act(async () => {
+        prompt.resolve(credential);
+      });
+      expect(verifyPasskeyRegistration).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("emailed code", () => {
+    // The server uses up the code when the registration starts, so a retry must not start another.
+    test("reuses the registration of the code when Continue retries a refused prompt", async () => {
+      create.mockRejectedValueOnce(domError("NotAllowedError"));
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+
+      await waitFor(() => expect(screen.getByText("set.errors.registrationCancelled")).toBeInTheDocument());
+      expect(submit).not.toBeDisabled();
+
+      fireEvent.click(submit);
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledTimes(2);
+      // the retry gets the same, unmodified options
+      const [first, second] = create.mock.calls.map(([options]) => options.publicKey);
+      expect(new Uint8Array(second.challenge)).toEqual(new Uint8Array(first.challenge));
+      expect(new Uint8Array(second.excludeCredentials[0].id)).toEqual(new Uint8Array(first.excludeCredentials[0].id));
+      expect(verifyPasskeyRegistration).toHaveBeenCalledWith(expect.objectContaining({ passkeyId: "passkey-1" }));
+    });
+
+    test("explains a used or expired link", async () => {
+      registerPasskeyLink.mockRejectedValue(new Error("Errors.User.Code.Invalid"));
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+
+      await waitFor(() => expect(screen.getByText("set.errors.linkInvalid")).toBeInTheDocument());
+      expect(create).not.toHaveBeenCalled();
+      expect(screen.getByTestId("submit-button")).not.toBeDisabled();
+    });
+
+    test("tries a failed registration again on Continue", async () => {
+      registerPasskeyLink.mockResolvedValueOnce({ error: "Could not create session" });
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+      const submit = screen.getByTestId("submit-button");
+
+      await waitFor(() => expect(screen.getByText("Could not create session")).toBeInTheDocument());
+      fireEvent.click(submit);
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(registerPasskeyLink).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("errors of the passkey prompt", () => {
+    test.each([
+      ["NotAllowedError", "set.errors.registrationCancelled"],
+      ["InvalidStateError", "set.errors.alreadyRegistered"],
+      ["UnknownError", "set.errors.registrationFailed"],
+    ])("shows a message for %s", async (name, message) => {
+      create.mockRejectedValue(domError(name));
+
+      render(<RegisterPasskey sessionId="session-1" isPrompt={false} />);
+      fireEvent.click(screen.getByTestId("submit-button"));
+
+      await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
+      expect(verifyPasskeyRegistration).not.toHaveBeenCalled();
+      expect(screen.getByTestId("submit-button")).not.toBeDisabled();
+    });
+
+    test("shows a message when the prompt returns no credential", async () => {
+      create.mockResolvedValue(null);
+
+      render(<RegisterPasskey sessionId="session-1" isPrompt={false} />);
+      fireEvent.click(screen.getByTestId("submit-button"));
+
+      await waitFor(() => expect(screen.getByText("set.errors.registrationFailed")).toBeInTheDocument());
+    });
+
+    test("shows a message when the verification request fails", async () => {
+      verifyPasskeyRegistration.mockRejectedValue(new Error("network"));
+
+      render(<RegisterPasskey sessionId="session-1" isPrompt={false} />);
+      fireEvent.click(screen.getByTestId("submit-button"));
+
+      await waitFor(() => expect(screen.getByText("set.errors.couldNotVerify")).toBeInTheDocument());
+      expect(push).not.toHaveBeenCalled();
+    });
   });
 });
