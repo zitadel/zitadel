@@ -17,6 +17,7 @@ import {
   registerPasskey,
   verifyPasskeyRegistration as zitadelVerifyPasskeyRegistration,
 } from "@/lib/server/zitadel";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { create } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { Checks, ChecksSchema, GetSessionResponse } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
@@ -152,7 +153,17 @@ export async function registerPasskeyLink(
     throw new Error("Could not determine user");
   }
 
-  return registerPasskey({ serviceConfig, userId: currentUserId, code: registerCode, domain: hostname });
+  try {
+    return await registerPasskey({ serviceConfig, userId: currentUserId, code: registerCode, domain: hostname });
+  } catch (error) {
+    // With an emailed code, InvalidArgument means the code is wrong, used already or expired:
+    // the server uses up the code when a registration starts.
+    if (!command.sessionId && error instanceof ConnectError && error.code === Code.InvalidArgument) {
+      const t = await getTranslations("passkey");
+      return { error: t("set.errors.linkInvalid") };
+    }
+    throw error;
+  }
 }
 
 export async function verifyPasskeyRegistration(command: VerifyPasskeyCommand) {

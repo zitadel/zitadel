@@ -156,8 +156,8 @@ export function RegisterPasskey({
       resp = await registerPasskeyLink(command);
     } catch (error) {
       console.error("Passkey registration error:", error);
-      // with an emailed code, this is most often a code that was used already or has expired
-      return { error: t(useCode ? "set.errors.linkInvalid" : "set.errors.couldNotRegister") };
+      // a used or expired emailed code comes back as an error result (set.errors.linkInvalid)
+      return { error: t("set.errors.couldNotRegister") };
     }
 
     if (resp && "error" in resp && resp.error) {

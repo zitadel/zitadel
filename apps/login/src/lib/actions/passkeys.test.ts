@@ -776,6 +776,45 @@ describe("registerPasskeyLink", () => {
       expect(result).toHaveProperty("passkeyId");
     });
   });
+  describe("emailed code", () => {
+    const codeCommand = { userId: "user-123", code: "code", codeId: "code-id" };
+
+    beforeEach(async () => {
+      const { getUserByID } = await import("@/lib/server/zitadel");
+      const { createSessionAndUpdateCookie } = await import("@/lib/server/session-cookie");
+      vi.mocked(getUserByID).mockResolvedValue({
+        user: { userId: "user-123", preferredLoginName: "max@zitadel.com" },
+      } as any);
+      vi.mocked(createSessionAndUpdateCookie).mockResolvedValue({ session: { id: "session-new" } } as any);
+    });
+
+    test("registers the passkey with the code", async () => {
+      mockRegisterPasskey.mockResolvedValue({ passkeyId: "passkey-1" });
+
+      const result = await registerPasskeyLink(codeCommand);
+
+      expect(result).toEqual({ passkeyId: "passkey-1" });
+      expect(mockRegisterPasskey).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user-123", code: { id: "code-id", code: "code" }, domain: "test.com" }),
+      );
+    });
+
+    // the server uses up the code when a registration starts, so a second one is rejected
+    test("explains a used or expired code", async () => {
+      mockRegisterPasskey.mockRejectedValue(new ConnectError("Errors.User.Code.Invalid", Code.InvalidArgument));
+
+      const result = await registerPasskeyLink(codeCommand);
+
+      expect(result).toEqual({ error: "set.errors.linkInvalid" });
+    });
+
+    test("does not blame the code for other errors", async () => {
+      const unavailable = new ConnectError("unavailable", Code.Unavailable);
+      mockRegisterPasskey.mockRejectedValue(unavailable);
+
+      await expect(registerPasskeyLink(codeCommand)).rejects.toBe(unavailable);
+    });
+  });
 });
 
 describe("verifyPasskeyRegistration", () => {

@@ -265,14 +265,25 @@ describe("RegisterPasskey", () => {
       expect(verifyPasskeyRegistration).toHaveBeenCalledWith(expect.objectContaining({ passkeyId: "passkey-1" }));
     });
 
-    test("explains a used or expired link", async () => {
-      registerPasskeyLink.mockRejectedValue(new Error("Errors.User.Code.Invalid"));
+    test("shows the server's message for a used or expired link", async () => {
+      registerPasskeyLink.mockResolvedValue({ error: "set.errors.linkInvalid" });
 
       render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
 
       await waitFor(() => expect(screen.getByText("set.errors.linkInvalid")).toBeInTheDocument());
       expect(create).not.toHaveBeenCalled();
       expect(screen.getByTestId("submit-button")).not.toBeDisabled();
+    });
+
+    // a network error or any other failure does not claim that the link is used up
+    test("shows a generic message when the registration request fails", async () => {
+      registerPasskeyLink.mockRejectedValue(new Error("network"));
+
+      render(<RegisterPasskey userId="user-1" code="code" codeId="code-id" isPrompt={false} />);
+
+      await waitFor(() => expect(screen.getByText("set.errors.couldNotRegister")).toBeInTheDocument());
+      expect(screen.queryByText("set.errors.linkInvalid")).toBeNull();
+      expect(create).not.toHaveBeenCalled();
     });
 
     test("tries a failed registration again on Continue", async () => {
