@@ -3,6 +3,7 @@ package smtp
 import (
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net"
 	"net/smtp"
 	"strings"
@@ -132,7 +133,7 @@ func hello(client *smtp.Client, ehloName string) (*smtp.Client, error) {
 	}
 	if err := client.Hello(ehloName); err != nil {
 		client.Close()
-		return nil, zerrors.ThrowInternal(err, "EMAIL-Hel0n", "Errors.SMTP.CouldNotCreateClient")
+		return nil, zerrors.ThrowInternal(fmt.Errorf("EHLO %s: %w", ehloName, err), "EMAIL-Hel0n", "Errors.SMTP.CouldNotCreateClient")
 	}
 	return client, nil
 }

@@ -27,8 +27,8 @@ func TestEhloName(t *testing.T) {
 	}
 }
 
-// serveRejectingLocalhost behaves like Google's SMTP relay: it closes the connection when greeted as "localhost".
-func serveRejectingLocalhost(t *testing.T) (addr string, greetings chan string) {
+// serveRejecting behaves like Google's SMTP relay: it closes the connection when greeted with the rejected name.
+func serveRejecting(t *testing.T, rejected string) (addr string, greetings chan string) {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -53,7 +53,7 @@ func serveRejectingLocalhost(t *testing.T) (addr string, greetings chan string) 
 			switch cmd {
 			case "EHLO", "HELO":
 				greetings <- line
-				if strings.EqualFold(strings.TrimSpace(line[4:]), "localhost") {
+				if strings.EqualFold(strings.TrimSpace(line[4:]), rejected) {
 					write("421 4.7.0 Try again later, closing connection. (EHLO)")
 					return
 				}
@@ -83,7 +83,7 @@ func TestConnectToSMTP_EhloName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			addr, greetings := serveRejectingLocalhost(t)
+			addr, greetings := serveRejecting(t, "localhost")
 			client, err := SMTP{Host: addr}.connectToSMTP(false, tt.ehloName)
 			require.NoError(t, err)
 			defer client.Close()
@@ -98,4 +98,13 @@ func TestConnectToSMTP_EhloName(t *testing.T) {
 			assert.NoError(t, client.Quit())
 		})
 	}
+}
+
+func TestConnectToSMTP_EhloRejected(t *testing.T) {
+	addr, greetings := serveRejecting(t, "accounts.example.com")
+	client, err := SMTP{Host: addr}.connectToSMTP(false, "accounts.example.com")
+	assert.Equal(t, "EHLO accounts.example.com", <-greetings)
+	require.Error(t, err)
+	assert.Nil(t, client)
+	assert.ErrorContains(t, err, "EHLO accounts.example.com")
 }
