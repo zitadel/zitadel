@@ -5,6 +5,7 @@ import { addIdpFlowProof } from "@/lib/server/fingerprint";
 import { getPublicHost } from "@/lib/server/host";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { ServiceConfig, startIdentityProviderFlow, startLDAPIdentityProviderFlow } from "@/lib/server/zitadel";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -135,12 +136,22 @@ export async function createNewSessionForLDAP(command: createNewSessionForLDAPCo
     }
   }
 
-  const response = await startLDAPIdentityProviderFlow({
-    serviceConfig,
-    idpId: command.idpId,
-    username: command.username,
-    password: command.password,
-  });
+  let response;
+  try {
+    response = await startLDAPIdentityProviderFlow({
+      serviceConfig,
+      idpId: command.idpId,
+      username: command.username,
+      password: command.password,
+    });
+  } catch (error) {
+    // A failed LDAP bind (wrong credentials) is answered by the API as a user error (InvalidArgument).
+    // Return it as a regular result instead of throwing, otherwise the server action ends in an HTTP 500.
+    if (error instanceof ConnectError && (error.code === Code.InvalidArgument || error.code === Code.Unauthenticated)) {
+      return { error: "Invalid username or password" };
+    }
+    throw error;
+  }
 
   if (!response || response.nextStep.case !== "idpIntent" || !response.nextStep.value) {
     return { error: "Could not start LDAP identity provider flow" };
