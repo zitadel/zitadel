@@ -1,12 +1,11 @@
 import "server-only";
 
-import { getPublicHost } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
 import { createSignedProof, isSignedProofValid } from "@/lib/server/signed-proof";
 import { getApplicationByClientId, getAuthRequest, ServiceConfig } from "@/lib/server/zitadel";
 import { Application } from "@zitadel/proto/zitadel/application/v2/application_pb";
 import { OIDCApplicationType } from "@zitadel/proto/zitadel/application/v2/oidc_pb";
-import { NextRequest } from "next/server";
+import { cookies } from "next/headers";
 
 const logger = createLogger("app-success-page");
 
@@ -76,8 +75,8 @@ export async function needsAppSuccessPage({
 }
 
 /**
- * The signed-in page in its app success mode: it shows a button that completes the
- * request and redirects to the application (see `app/(login)/signedin/continue/route.ts`).
+ * The signed-in page in its app success mode: it reads the callback URL from the app redirect
+ * cookie and shows it as a link to the application.
  */
 export function buildAppSuccessPageUrl({
   requestId,
@@ -95,14 +94,21 @@ export function buildAppSuccessPageUrl({
   return `/signedin?${params.toString()}`;
 }
 
-/** Cookie that lets the user tap "Continue" again after the browser blocked the first redirect. */
+/**
+ * Carries the callback URL of a completed request to the success page, so the URL (which holds
+ * the authorization code) never appears in a URL, the history or a log. httpOnly, scoped to the
+ * signed-in page, and short-lived.
+ */
 export const APP_REDIRECT_COOKIE_NAME = "zitadel.app-redirect";
-// Long enough for a second tap, well below the lifetime of an authorization code.
-export const APP_REDIRECT_COOKIE_MAX_AGE_SECONDS = 120;
+// Long enough to tap the link again or reload the page, below the lifetime of an authorization code.
+export const APP_REDIRECT_COOKIE_MAX_AGE_SECONDS = 300;
+// Browsers drop cookies over 4096 bytes (name, value and attributes). A callback URL with a very
+// long state would not reach the page, so such requests keep the direct redirect.
+const APP_REDIRECT_COOKIE_MAX_VALUE_LENGTH = 3500;
 
 /**
  * Serializes the callback URL of a completed request together with a signed proof that binds
- * it to the request and the session. Only the continue endpoint reads it back.
+ * it to the request and the session. Only the signed-in page reads it back.
  */
 export function createAppRedirectCookieValue(
   { requestId, sessionId, url }: { requestId: string; sessionId: string; url: string },
@@ -139,24 +145,67 @@ export function readAppRedirectCookieValue(
   }
 }
 
-/**
- * Unlike server actions, route handlers get no origin check from Next.js. The session cookies are
- * SameSite=Lax by default, which already keeps them out of a cross-site POST, but with iframe
- * embedding they are SameSite=None, so the origin is checked here as well.
- */
-export function isSameOriginRequest(request: NextRequest): boolean {
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite) {
-    return fetchSite === "same-origin";
-  }
+type AppRedirectCookie = {
+  name: string;
+  value: string;
+  httpOnly: true;
+  path: string;
+  sameSite: "lax";
+  secure: boolean;
+  maxAge: number;
+};
 
-  const origin = request.headers.get("origin");
-  if (!origin) {
-    return false;
+/**
+ * The app redirect cookie for a completed request, or undefined if the callback URL is too
+ * long to be stored (the caller then redirects to the application directly).
+ */
+export function buildAppRedirectCookie(
+  binding: { requestId: string; sessionId: string; url: string },
+  now: number = Date.now(),
+): AppRedirectCookie | undefined {
+  const value = createAppRedirectCookieValue(binding, now);
+  if (encodeURIComponent(value).length > APP_REDIRECT_COOKIE_MAX_VALUE_LENGTH) {
+    logger.warn("Callback URL too long for the app success page, redirecting directly", {
+      requestId: binding.requestId,
+    });
+    return undefined;
   }
-  try {
-    return new URL(origin).host === getPublicHost(request.headers);
-  } catch {
-    return false;
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  return {
+    name: APP_REDIRECT_COOKIE_NAME,
+    value,
+    httpOnly: true,
+    path: `${basePath}/signedin`,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: APP_REDIRECT_COOKIE_MAX_AGE_SECONDS,
+  };
+}
+
+/**
+ * For server actions: stores the callback URL for the success page and returns the page's URL,
+ * or undefined if the URL cannot be stored.
+ */
+export async function setAppRedirectCookie({
+  requestId,
+  sessionId,
+  organization,
+  url,
+}: {
+  requestId: string;
+  sessionId: string;
+  organization?: string;
+  url: string;
+}): Promise<string | undefined> {
+  const cookie = buildAppRedirectCookie({ requestId, sessionId, url });
+  if (!cookie) {
+    return undefined;
   }
+  (await cookies()).set(cookie);
+  return buildAppSuccessPageUrl({ requestId, sessionId, organization });
+}
+
+/** For the signed-in page: the stored callback URL for this request and session, if any. */
+export async function getAppRedirectUrl(binding: { requestId: string; sessionId: string }): Promise<string | undefined> {
+  return readAppRedirectCookieValue((await cookies()).get(APP_REDIRECT_COOKIE_NAME)?.value, binding);
 }

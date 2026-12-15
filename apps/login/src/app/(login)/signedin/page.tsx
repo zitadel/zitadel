@@ -1,10 +1,11 @@
 import { Alert, AlertType } from "@/components/alert";
-import { AppSuccessForm } from "@/components/app-success-form";
+import { AppSuccessLink } from "@/components/app-success-link";
 import { Button, ButtonVariants } from "@/components/button";
 import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
-import { needsAppSuccessPage } from "@/lib/server/app-success-page";
+import { isSafeRedirectUri } from "@/lib/client-utils";
+import { getAppRedirectUrl } from "@/lib/server/app-success-page";
 import { resolveRedirectUri } from "@/lib/server/next-url";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession, loadSessionById } from "@/lib/server/session";
@@ -25,7 +26,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const { loginName, requestId, organization, sessionId, error } = searchParams;
+  const { loginName, requestId, organization, sessionId } = searchParams;
 
   const branding = await getBrandingSettings({ serviceConfig, organization });
 
@@ -33,14 +34,13 @@ export default async function Page(props: { searchParams: Promise<any> }) {
     ? await loadSessionById(serviceConfig, sessionId, organization)
     : await loadMostRecentSession({ serviceConfig, sessionParams: { loginName, organization } });
 
-  // Native apps get this page before the redirect to the app, like the Go login's success page.
-  // Decided on the server from the application's configuration, never from the URL alone.
-  const showAppSuccess =
-    typeof requestId === "string" &&
-    requestId.startsWith("oidc_") &&
-    typeof sessionId === "string" &&
-    !!sessionId &&
-    (await needsAppSuccessPage({ serviceConfig, requestId }));
+  // Native apps get this page with the callback URL of the completed request, like the Go login's
+  // success page. The URL comes from a signed, httpOnly cookie bound to this request and session.
+  const appRedirectUrl =
+    typeof requestId === "string" && requestId.startsWith("oidc_") && typeof sessionId === "string" && sessionId
+      ? await getAppRedirectUrl({ requestId, sessionId })
+      : undefined;
+  const showAppSuccess = !!appRedirectUrl && isSafeRedirectUri(appRedirectUrl);
 
   let loginSettings;
   if (!requestId) {
@@ -83,20 +83,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           </Alert>
         )}
 
-        {showAppSuccess && error && (
-          <Alert>
-            <Translated i18nKey="error.description" namespace="signedin" />
-          </Alert>
-        )}
-
-        {showAppSuccess && (
-          <AppSuccessForm
-            requestId={requestId}
-            sessionId={sessionId}
-            organization={typeof organization === "string" && organization ? organization : undefined}
-            autoSubmit={!error}
-          />
-        )}
+        {showAppSuccess && appRedirectUrl && <AppSuccessLink requestId={requestId} url={appRedirectUrl} />}
 
         {redirectUri && !isSamePage && (
           <div className="mt-8 flex w-full flex-row items-center">

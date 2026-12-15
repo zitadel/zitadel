@@ -1149,6 +1149,8 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
 
   async function setup(prompt: number[]) {
     vi.clearAllMocks();
+    vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
     const zitadel = await import("@/lib/server/zitadel");
     const serviceUrl = await import("@/lib/server/service-url");
     const sessionModule = await import("@/lib/server/session");
@@ -1166,6 +1168,10 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
     return { zitadel, appSuccess };
   }
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   function params() {
     return makeBaseParams({ sessions: [session], sessionCookies: [makeCookie("session-1")] });
   }
@@ -1173,7 +1179,7 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
   test.each([
     ["an existing session", []],
     ["prompt=none", [Prompt.NONE]],
-  ])("sends a native app with %s to the success page", async (_, prompt) => {
+  ])("completes the request and sends a native app with %s to the success page", async (_, prompt) => {
     const { zitadel, appSuccess } = await setup(prompt);
     vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
 
@@ -1184,7 +1190,12 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
       "https://example.com/ui/v2/login/signedin?requestId=oidc_abc123&sessionId=session-1&organization=org-1",
     );
     expect(appSuccess.needsAppSuccessPageForClient).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
-    expect(zitadel.createCallback).not.toHaveBeenCalled();
+    expect(zitadel.createCallback).toHaveBeenCalled();
+    const cookie = response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME);
+    expect(cookie?.path).toBe("/ui/v2/login/signedin");
+    expect(appSuccess.readAppRedirectCookieValue(cookie?.value, { requestId: "oidc_abc123", sessionId: "session-1" })).toBe(
+      "com.example.app://callback?code=abc",
+    );
   });
 
   test.each([
@@ -1198,5 +1209,6 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
 
     expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
     expect(zitadel.createCallback).toHaveBeenCalled();
+    expect(response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
   });
 });

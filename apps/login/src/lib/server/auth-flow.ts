@@ -30,7 +30,6 @@ async function loadSessions({ serviceConfig, ids }: { serviceConfig: ServiceConf
  */
 export async function completeAuthFlow(
   command: AuthFlowParams,
-  options?: { skipAppSuccessPage?: boolean },
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {
   const { sessionId, requestId } = command;
 
@@ -53,7 +52,6 @@ export async function completeAuthFlow(
       sessionId,
       sessions,
       sessionCookies,
-      skipAppSuccessPage: options?.skipAppSuccessPage,
     });
 
     // Safety net - ensure we always return a valid object

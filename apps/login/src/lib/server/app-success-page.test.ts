@@ -1,16 +1,16 @@
 import {
   APP_REDIRECT_COOKIE_MAX_AGE_SECONDS,
+  APP_REDIRECT_COOKIE_NAME,
+  buildAppRedirectCookie,
   buildAppSuccessPageUrl,
   createAppRedirectCookieValue,
   hasAppSuccessPage,
-  isSameOriginRequest,
   needsAppSuccessPage,
   needsAppSuccessPageForClient,
   readAppRedirectCookieValue,
 } from "@/lib/server/app-success-page";
 import * as zitadelModule from "@/lib/server/zitadel";
 import { OIDCApplicationType } from "@zitadel/proto/zitadel/application/v2/oidc_pb";
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/server/zitadel");
@@ -122,31 +122,23 @@ describe("app redirect cookie", () => {
   it.each([undefined, "", "not json", "null", "{}"])("rejects %j", (value) => {
     expect(readAppRedirectCookieValue(value, binding)).toBeUndefined();
   });
-});
 
-describe("isSameOriginRequest", () => {
-  function request(headers: Record<string, string>) {
-    return new NextRequest("https://login.example.com/signedin/continue", {
-      method: "POST",
-      headers: { host: "login.example.com", ...headers },
+  it("is an httpOnly cookie scoped to the signed-in page under the base path", () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+
+    const cookie = buildAppRedirectCookie({ ...binding, url });
+
+    expect(cookie).toMatchObject({
+      name: APP_REDIRECT_COOKIE_NAME,
+      httpOnly: true,
+      path: "/ui/v2/login/signedin",
+      sameSite: "lax",
+      maxAge: APP_REDIRECT_COOKIE_MAX_AGE_SECONDS,
     });
-  }
-
-  it("accepts a same-origin fetch", () => {
-    expect(isSameOriginRequest(request({ "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(readAppRedirectCookieValue(cookie!.value, binding)).toBe(url);
   });
 
-  it.each(["cross-site", "same-site", "none"])("rejects sec-fetch-site %s", (site) => {
-    expect(isSameOriginRequest(request({ "sec-fetch-site": site, origin: "https://login.example.com" }))).toBe(false);
-  });
-
-  it("falls back to the origin header", () => {
-    expect(isSameOriginRequest(request({ origin: "https://login.example.com" }))).toBe(true);
-    expect(isSameOriginRequest(request({ origin: "https://evil.example.com" }))).toBe(false);
-    expect(isSameOriginRequest(request({ origin: "null" }))).toBe(false);
-  });
-
-  it("rejects a request without origin information", () => {
-    expect(isSameOriginRequest(request({}))).toBe(false);
+  it("is not built for a callback URL too long for a cookie", () => {
+    expect(buildAppRedirectCookie({ ...binding, url: `${url}&state=${"x".repeat(4000)}` })).toBeUndefined();
   });
 });

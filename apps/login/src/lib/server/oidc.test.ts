@@ -1,9 +1,12 @@
 import * as loginnameModule from "@/lib/actions/loginname";
+import { APP_REDIRECT_COOKIE_NAME, readAppRedirectCookieValue } from "@/lib/server/app-success-page";
 import { loginWithOIDCAndSession } from "@/lib/server/oidc";
 import * as sessionModule from "@/lib/server/session";
 import * as zitadelModule from "@/lib/server/zitadel";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const cookieSet = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: cookieSet }) }));
 vi.mock("@/lib/server/session");
 vi.mock("@/lib/server/zitadel");
 vi.mock("@/lib/actions/loginname");
@@ -296,16 +299,20 @@ describe("loginWithOIDCAndSession", () => {
         value: { applicationType: 2, skipNativeAppSuccessPage: false },
       },
     } as any;
+    const callbackUrl = "com.example.app://callback?code=abc";
 
     beforeEach(() => {
+      vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
       vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
       vi.mocked(zitadelModule.getAuthRequest).mockResolvedValue({ authRequest: { clientId: "client-1" } } as any);
-      vi.mocked(zitadelModule.createCallback).mockResolvedValue({
-        callbackUrl: "com.example.app://callback?code=abc",
-      } as any);
+      vi.mocked(zitadelModule.createCallback).mockResolvedValue({ callbackUrl } as any);
     });
 
-    it("sends a native app to the success page instead of completing the request", async () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("completes the request and sends a native app to the success page with the callback in a cookie", async () => {
       vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
 
       const result = await loginWithOIDCAndSession({
@@ -319,24 +326,14 @@ describe("loginWithOIDCAndSession", () => {
       expect(result).toEqual({
         redirect: `/signedin?requestId=oidc_${mockAuthRequest}&sessionId=${mockSessionId}&organization=org-123`,
       });
+      expect(zitadelModule.createCallback).toHaveBeenCalled();
       expect(zitadelModule.getApplicationByClientId).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
-      expect(zitadelModule.createCallback).not.toHaveBeenCalled();
-    });
-
-    it("completes the request when called from the success page", async () => {
-      vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
-
-      const result = await loginWithOIDCAndSession({
-        serviceConfig: { baseUrl: mockServiceUrl },
-        authRequest: mockAuthRequest,
-        sessionId: mockSessionId,
-        sessions: mockSessions,
-        sessionCookies: mockCookies,
-        skipAppSuccessPage: true,
-      });
-
-      expect(result).toEqual({ redirect: "com.example.app://callback?code=abc" });
-      expect(zitadelModule.getApplicationByClientId).not.toHaveBeenCalled();
+      expect(cookieSet).toHaveBeenCalledTimes(1);
+      const cookie = cookieSet.mock.calls[0][0];
+      expect(cookie.name).toBe(APP_REDIRECT_COOKIE_NAME);
+      expect(
+        readAppRedirectCookieValue(cookie.value, { requestId: `oidc_${mockAuthRequest}`, sessionId: mockSessionId }),
+      ).toBe(callbackUrl);
     });
 
     it("redirects directly when the native app skips the success page", async () => {
@@ -355,10 +352,11 @@ describe("loginWithOIDCAndSession", () => {
         sessionCookies: mockCookies,
       });
 
-      expect(result).toEqual({ redirect: "com.example.app://callback?code=abc" });
+      expect(result).toEqual({ redirect: callbackUrl });
+      expect(cookieSet).not.toHaveBeenCalled();
     });
 
-    it("does not send an invalid session to the success page", async () => {
+    it("does not complete the request or show the page for an invalid session", async () => {
       vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
       vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ redirect: "/password" });
       vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
@@ -372,7 +370,8 @@ describe("loginWithOIDCAndSession", () => {
       });
 
       expect(result).toEqual({ redirect: "/password" });
-      expect(zitadelModule.getApplicationByClientId).not.toHaveBeenCalled();
+      expect(zitadelModule.createCallback).not.toHaveBeenCalled();
+      expect(cookieSet).not.toHaveBeenCalled();
     });
   });
 });
