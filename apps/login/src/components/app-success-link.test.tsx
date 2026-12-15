@@ -1,5 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
-import { StrictMode } from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppSuccessLink } from "./app-success-link";
 
@@ -13,7 +12,6 @@ describe("AppSuccessLink", () => {
   let hrefSetter: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    window.sessionStorage.clear();
     hrefSetter = vi.fn();
     vi.spyOn(window, "location", "get").mockReturnValue({
       set href(value: string) {
@@ -27,38 +25,20 @@ describe("AppSuccessLink", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the callback URL as a link", () => {
-    const { getByTestId } = render(<AppSuccessLink requestId="oidc_1" url={url} />);
+  it("redirects to the app when the page loads", () => {
+    render(<AppSuccessLink url={url} />);
 
-    const link = getByTestId("app-success-continue");
-    expect(link.tagName).toBe("A");
-    expect(link.getAttribute("href")).toBe(url);
-  });
-
-  it("redirects once on load, also in strict mode", () => {
-    render(
-      <StrictMode>
-        <AppSuccessLink requestId="oidc_1" url={url} />
-      </StrictMode>,
-    );
-
-    expect(hrefSetter).toHaveBeenCalledTimes(1);
     expect(hrefSetter).toHaveBeenCalledWith(url);
   });
 
-  it("does not redirect again after a reload of the same request", () => {
-    render(<AppSuccessLink requestId="oidc_1" url={url} />);
-    cleanup();
-    render(<AppSuccessLink requestId="oidc_1" url={url} />);
+  it("renders the callback URL as a plain link that stays usable after clicks", () => {
+    const { getByTestId } = render(<AppSuccessLink url={url} />);
 
-    expect(hrefSetter).toHaveBeenCalledTimes(1);
-  });
-
-  it("redirects for another request", () => {
-    render(<AppSuccessLink requestId="oidc_1" url={url} />);
-    cleanup();
-    render(<AppSuccessLink requestId="oidc_2" url={url} />);
-
-    expect(hrefSetter).toHaveBeenCalledTimes(2);
+    const link = getByTestId("app-success-continue");
+    expect(link.tagName).toBe("A");
+    fireEvent.click(link);
+    fireEvent.click(link);
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.hasAttribute("aria-disabled")).toBe(false);
   });
 });

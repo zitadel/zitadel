@@ -83,7 +83,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           </Alert>
         )}
 
-        {showAppSuccess && appRedirectUrl && <AppSuccessLink requestId={requestId} url={appRedirectUrl} />}
+        {showAppSuccess && appRedirectUrl && <AppSuccessLink url={appRedirectUrl} />}
 
         {redirectUri && !isSamePage && (
           <div className="mt-8 flex w-full flex-row items-center">

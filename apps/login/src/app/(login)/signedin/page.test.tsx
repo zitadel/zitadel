@@ -112,10 +112,7 @@ describe("signedin page", () => {
       searchParams: Promise.resolve({ requestId: "oidc_123", sessionId: "session-1", organization: "org-1" }),
     });
 
-    expect(findElement(result, AppSuccessLink)?.props).toEqual({
-      requestId: "oidc_123",
-      url: "com.example.app://callback?code=abc",
-    });
+    expect(findElement(result, AppSuccessLink)?.props).toEqual({ url: "com.example.app://callback?code=abc" });
     expect(appSuccess.getAppRedirectUrl).toHaveBeenCalledWith({ requestId: "oidc_123", sessionId: "session-1" });
     expect(client.resolveRedirectUri).not.toHaveBeenCalled();
   });
