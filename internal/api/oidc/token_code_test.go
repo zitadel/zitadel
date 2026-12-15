@@ -69,8 +69,7 @@ func TestServer_codeExchangeV1_rejected(t *testing.T) {
 	}
 }
 
-// A confidential client redeeming a code with no stored code_challenge, but sending a
-// code_verifier anyway, must be rejected rather than silently ignored.
+// A verifier with no stored challenge used to be ignored for confidential clients.
 func TestServer_codeExchangeV1_pkceDowngrade(t *testing.T) {
 	authReq := &domain.AuthRequest{
 		ApplicationID: "clientID",
@@ -95,7 +94,7 @@ func TestServer_codeExchangeV1_pkceDowngrade(t *testing.T) {
 	}
 }
 
-// Same case as above, for the v2 code exchange path.
+// Same, for the v2 exchange path.
 func TestCodeExchangeComplianceChecker_pkceDowngrade(t *testing.T) {
 	client := &Client{client: &query.OIDCClient{ClientID: "clientID"}}
 	req := &oidc.AccessTokenRequest{
