@@ -1188,7 +1188,7 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
     );
     expect(appSuccess.needsAppSuccessPageForClient).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
     expect(zitadel.createCallback).toHaveBeenCalled();
-    const cookie = response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME);
+    const cookie = response.cookies.get("zitadel.app-redirect.oidc_abc123");
     expect(cookie?.path).toBe("/ui/v2/login/signedin");
     expect(appSuccess.readAppRedirectCookieValue(cookie?.value, { requestId: "oidc_abc123", sessionId: "session-1" })).toBe(
       "com.example.app://callback?code=abc",
@@ -1206,7 +1206,7 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
 
     expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
     expect(zitadel.createCallback).toHaveBeenCalled();
-    expect(response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
+    expect(response.cookies.get("zitadel.app-redirect.oidc_abc123")).toBeUndefined();
   });
 
   test("redirects a native app with prompt=none directly, without any UI", async () => {
@@ -1218,6 +1218,6 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
     expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
     expect(zitadel.createCallback).toHaveBeenCalled();
     expect(appSuccess.needsAppSuccessPageForClient).not.toHaveBeenCalled();
-    expect(response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
+    expect(response.cookies.get("zitadel.app-redirect.oidc_abc123")).toBeUndefined();
   });
 });

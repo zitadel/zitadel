@@ -100,9 +100,17 @@ export function buildAppSuccessPageUrl({
 /**
  * Carries the callback URL of a completed request to the success page, so the URL (which holds
  * the authorization code) never appears in a URL, the history or a log. httpOnly, scoped to the
- * signed-in page, and short-lived.
+ * signed-in page, and short-lived. One cookie per request, so logins in several tabs at the same
+ * time keep their own callback URL.
  */
-export const APP_REDIRECT_COOKIE_NAME = "zitadel.app-redirect";
+const APP_REDIRECT_COOKIE_PREFIX = "zitadel.app-redirect.";
+// Login request IDs are `oidc_` followed by the auth request ID; anything else cannot name a cookie.
+const APP_REDIRECT_REQUEST_ID_PATTERN = /^oidc_[A-Za-z0-9_-]{1,128}$/;
+
+/** The name of the app redirect cookie of a login request, or undefined for an invalid request ID. */
+export function appRedirectCookieName(requestId: string): string | undefined {
+  return APP_REDIRECT_REQUEST_ID_PATTERN.test(requestId) ? `${APP_REDIRECT_COOKIE_PREFIX}${requestId}` : undefined;
+}
 // Long enough to tap the link again or reload the page, below the lifetime of an authorization code.
 export const APP_REDIRECT_COOKIE_MAX_AGE_SECONDS = 300;
 // Browsers drop cookies over 4096 bytes (name, value and attributes). A callback URL with a very
@@ -160,12 +168,17 @@ type AppRedirectCookie = {
 
 /**
  * The app redirect cookie for a completed request, or undefined if the callback URL is too
- * long to be stored (the caller then redirects to the application directly).
+ * long to be stored or the request ID is invalid (the caller then redirects to the application
+ * directly).
  */
 export function buildAppRedirectCookie(
   binding: { requestId: string; sessionId: string; url: string },
   now: number = Date.now(),
 ): AppRedirectCookie | undefined {
+  const name = appRedirectCookieName(binding.requestId);
+  if (!name) {
+    return undefined;
+  }
   const value = createAppRedirectCookieValue(binding, now);
   if (encodeURIComponent(value).length > APP_REDIRECT_COOKIE_MAX_VALUE_LENGTH) {
     logger.warn("Callback URL too long for the app success page, redirecting directly", {
@@ -175,7 +188,7 @@ export function buildAppRedirectCookie(
   }
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
   return {
-    name: APP_REDIRECT_COOKIE_NAME,
+    name,
     value,
     httpOnly: true,
     path: `${basePath}/signedin`,
@@ -210,5 +223,9 @@ export async function setAppRedirectCookie({
 
 /** For the signed-in page: the stored callback URL for this request and session, if any. */
 export async function getAppRedirectUrl(binding: { requestId: string; sessionId: string }): Promise<string | undefined> {
-  return readAppRedirectCookieValue((await cookies()).get(APP_REDIRECT_COOKIE_NAME)?.value, binding);
+  const name = appRedirectCookieName(binding.requestId);
+  if (!name) {
+    return undefined;
+  }
+  return readAppRedirectCookieValue((await cookies()).get(name)?.value, binding);
 }

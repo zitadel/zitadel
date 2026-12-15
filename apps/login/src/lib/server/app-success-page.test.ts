@@ -1,6 +1,6 @@
 import {
   APP_REDIRECT_COOKIE_MAX_AGE_SECONDS,
-  APP_REDIRECT_COOKIE_NAME,
+  appRedirectCookieName,
   buildAppRedirectCookie,
   buildAppSuccessPageUrl,
   createAppRedirectCookieValue,
@@ -140,7 +140,7 @@ describe("app redirect cookie", () => {
     const cookie = buildAppRedirectCookie({ ...binding, url });
 
     expect(cookie).toMatchObject({
-      name: APP_REDIRECT_COOKIE_NAME,
+      name: `zitadel.app-redirect.${binding.requestId}`,
       httpOnly: true,
       path: "/ui/v2/login/signedin",
       sameSite: "lax",
@@ -148,6 +148,21 @@ describe("app redirect cookie", () => {
     });
     expect(readAppRedirectCookieValue(cookie!.value, binding)).toBe(url);
   });
+
+  it("is named per request, so parallel logins keep their own callback URL", () => {
+    const other = buildAppRedirectCookie({ requestId: "oidc_other", sessionId: binding.sessionId, url });
+
+    expect(other?.name).toBe("zitadel.app-redirect.oidc_other");
+    expect(other?.name).not.toBe(buildAppRedirectCookie({ ...binding, url })?.name);
+  });
+
+  it.each(["saml_1", "oidc_", "oidc_a;b", "oidc_a=b", `oidc_${"1".repeat(200)}`])(
+    "has no name for the invalid request ID %j",
+    (requestId) => {
+      expect(appRedirectCookieName(requestId)).toBeUndefined();
+      expect(buildAppRedirectCookie({ requestId, sessionId: binding.sessionId, url })).toBeUndefined();
+    },
+  );
 
   it("is not built for a callback URL too long for a cookie", () => {
     expect(buildAppRedirectCookie({ ...binding, url: `${url}&state=${"x".repeat(4000)}` })).toBeUndefined();
