@@ -30,6 +30,8 @@ describe("POST /signedin/continue", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
+    // the base path of ZITADEL Cloud and the official container image
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
   });
 
   afterEach(() => {
@@ -49,7 +51,7 @@ describe("POST /signedin/continue", () => {
     );
     const cookie = response.cookies.get(APP_REDIRECT_COOKIE_NAME);
     expect(cookie?.httpOnly).toBe(true);
-    expect(cookie?.path).toBe("/signedin/continue");
+    expect(cookie?.path).toBe("/ui/v2/login/signedin/continue");
   });
 
   it("rejects a cross-site post", async () => {
@@ -99,7 +101,7 @@ describe("POST /signedin/continue", () => {
     );
 
     expect(authFlowModule.completeAuthFlow).toHaveBeenCalled();
-    expect(response.headers.get("location")).toBe("https://login.example.com/signedin?loginName=user");
+    expect(response.headers.get("location")).toBe("https://login.example.com/ui/v2/login/signedin?loginName=user");
   });
 
   it("follows a relative redirect, e.g. to re-authenticate", async () => {
@@ -108,7 +110,7 @@ describe("POST /signedin/continue", () => {
     const response = await POST(postRequest({ requestId: "oidc_1", sessionId: "s1" }));
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("https://login.example.com/password?loginName=user");
+    expect(response.headers.get("location")).toBe("https://login.example.com/ui/v2/login/password?loginName=user");
     expect(response.cookies.get(APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
   });
 
@@ -127,7 +129,7 @@ describe("POST /signedin/continue", () => {
 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(
-      "https://login.example.com/signedin?requestId=oidc_1&sessionId=s1&organization=o1&error=app-redirect",
+      "https://login.example.com/ui/v2/login/signedin?requestId=oidc_1&sessionId=s1&organization=o1&error=app-redirect",
     );
   });
 });

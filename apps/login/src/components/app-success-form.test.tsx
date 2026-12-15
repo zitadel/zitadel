@@ -21,6 +21,7 @@ describe("AppSuccessForm", () => {
   });
 
   it("posts the request and session to the continue endpoint", () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "");
     const { container } = render(<AppSuccessForm requestId="oidc_1" sessionId="s1" organization="o1" autoSubmit={false} />);
 
     const form = container.querySelector("form")!;
