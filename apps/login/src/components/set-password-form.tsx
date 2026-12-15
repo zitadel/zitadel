@@ -4,6 +4,7 @@ import { lowerCaseValidator, numberValidator, symbolValidator, upperCaseValidato
 import { changePassword, resetPassword, sendPassword } from "@/lib/actions/password";
 import { handleServerActionResponse } from "@/lib/client-utils";
 import { useSettledAction } from "@/lib/settled-action";
+import { useResendCooldown } from "@/lib/use-resend-cooldown";
 import { create } from "@zitadel/client";
 import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
@@ -16,8 +17,8 @@ import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
 import { TextInput } from "./input";
 import { PasswordComplexity } from "./password-complexity";
+import { ResendButton } from "./resend-button";
 import { Spinner } from "./spinner";
-import { TextButton } from "./text-button";
 import { Translated } from "./translated";
 
 type Inputs =
@@ -37,6 +38,8 @@ type Props = {
   defaultOrganization?: string;
   requestId?: string;
   codeRequired: boolean;
+  /** a reset code was just sent before arriving here, so start the resend cooldown */
+  codeSent?: boolean;
 };
 
 export function SetPasswordForm({
@@ -48,6 +51,7 @@ export function SetPasswordForm({
   userId,
   code,
   codeRequired,
+  codeSent,
 }: Props) {
   const { register, handleSubmit, watch, formState } = useForm<Inputs>({
     mode: "onChange",
@@ -63,6 +67,7 @@ export function SetPasswordForm({
 
   const router = useRouter();
   const runAction = useSettledAction();
+  const resendCooldown = useResendCooldown({ startNow: !!codeSent && codeRequired });
 
   async function resendCode() {
     setError("");
@@ -85,6 +90,10 @@ export function SetPasswordForm({
     if (response && "error" in response && typeof response.error === "string") {
       setError(response.error);
       return;
+    }
+
+    if (response) {
+      resendCooldown.start();
     }
   }
 
@@ -191,18 +200,16 @@ export function SetPasswordForm({
                 <span className="mr-auto flex-1 text-left">
                   <Translated i18nKey="set.noCodeReceived" namespace="password" />
                 </span>
-                <TextButton
-                  aria-label={t("set.resend")}
+                <ResendButton
+                  namespace="password"
+                  i18nKey="set.resend"
+                  countdownI18nKey="set.resendIn"
+                  cooldown={resendCooldown}
                   disabled={loading}
-                  inline
-                  className="ml-4"
                   onClick={() => {
                     resendCode();
                   }}
-                  data-testid="resend-button"
-                >
-                  <Translated i18nKey="set.resend" namespace="password" />
-                </TextButton>
+                />
               </div>
             </Alert>
           )}
