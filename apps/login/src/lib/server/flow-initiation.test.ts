@@ -1176,11 +1176,8 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
     return makeBaseParams({ sessions: [session], sessionCookies: [makeCookie("session-1")] });
   }
 
-  test.each([
-    ["an existing session", []],
-    ["prompt=none", [Prompt.NONE]],
-  ])("completes the request and sends a native app with %s to the success page", async (_, prompt) => {
-    const { zitadel, appSuccess } = await setup(prompt);
+  test("completes the request and sends a native app with an existing session to the success page", async () => {
+    const { zitadel, appSuccess } = await setup([]);
     vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
 
     const response = await handleOIDCFlowInitiation(params());
@@ -1209,6 +1206,18 @@ describe("handleOIDCFlowInitiation — native app success page", () => {
 
     expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
     expect(zitadel.createCallback).toHaveBeenCalled();
+    expect(response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
+  });
+
+  test("redirects a native app with prompt=none directly, without any UI", async () => {
+    const { zitadel, appSuccess } = await setup([Prompt.NONE]);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
+    expect(zitadel.createCallback).toHaveBeenCalled();
+    expect(appSuccess.needsAppSuccessPageForClient).not.toHaveBeenCalled();
     expect(response.cookies.get(appSuccess.APP_REDIRECT_COOKIE_NAME)).toBeUndefined();
   });
 });

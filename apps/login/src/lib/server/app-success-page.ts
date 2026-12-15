@@ -5,6 +5,7 @@ import { createSignedProof, isSignedProofValid } from "@/lib/server/signed-proof
 import { getApplicationByClientId, getAuthRequest, ServiceConfig } from "@/lib/server/zitadel";
 import { Application } from "@zitadel/proto/zitadel/application/v2/application_pb";
 import { OIDCApplicationType } from "@zitadel/proto/zitadel/application/v2/oidc_pb";
+import { Prompt } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { cookies } from "next/headers";
 
 const logger = createLogger("app-success-page");
@@ -46,8 +47,9 @@ export async function needsAppSuccessPageForClient({
 
 /**
  * Same as {@link needsAppSuccessPageForClient}, for a login request ID (`oidc_<id>`).
- * Returns false for SAML and device requests, and for OIDC requests that can no longer
- * be loaded (for example because they were already completed).
+ * Returns false for SAML and device requests, for prompt=none, and for OIDC requests that
+ * cannot be loaded. Call it before `createCallback`: an implicit flow request is completed
+ * by the callback and can no longer be loaded afterwards.
  */
 export async function needsAppSuccessPage({
   serviceConfig,
@@ -64,7 +66,8 @@ export async function needsAppSuccessPage({
       serviceConfig,
       authRequestId: requestId.replace("oidc_", ""),
     });
-    if (!authRequest?.clientId) {
+    // prompt=none must not show any UI, so it gets the direct redirect like in the Go login.
+    if (!authRequest?.clientId || authRequest.prompt.includes(Prompt.NONE)) {
       return false;
     }
     return needsAppSuccessPageForClient({ serviceConfig, clientId: authRequest.clientId });

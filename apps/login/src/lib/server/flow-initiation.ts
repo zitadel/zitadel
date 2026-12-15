@@ -510,18 +510,7 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
         logger.warn("Blocked unsafe OIDC callback URL (prompt=none)", { callbackUrl });
         return NextResponse.json({ error: "Unsafe redirect URI was blocked" }, { status: 400 });
       }
-      const successResponse = await gotoAppSuccessPage({
-        request,
-        serviceConfig,
-        clientId: authRequest.clientId,
-        requestId,
-        session: selectedSession,
-        callbackUrl,
-      });
-      if (successResponse) {
-        setCSPHeaders(successResponse, serviceConfig, securitySettings);
-        return successResponse;
-      }
+      // No success page for prompt=none, like in the Go login: the request must not show any UI.
       const callbackResponse = NextResponse.redirect(callbackUrl);
       setCSPHeaders(callbackResponse, serviceConfig, securitySettings);
       return callbackResponse;

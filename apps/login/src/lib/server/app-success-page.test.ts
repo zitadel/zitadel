@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/app-success-page";
 import * as zitadelModule from "@/lib/server/zitadel";
 import { OIDCApplicationType } from "@zitadel/proto/zitadel/application/v2/oidc_pb";
+import { Prompt } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/server/zitadel");
@@ -48,12 +49,22 @@ describe("needsAppSuccessPage", () => {
   });
 
   it("looks up the application of the auth request", async () => {
-    vi.mocked(zitadelModule.getAuthRequest).mockResolvedValue({ authRequest: { clientId: "client-1" } } as any);
+    vi.mocked(zitadelModule.getAuthRequest).mockResolvedValue({ authRequest: { clientId: "client-1", prompt: [] } } as any);
     vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(oidcApp(OIDCApplicationType.OIDC_APP_TYPE_NATIVE));
 
     await expect(needsAppSuccessPage({ serviceConfig, requestId: "oidc_123" })).resolves.toBe(true);
     expect(zitadelModule.getAuthRequest).toHaveBeenCalledWith({ serviceConfig, authRequestId: "123" });
     expect(zitadelModule.getApplicationByClientId).toHaveBeenCalledWith({ serviceConfig, clientId: "client-1" });
+  });
+
+  it("is false for prompt=none, which must not show any UI", async () => {
+    vi.mocked(zitadelModule.getAuthRequest).mockResolvedValue({
+      authRequest: { clientId: "client-1", prompt: [Prompt.NONE] },
+    } as any);
+    vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(oidcApp(OIDCApplicationType.OIDC_APP_TYPE_NATIVE));
+
+    await expect(needsAppSuccessPage({ serviceConfig, requestId: "oidc_123" })).resolves.toBe(false);
+    expect(zitadelModule.getApplicationByClientId).not.toHaveBeenCalled();
   });
 
   it.each(["saml_123", "device_123", ""])("is false for request %j without a lookup", async (requestId) => {

@@ -48,6 +48,10 @@ export async function loginWithOIDCAndSession({
         sessionToken: cookie?.token,
       };
 
+      // Decided before the callback is created: an implicit flow request is completed by
+      // createCallback and can no longer be loaded afterwards.
+      const showAppSuccessPage = await needsAppSuccessPage({ serviceConfig, requestId: `oidc_${authRequest}` });
+
       try {
         const { callbackUrl } = await createCallback({
           serviceConfig,
@@ -67,7 +71,7 @@ export async function loginWithOIDCAndSession({
           // Native apps (unless "Skip Native App Success Page" is set) get the success page, like in
           // the Go login. It shows the callback URL as a link: if the browser blocks the automatic
           // redirect to the app, a tap on the link is a user gesture and opens it.
-          if (await needsAppSuccessPage({ serviceConfig, requestId: `oidc_${authRequest}` })) {
+          if (showAppSuccessPage) {
             const successPageUrl = await setAppRedirectCookie({
               requestId: `oidc_${authRequest}`,
               sessionId: selectedSession.id,
