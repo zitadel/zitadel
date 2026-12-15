@@ -179,7 +179,14 @@ export function buildAppRedirectCookie(
   if (!name) {
     return undefined;
   }
-  const value = createAppRedirectCookieValue(binding, now);
+  let value: string;
+  try {
+    value = createAppRedirectCookieValue(binding, now);
+  } catch (error) {
+    // e.g. no signing secret configured: never fail a completed request because of the page
+    logger.warn("Could not sign the app redirect cookie, redirecting directly", { requestId: binding.requestId, error });
+    return undefined;
+  }
   if (encodeURIComponent(value).length > APP_REDIRECT_COOKIE_MAX_VALUE_LENGTH) {
     logger.warn("Callback URL too long for the app success page, redirecting directly", {
       requestId: binding.requestId,

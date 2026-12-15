@@ -164,6 +164,16 @@ describe("app redirect cookie", () => {
     },
   );
 
+  it("is not built without a signing secret, so the caller redirects directly", () => {
+    vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "");
+    vi.stubEnv("ZITADEL_SERVICE_USER_TOKEN", "");
+    vi.stubEnv("SYSTEM_USER_PRIVATE_KEY", "");
+    vi.stubEnv("SYSTEM_USER_PRIVATE_KEY_FILE", "");
+    vi.stubEnv("ZITADEL_LOGINCLIENT_KEYFILE", "");
+
+    expect(buildAppRedirectCookie({ ...binding, url })).toBeUndefined();
+  });
+
   it("is not built for a callback URL too long for a cookie", () => {
     expect(buildAppRedirectCookie({ ...binding, url: `${url}&state=${"x".repeat(4000)}` })).toBeUndefined();
   });
