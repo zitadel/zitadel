@@ -309,7 +309,15 @@
         "link": "Passkey Authentication"
       },
       "skip": "Skip",
-      "submit": "Continue"
+      "submit": "Continue",
+      "errors": {
+        "couldNotRegister": "Could not start the passkey registration",
+        "linkInvalid": "This link has already been used or has expired. Please request a new one.",
+        "registrationCancelled": "The passkey registration was cancelled or not allowed. Press Continue to try again.",
+        "alreadyRegistered": "This device already has a passkey for this account.",
+        "registrationFailed": "An error occurred during passkey registration",
+        "couldNotVerify": "Could not verify passkey"
+      }
     }
   },
   "u2f": {

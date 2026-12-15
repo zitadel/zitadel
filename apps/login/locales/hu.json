@@ -309,7 +309,15 @@
         "link": "Jelkulcsos hitelesítés"
       },
       "skip": "Kihagyás",
-      "submit": "Tovább"
+      "submit": "Tovább",
+      "errors": {
+        "couldNotRegister": "Nem sikerült elindítani a jelkulcs regisztrációját",
+        "linkInvalid": "Ezt a linket már felhasználták, vagy lejárt. Kérj újat.",
+        "registrationCancelled": "A jelkulcs regisztrációja megszakadt vagy nem engedélyezett. Nyomd meg a Folytatás gombot az újrapróbálkozáshoz.",
+        "alreadyRegistered": "Ezen az eszközön már van jelkulcs ehhez a fiókhoz.",
+        "registrationFailed": "Hiba történt a jelkulcs regisztrációja során",
+        "couldNotVerify": "Nem sikerült ellenőrizni a jelkulcsot"
+      }
     }
   },
   "u2f": {
