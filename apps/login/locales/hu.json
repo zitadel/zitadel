@@ -309,7 +309,15 @@
         "link": "Jelkulcsos hitelesítés"
       },
       "skip": "Kihagyás",
-      "submit": "Tovább"
+      "submit": "Tovább",
+      "errors": {
+        "couldNotRegister": "Nem sikerült elindítani a jelkulcs regisztrációját",
+        "linkInvalid": "Ezt a linket már felhasználták, vagy lejárt. Kérj újat.",
+        "registrationCancelled": "A jelkulcs regisztrációja megszakadt vagy nem engedélyezett. Nyomd meg a Folytatás gombot az újrapróbálkozáshoz.",
+        "alreadyRegistered": "Ezen az eszközön már van jelkulcs ehhez a fiókhoz.",
+        "registrationFailed": "Hiba történt a jelkulcs regisztrációja során",
+        "couldNotVerify": "Nem sikerült ellenőrizni a jelkulcsot"
+      }
     }
   },
   "u2f": {
@@ -482,6 +490,14 @@
     "noDeviceRequest": "Nem található eszközkérés.",
     "unknownContext": "Nem sikerült meghatározni a felhasználó kontextusát. Győződj meg róla, hogy előbb megadtad a felhasználónevet, vagy add meg a bejelentkezési nevet keresési paraméterként.",
     "sessionExpired": "A munkameneted lejárt, vagy újbóli hitelesítést igényel. Kérjük, jelentkezz be újra.",
+    "sessionResolution": {
+      "cookieMissing": "A folytatáshoz szükséges böngésző-munkamenet nem található. Kérjük, kezdd újra a bejelentkezést.",
+      "cookieInvalid": "A böngésző-munkameneted már nem érvényes. Kérjük, kezdd újra a bejelentkezést.",
+      "entryNotFound": "Ehhez a fiókhoz tartozó bejelentkezési munkamenet már nem érhető el. Kérjük, jelentkezz be újra.",
+      "sessionNotFound": "Ez a bejelentkezési munkamenet véget ért vagy lejárt. Kérjük, jelentkezz be újra.",
+      "lookupFailed": "Nem sikerült ellenőrizni a bejelentkezési munkamenetedet. Kérjük, próbáld újra.",
+      "restart": "Bejelentkezés újrakezdése"
+    },
     "failedLoading": "Nem sikerült betölteni az adatokat. Kérjük, próbáld újra.",
     "tryagain": "Próbáld újra",
     "couldNotContinueSession": "Nem sikerült folytatni a munkamenetet - hiányzó felhasználói információk",

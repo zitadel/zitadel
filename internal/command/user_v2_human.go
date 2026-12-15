@@ -549,6 +549,17 @@ func (c *Commands) userExistsWriteModel(ctx context.Context, userID string) (wri
 	if err != nil {
 		return nil, err
 	}
+	if !isUserStateExists(writeModel.UserState) {
+		return writeModel, nil
+	}
+	exists, err := userExistsInInstance(ctx, c.eventstore.Filter, userID) //nolint:staticcheck
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		// the organizations of the user were removed, start from a model without the state of the old user
+		return NewUserExistsWriteModel(userID, ""), nil
+	}
 	return writeModel, nil
 }
 
@@ -558,9 +569,10 @@ func (c *Commands) UserHumanWriteModel(ctx context.Context, userID, resourceOwne
 
 	writeModel = NewUserHumanWriteModel(userID, resourceOwner, profileWM, emailWM, phoneWM, passwordWM, avatarWM, idpLinksWM, metadataWM)
 	if passwordWM {
-		// Only load the password checks since the last reset of the failed count,
-		// so the cost doesn't grow with every login of the user.
-		writeModel.passwordChecksAfterSequence, err = lastPasswordCheckResetSequence(ctx, c.eventstore, userID)
+		// Only load the password checks since the last reset of the failed count
+		// and the password hash events since the last password change,
+		// so the cost doesn't grow with every login or password change of the user.
+		writeModel.passwordChecksAfterSequence, writeModel.passwordHashEventsAfterSequence, err = lastHumanPasswordLoadBounds(ctx, c.eventstore, userID)
 		if err != nil {
 			return nil, err
 		}

@@ -3,20 +3,22 @@
 import { completeFlowOrGetUrl } from "@/lib/actions/flow";
 import { updateOrCreateSession } from "@/lib/actions/session";
 import { handleServerActionResponse } from "@/lib/client-utils";
+import { useSettledAction } from "@/lib/settled-action";
 import { create } from "@zitadel/client";
 import { RequestChallengesSchema } from "@zitadel/proto/zitadel/session/v2/challenge_pb";
-import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
+import { Checks, ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { LoginSettings } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, AlertType } from "./alert";
-import { AutoSubmitForm } from "./auto-submit-form";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
 import { TextInput } from "./input";
+import { RestartSignIn } from "./restart-sign-in";
 import { Spinner } from "./spinner";
+import { TextButton } from "./text-button";
 import { Translated } from "./translated";
 
 // either loginName or sessionId must be provided
@@ -38,13 +40,15 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
   const t = useTranslations("otp");
 
   const [error, setError] = useState<string>("");
+  // the session of this step is gone, retrying cannot succeed
+  const [sessionLost, setSessionLost] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
-  const [samlData, setSamlData] = useState<{ url: string; fields: Record<string, string> } | null>(null);
   // seconds until the server accepts another OTP SMS request
   const [resendCooldown, setResendCooldown] = useState<number>(0);
   const resendAvailableAt = useRef<number>(0);
 
   const router = useRouter();
+  const runAction = useSettledAction();
 
   const initialized = useRef(false);
 
@@ -72,6 +76,9 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
       });
     }
 
+    // only the answer to this request says whether the session is lost
+    setSessionLost(false);
+
     let response;
     try {
       response = await updateOrCreateSession({
@@ -93,6 +100,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
     }
 
     if (response && "error" in response) {
+      setSessionLost("sessionLost" in response);
       return response.error;
     }
   }, [method, requestId, loginName, sessionId, organization, t]);
@@ -127,6 +135,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
 
   async function submitCode(values: Inputs, organization?: string) {
     setLoading(true);
+    setSessionLost(false);
 
     let body: any = {
       code: values.code,
@@ -141,7 +150,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
       body.requestId = requestId;
     }
 
-    let checks;
+    let checks: Checks | undefined;
 
     if (method === "sms") {
       checks = create(ChecksSchema, {
@@ -159,13 +168,15 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
       });
     }
 
-    const response = await updateOrCreateSession({
-      loginName,
-      sessionId,
-      organization,
-      checks,
-      requestId,
-    })
+    const response = await runAction(() =>
+      updateOrCreateSession({
+        loginName,
+        sessionId,
+        organization,
+        checks,
+        requestId,
+      }),
+    )
       .catch(() => {
         setError(t("errors.couldNotVerifyCode"));
         return;
@@ -175,6 +186,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
       });
 
     if (response && "error" in response && response.error) {
+      setSessionLost("sessionLost" in response);
       setError(response.error);
       return;
     }
@@ -191,7 +203,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
 
         // Use unified approach that handles both OIDC/SAML and regular flows
         if (response.factors?.user) {
-          const callbackResponse = await completeFlowOrGetUrl(
+          const command =
             requestId && response.sessionId
               ? {
                   sessionId: response.sessionId,
@@ -201,12 +213,11 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
               : {
                   loginName: response.factors.user.loginName,
                   organization: response.factors?.user?.organizationId,
-                },
-            loginSettings?.defaultRedirectUri,
-          );
+                };
+          const callbackResponse = await runAction(() => completeFlowOrGetUrl(command, loginSettings?.defaultRedirectUri));
           setLoading(false);
 
-          handleServerActionResponse(callbackResponse, router, setSamlData, setError);
+          handleServerActionResponse(callbackResponse, router, setError);
         } else {
           setLoading(false);
         }
@@ -216,7 +227,6 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
 
   return (
     <>
-      {samlData && <AutoSubmitForm url={samlData.url} fields={samlData.fields} />}
       <form className="w-full">
         {["email", "sms"].includes(method) && (
           <Alert type={AlertType.INFO}>
@@ -224,10 +234,10 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
               <span className="mr-auto flex-1 text-left">
                 <Translated i18nKey="verify.noCodeReceived" namespace="otp" />
               </span>
-              <button
+              <TextButton
                 disabled={loading || resendCooldown > 0}
-                type="button"
-                className="text-primary-light-500 hover:text-primary-light-400 dark:text-primary-dark-500 hover:dark:text-primary-dark-400 ml-4 cursor-pointer disabled:cursor-default disabled:text-gray-400 dark:disabled:text-gray-700"
+                inline
+                className="ml-4"
                 onClick={async () => {
                   setLoading(true);
                   const challengeError = await updateSessionForOTPChallenge();
@@ -243,7 +253,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
                 ) : (
                   <Translated i18nKey="verify.resendCode" namespace="otp" />
                 )}
-              </button>
+              </TextButton>
             </div>
           </Alert>
         )}
@@ -261,6 +271,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
         {error && (
           <div className="py-4" data-testid="error">
             <Alert>{error}</Alert>
+            {sessionLost && <RestartSignIn loginName={loginName} organization={organization} requestId={requestId} />}
           </div>
         )}
 

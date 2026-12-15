@@ -309,7 +309,15 @@
         "link": "Autenticación sin contraseña"
       },
       "skip": "Omitir",
-      "submit": "Continuar"
+      "submit": "Continuar",
+      "errors": {
+        "couldNotRegister": "No se pudo iniciar el registro de la clave de acceso",
+        "linkInvalid": "Este enlace ya se ha utilizado o ha caducado. Solicita uno nuevo.",
+        "registrationCancelled": "El registro de la clave de acceso se canceló o no se permitió. Pulsa Continuar para intentarlo de nuevo.",
+        "alreadyRegistered": "Este dispositivo ya tiene una clave de acceso para esta cuenta.",
+        "registrationFailed": "Se produjo un error durante el registro de la clave de acceso",
+        "couldNotVerify": "No se pudo verificar la clave de acceso"
+      }
     }
   },
   "u2f": {
@@ -482,6 +490,14 @@
     "noDeviceRequest": "No se encontró ninguna solicitud de dispositivo.",
     "unknownContext": "No se pudo obtener el contexto del usuario. Asegúrate de ingresar primero el nombre de usuario o proporcionar un loginName como parámetro de búsqueda.",
     "sessionExpired": "Tu sesión ha expirado o requiere una nueva autenticación. Por favor, inicia sesión de nuevo.",
+    "sessionResolution": {
+      "cookieMissing": "No se ha encontrado la sesión del navegador necesaria para continuar. Por favor, reinicia el inicio de sesión.",
+      "cookieInvalid": "Tu sesión del navegador ya no es válida. Por favor, reinicia el inicio de sesión.",
+      "entryNotFound": "La sesión de inicio de sesión de esta cuenta ya no está disponible. Por favor, inicia sesión de nuevo.",
+      "sessionNotFound": "Esta sesión de inicio de sesión ha finalizado o ha expirado. Por favor, inicia sesión de nuevo.",
+      "lookupFailed": "No hemos podido verificar tu sesión de inicio de sesión. Por favor, inténtalo de nuevo.",
+      "restart": "Reiniciar inicio de sesión"
+    },
     "failedLoading": "No se pudieron cargar los datos. Por favor, inténtalo de nuevo.",
     "tryagain": "Intentar de nuevo",
     "couldNotContinueSession": "No se pudo continuar con la sesión - falta información del usuario",

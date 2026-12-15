@@ -309,7 +309,15 @@
         "link": "Passkey authenticatie"
       },
       "skip": "Overslaan",
-      "submit": "Doorgaan"
+      "submit": "Doorgaan",
+      "errors": {
+        "couldNotRegister": "De passkey-registratie kon niet worden gestart",
+        "linkInvalid": "Deze link is al gebruikt of verlopen. Vraag een nieuwe aan.",
+        "registrationCancelled": "De passkey-registratie is geannuleerd of niet toegestaan. Druk op Doorgaan om het opnieuw te proberen.",
+        "alreadyRegistered": "Dit apparaat heeft al een passkey voor dit account.",
+        "registrationFailed": "Er is een fout opgetreden tijdens de passkey-registratie",
+        "couldNotVerify": "Passkey kon niet worden geverifieerd"
+      }
     }
   },
   "u2f": {
@@ -482,6 +490,14 @@
     "noDeviceRequest": "Geen apparaatverzoek gevonden.",
     "unknownContext": "Kon de context van de gebruiker niet ophalen. Zorg ervoor dat u eerst de gebruikersnaam invoert of een loginName als zoekparameter opgeeft.",
     "sessionExpired": "Uw sessie is verlopen of vereist opnieuw authenticatie. Log opnieuw in.",
+    "sessionResolution": {
+      "cookieMissing": "De browsersessie die nodig is om door te gaan, is niet gevonden. Start het inloggen opnieuw.",
+      "cookieInvalid": "Uw browsersessie is niet meer geldig. Start het inloggen opnieuw.",
+      "entryNotFound": "De inlogsessie voor dit account is niet meer beschikbaar. Log opnieuw in.",
+      "sessionNotFound": "Deze inlogsessie is beëindigd of verlopen. Log opnieuw in.",
+      "lookupFailed": "We konden uw inlogsessie niet verifiëren. Probeer het opnieuw.",
+      "restart": "Inloggen opnieuw starten"
+    },
     "failedLoading": "Gegevens laden mislukt. Probeer het opnieuw.",
     "tryagain": "Opnieuw proberen",
     "couldNotContinueSession": "Kon de sessie niet voortzetten - ontbrekende gebruikersinformatie",

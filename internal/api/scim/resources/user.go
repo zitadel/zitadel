@@ -260,9 +260,10 @@ func (h *UsersHandler) queryUserDependencies(ctx context.Context, userID string)
 		return nil, nil, nil, err
 	}
 
+	// No projection trigger: triggers run one at a time per instance and process, so concurrent deletes queue. Memberships are not triggered either.
 	grants, err := h.query.UserGrants(ctx, &query.UserGrantsQueries{
 		Queries: []query.SearchQuery{userGrantUserQuery},
-	}, true, nil)
+	}, false, nil)
 	if err != nil {
 		return nil, nil, nil, err
 	}

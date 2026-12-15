@@ -3555,6 +3555,29 @@ func TestServer_CreateUser(t *testing.T) {
 			},
 		},
 		{
+			name: "machine with id of user in other org, error",
+			testCase: func(runId string) testCase {
+				existingID := Instance.CreateUserTypeMachine(IamCTX, Instance.DefaultOrg.Id).GetId()
+				otherOrg := Instance.CreateOrganization(IamCTX, integration.OrganizationName(), integration.Email())
+				return testCase{
+					args: args{
+						IamCTX,
+						&user.CreateUserRequest{
+							UserId:         &existingID,
+							OrganizationId: otherOrg.GetOrganizationId(),
+							Username:       gu.Ptr(integration.Username()),
+							UserType: &user.CreateUserRequest_Machine_{
+								Machine: &user.CreateUserRequest_Machine{
+									Name: "donald",
+								},
+							},
+						},
+					},
+					wantErr: true,
+				}
+			},
+		},
+		{
 			name: "org does not exist human, error",
 			testCase: func(runId string) testCase {
 				username := fmt.Sprintf("donald.duck+%s", runId)

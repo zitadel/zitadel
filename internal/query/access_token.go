@@ -231,6 +231,7 @@ func (s *sessionTerminatedModel) Query() *eventstore.SearchQueryBuilder {
 			AggregateIDs(s.resourceOwner).
 			EventTypes(
 				org.OrgDeactivatedEventType,
+				org.OrgRemovedEventType,
 			).
 			PositionAfter(s.position).
 			Builder()

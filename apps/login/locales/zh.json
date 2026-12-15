@@ -309,7 +309,15 @@
         "link": "密码密钥认证"
       },
       "skip": "跳过",
-      "submit": "继续"
+      "submit": "继续",
+      "errors": {
+        "couldNotRegister": "无法开始注册密钥",
+        "linkInvalid": "此链接已被使用或已过期。请重新申请一个新链接。",
+        "registrationCancelled": "密钥注册已取消或不被允许。请按“继续”重试。",
+        "alreadyRegistered": "此设备已有此账户的密钥。",
+        "registrationFailed": "注册密钥时出错",
+        "couldNotVerify": "无法验证密钥"
+      }
     }
   },
   "u2f": {
@@ -482,6 +490,14 @@
     "noDeviceRequest": "没有找到设备请求。",
     "unknownContext": "无法获取用户的上下文。请先输入用户名或提供 loginName 作为搜索参数。",
     "sessionExpired": "会话已过期或需要重新验证身份，请重新登录。",
+    "sessionResolution": {
+      "cookieMissing": "未找到继续操作所需的浏览器会话，请重新开始登录。",
+      "cookieInvalid": "您的浏览器会话已失效，请重新开始登录。",
+      "entryNotFound": "此账户的登录会话已不可用，请重新登录。",
+      "sessionNotFound": "此登录会话已结束或已过期，请重新登录。",
+      "lookupFailed": "无法验证您的登录会话，请重试。",
+      "restart": "重新开始登录"
+    },
     "failedLoading": "加载数据失败，请再试一次。",
     "tryagain": "重试",
     "couldNotContinueSession": "无法继续会话 - 缺少用户信息",

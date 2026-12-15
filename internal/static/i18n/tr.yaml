@@ -78,6 +78,7 @@ Errors:
     NotFound: "Kullanıcı bulunamadı"
     AlreadyExists: "Kullanıcı zaten mevcut"
     NotFoundOnOrg: "Kullanıcı seçilen organizasyonda bulunamadı"
+    IDAmbiguous: "Kullanıcı kimliği birden fazla kez oluşturuldu. Bu durum düzeltilene kadar yeni kimlik bilgileri verilemez"
     NotAllowedOrg: "Kullanıcı gerekli organizasyonun üyesi değil"
     UserIDMissing: "Kullanıcı ID eksik"
     UserIDWrong: "İstek kullanıcısı, kimlik doğrulaması yapılan kullanıcıya eşit değil"
@@ -656,6 +657,8 @@ EventTypes:
     removed: "Hedef silindi"
   user:
     added: "Kullanıcı eklendi"
+    notification:
+      rejected: "Bildirim reddedildi"
     selfregistered: "Kullanıcı kendini kaydetti"
     initialization:
       code:

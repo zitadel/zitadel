@@ -153,7 +153,7 @@ type HumanPasswordCheckWriteModel interface {
 func (c *Commands) checkCurrentPassword(
 	newPassword, newEncodedPassword, currentPassword string,
 	wm HumanPasswordCheckWriteModel,
-	tarpit func(failedAttempts uint64),
+	tarpit func(ctx context.Context, failedAttempts uint64),
 ) setPasswordVerification {
 	return func(ctx context.Context) (_ string, err error) {
 		verify := func(hash, password string) (string, error) {
@@ -321,7 +321,7 @@ func (c *Commands) RequestSetPassword(ctx context.Context, userID, resourceOwner
 }
 
 // PasswordCodeSent notification send with code to change password
-func (c *Commands) PasswordCodeSent(ctx context.Context, orgID, userID string, generatorInfo *senders.CodeGeneratorInfo) (err error) {
+func (c *Commands) PasswordCodeSent(ctx context.Context, orgID, userID string, generatorInfo *senders.CodeGeneratorInfo, deliveryInfo senders.DeliveryInfo) (err error) {
 	if userID == "" {
 		return zerrors.ThrowInvalidArgument(nil, "COMMAND-meEfe", "Errors.User.UserIDMissing")
 	}
@@ -334,12 +334,12 @@ func (c *Commands) PasswordCodeSent(ctx context.Context, orgID, userID string, g
 		return zerrors.ThrowPreconditionFailed(nil, "COMMAND-3n77z", "Errors.User.NotFound")
 	}
 	userAgg := UserAggregateFromWriteModel(&existingPassword.WriteModel)
-	_, err = c.eventstore.Push(ctx, user.NewHumanPasswordCodeSentEvent(ctx, userAgg, generatorInfo))
+	_, err = c.eventstore.Push(ctx, user.NewHumanPasswordCodeSentEvent(ctx, userAgg, generatorInfo, deliveryInfo))
 	return err
 }
 
 // PasswordChangeSent notification sent that user changed password
-func (c *Commands) PasswordChangeSent(ctx context.Context, orgID, userID string) (err error) {
+func (c *Commands) PasswordChangeSent(ctx context.Context, orgID, userID string, deliveryInfo senders.DeliveryInfo) (err error) {
 	if userID == "" {
 		return zerrors.ThrowInvalidArgument(nil, "COMMAND-pqlm2n", "Errors.User.UserIDMissing")
 	}
@@ -352,7 +352,7 @@ func (c *Commands) PasswordChangeSent(ctx context.Context, orgID, userID string)
 		return zerrors.ThrowPreconditionFailed(nil, "COMMAND-x902b2v", "Errors.User.NotFound")
 	}
 	userAgg := UserAggregateFromWriteModel(&existingPassword.WriteModel)
-	_, err = c.eventstore.Push(ctx, user.NewHumanPasswordChangeSentEvent(ctx, userAgg))
+	_, err = c.eventstore.Push(ctx, user.NewHumanPasswordChangeSentEvent(ctx, userAgg, deliveryInfo))
 	return err
 }
 
@@ -372,7 +372,7 @@ func (c *Commands) HumanCheckPassword(ctx context.Context, orgID, userID, passwo
 	if err != nil {
 		return err
 	}
-	var tarpit func(failedAttempts uint64)
+	var tarpit func(ctx context.Context, failedAttempts uint64)
 	if !loginPolicy.IgnoreUnknownUsernames {
 		tarpit = c.tarpit
 	}
@@ -398,7 +398,7 @@ func passwordAllowedLoginPolicy(ctx context.Context, getPolicy func(context.Cont
 	return loginPolicy, nil
 }
 
-func checkPassword(ctx context.Context, userID, password string, es *eventstore.Eventstore, hasher *crypto.Hasher, optionalAuthRequestInfo *user.AuthRequestInfo, tarpit func(failedAttempts uint64)) ([]eventstore.Command, error) {
+func checkPassword(ctx context.Context, userID, password string, es *eventstore.Eventstore, hasher *crypto.Hasher, optionalAuthRequestInfo *user.AuthRequestInfo, tarpit func(ctx context.Context, failedAttempts uint64)) ([]eventstore.Command, error) {
 	if userID == "" {
 		return nil, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Sfw3f", "Errors.User.UserIDMissing")
 	}
@@ -417,7 +417,7 @@ func verifyPasswordWithLockoutPolicy(
 	es *eventstore.Eventstore,
 	verify func(hash string, password string) (newHash string, err error),
 	optionalAuthRequestInfo *user.AuthRequestInfo,
-	tarpit func(failedAttempts uint64),
+	tarpit func(ctx context.Context, failedAttempts uint64),
 ) ([]eventstore.Command, string, error) {
 	if !wm.GetUserState().Exists() {
 		return nil, "", zerrors.ThrowPreconditionFailed(nil, "COMMAND-3n77z", "Errors.User.NotFound")
@@ -470,7 +470,7 @@ func verifyPasswordWithLockoutPolicy(
 	// we do not slow down the response time with a tarpit
 	// since this would leak the user existence
 	if tarpit != nil {
-		tarpit(wm.GetPasswordCheckFailedCount() + 1)
+		tarpit(ctx, wm.GetPasswordCheckFailedCount()+1)
 	}
 	return commands, "", err
 }
