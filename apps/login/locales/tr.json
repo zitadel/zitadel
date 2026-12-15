@@ -401,6 +401,7 @@
   "signedin": {
     "title": "Hoş geldin {user}!",
     "description": "Giriş yaptınız.",
+    "appDescription": "Uygulamanıza otomatik olarak yönlendirileceksiniz. Değilse, aşağıdaki düğmeye tıklayın. Daha sonra pencereyi kapatabilirsiniz.",
     "continue": "Devam",
     "error": {
       "title": "Hata",

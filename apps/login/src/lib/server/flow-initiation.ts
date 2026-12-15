@@ -9,6 +9,7 @@ import { getLanguageCookie, setLanguageCookie, type Cookie } from "@/lib/server/
 import { sendLoginname } from "@/lib/actions/loginname";
 import { shouldUILocalesOverrideCookie } from "@/lib/i18n";
 import { idpTypeToSlug } from "@/lib/idp";
+import { buildAppSuccessPageUrl, needsAppSuccessPageForClient } from "@/lib/server/app-success-page";
 import { buildCSP } from "@/lib/server/csp";
 import { createLogger } from "@/lib/server/logger";
 import { constructUrl } from "@/lib/server/service-url";
@@ -86,6 +87,31 @@ function buildAutoSubmitFormResponse(url: string, fields: Record<string, string>
     headers: { "Content-Type": "text/html" },
   });
 }
+
+/**
+ * Native apps get the success page before the redirect to the app, like in the Go login.
+ * The request is completed from there (`app/(login)/signedin/continue/route.ts`).
+ */
+const gotoAppSuccessPage = ({
+  request,
+  requestId,
+  session,
+}: {
+  request: NextRequest;
+  requestId: string;
+  session: Session;
+}): NextResponse<unknown> => {
+  return NextResponse.redirect(
+    constructUrl(
+      request,
+      buildAppSuccessPageUrl({
+        requestId,
+        sessionId: session.id,
+        organization: session.factors?.user?.organizationId,
+      }),
+    ),
+  );
+};
 
 const gotoAccounts = ({
   request,
@@ -448,6 +474,12 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
         return noSessionResponse;
       }
 
+      if (await needsAppSuccessPageForClient({ serviceConfig, clientId: authRequest.clientId })) {
+        const successResponse = gotoAppSuccessPage({ request, requestId, session: selectedSession });
+        setCSPHeaders(successResponse, serviceConfig, securitySettings);
+        return successResponse;
+      }
+
       const session = {
         sessionId: cookie.id,
         sessionToken: cookie.token,
@@ -517,6 +549,10 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
           organization,
           orgDomain,
         });
+      }
+
+      if (await needsAppSuccessPageForClient({ serviceConfig, clientId: authRequest.clientId })) {
+        return gotoAppSuccessPage({ request, requestId, session: selectedSession });
       }
 
       const session = {

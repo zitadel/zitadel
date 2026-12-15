@@ -1,5 +1,6 @@
 import type { Cookie } from "@/lib/server/cookies";
 import { createIdpFlowProof, isIdpFlowProofValid } from "@/lib/server/idp-flow-proof";
+import { Prompt } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FlowInitiationParams, handleOIDCFlowInitiation } from "./flow-initiation";
@@ -47,6 +48,11 @@ vi.mock("@/lib/server/zitadel", () => ({
 
 vi.mock("@zitadel/client", () => ({
   create: vi.fn(),
+}));
+
+vi.mock("@/lib/server/app-success-page", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/app-success-page")>()),
+  needsAppSuccessPageForClient: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock("escape-html", () => ({
@@ -1132,5 +1138,65 @@ describe("handleOIDCFlowInitiation — idp scope (urn:zitadel:iam:org:idp:id)", 
     expect(successUrl.searchParams.get("requestId")).toBe("oidc_abc123");
     expect(isIdpFlowProofValid(successUrl.searchParams.get("flowFingerprint") ?? undefined, "fp123")).toBe(true);
     expect(isIdpFlowProofValid(successUrl.searchParams.get("flowFingerprint") ?? undefined, "other-fp")).toBe(false);
+  });
+});
+
+describe("handleOIDCFlowInitiation — native app success page", () => {
+  const session = {
+    id: "session-1",
+    factors: { user: { id: "user-1", loginName: "user@example.com", organizationId: "org-1" } },
+  } as any;
+
+  async function setup(prompt: number[]) {
+    vi.clearAllMocks();
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const sessionModule = await import("@/lib/server/session");
+    const appSuccess = await import("@/lib/server/app-success-page");
+
+    vi.mocked(zitadel.getAuthRequest).mockResolvedValue({
+      authRequest: { id: "abc123", clientId: "client-1", uiLocales: [], scope: [], prompt, loginHint: undefined },
+    } as any);
+    vi.mocked(zitadel.createCallback).mockResolvedValue({ callbackUrl: "com.example.app://callback?code=abc" } as any);
+    vi.mocked(serviceUrl.constructUrl).mockImplementation(
+      (_req: any, path: string) => new URL(`https://example.com/ui/v2/login${path}`),
+    );
+    vi.mocked(sessionModule.findValidSession).mockResolvedValue(session);
+
+    return { zitadel, appSuccess };
+  }
+
+  function params() {
+    return makeBaseParams({ sessions: [session], sessionCookies: [makeCookie("session-1")] });
+  }
+
+  test.each([
+    ["an existing session", []],
+    ["prompt=none", [Prompt.NONE]],
+  ])("sends a native app with %s to the success page", async (_, prompt) => {
+    const { zitadel, appSuccess } = await setup(prompt);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://example.com/ui/v2/login/signedin?requestId=oidc_abc123&sessionId=session-1&organization=org-1",
+    );
+    expect(appSuccess.needsAppSuccessPageForClient).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
+    expect(zitadel.createCallback).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["an existing session", []],
+    ["prompt=none", [Prompt.NONE]],
+  ])("redirects other apps with %s directly", async (_, prompt) => {
+    const { zitadel, appSuccess } = await setup(prompt);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(false);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
+    expect(zitadel.createCallback).toHaveBeenCalled();
   });
 });

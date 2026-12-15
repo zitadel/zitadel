@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isSafeRedirectUri } from "@/lib/client-utils";
+import { buildAppSuccessPageUrl, needsAppSuccessPage } from "@/lib/server/app-success-page";
 import { Cookie } from "@/lib/server/cookies";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { reauthenticate } from "@/lib/server/reauthenticate";
@@ -16,6 +17,11 @@ type LoginWithOIDCAndSession = {
   sessionId: string;
   sessions: Session[];
   sessionCookies: Cookie[];
+  /**
+   * Set by the success page's continue endpoint: the user is already on the success
+   * page, so the request is completed instead of showing the page again.
+   */
+  skipAppSuccessPage?: boolean;
 };
 export async function loginWithOIDCAndSession({
   serviceConfig,
@@ -23,6 +29,7 @@ export async function loginWithOIDCAndSession({
   sessionId,
   sessions,
   sessionCookies,
+  skipAppSuccessPage,
 }: LoginWithOIDCAndSession): Promise<
   { error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }
 > {
@@ -42,6 +49,19 @@ export async function loginWithOIDCAndSession({
     const cookie = sessionCookies.find((cookie) => cookie.id === selectedSession?.id);
 
     if (cookie && cookie.id && cookie.token) {
+      // Native apps (unless "Skip Native App Success Page" is set) get the success page first,
+      // like in the Go login. The request is completed only when the user continues from there,
+      // so the redirect to the app follows a user gesture and the browser does not block it.
+      if (!skipAppSuccessPage && (await needsAppSuccessPage({ serviceConfig, requestId: `oidc_${authRequest}` }))) {
+        return {
+          redirect: buildAppSuccessPageUrl({
+            requestId: `oidc_${authRequest}`,
+            sessionId: selectedSession.id,
+            organization: selectedSession.factors?.user?.organizationId,
+          }),
+        };
+      }
+
       const session = {
         sessionId: cookie?.id,
         sessionToken: cookie?.token,

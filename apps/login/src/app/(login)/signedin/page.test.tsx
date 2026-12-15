@@ -1,5 +1,24 @@
+import { AppSuccessForm } from "@/components/app-success-form";
+import { isValidElement, ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import Page from "./page";
+
+vi.mock("@/lib/server/app-success-page", () => ({
+  needsAppSuccessPage: vi.fn().mockResolvedValue(false),
+}));
+
+function findElement(node: ReactNode, type: unknown): any {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findElement(child, type);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (!isValidElement(node)) return undefined;
+  if (node.type === type) return node;
+  return findElement((node.props as { children?: ReactNode }).children, type);
+}
 
 vi.mock("@/lib/server/zitadel", () => ({
   getBrandingSettings: vi.fn(),
@@ -82,5 +101,55 @@ describe("signedin page", () => {
     expect(result).toBeTruthy();
     expect(authorizeOrDenyDeviceAuthorization).not.toHaveBeenCalled();
     expect(completeDeviceAuthorization).not.toHaveBeenCalled();
+  });
+
+  test("renders the app success form for a native app", async () => {
+    const appSuccess = await import("@/lib/server/app-success-page");
+    const client = await import("@/lib/server/next-url");
+    vi.mocked(appSuccess.needsAppSuccessPage).mockResolvedValueOnce(true);
+
+    const result = await Page({
+      searchParams: Promise.resolve({ requestId: "oidc_123", sessionId: "session-1", organization: "org-1" }),
+    });
+
+    const form = findElement(result, AppSuccessForm);
+    expect(form?.props).toEqual({
+      requestId: "oidc_123",
+      sessionId: "session-1",
+      organization: "org-1",
+      autoSubmit: true,
+    });
+    expect(appSuccess.needsAppSuccessPage).toHaveBeenCalledWith(expect.objectContaining({ requestId: "oidc_123" }));
+    expect(client.resolveRedirectUri).not.toHaveBeenCalled();
+  });
+
+  test("does not auto-submit again after an error", async () => {
+    const appSuccess = await import("@/lib/server/app-success-page");
+    vi.mocked(appSuccess.needsAppSuccessPage).mockResolvedValueOnce(true);
+
+    const result = await Page({
+      searchParams: Promise.resolve({ requestId: "oidc_123", sessionId: "session-1", error: "app-redirect" }),
+    });
+
+    expect(findElement(result, AppSuccessForm)?.props.autoSubmit).toBe(false);
+  });
+
+  test("keeps the regular page for other apps", async () => {
+    const appSuccess = await import("@/lib/server/app-success-page");
+    vi.mocked(appSuccess.needsAppSuccessPage).mockResolvedValueOnce(false);
+
+    const result = await Page({
+      searchParams: Promise.resolve({ requestId: "oidc_123", sessionId: "session-1" }),
+    });
+
+    expect(findElement(result, AppSuccessForm)).toBeUndefined();
+  });
+
+  test("does not look up the app without a session", async () => {
+    const appSuccess = await import("@/lib/server/app-success-page");
+
+    await Page({ searchParams: Promise.resolve({ requestId: "oidc_123" }) });
+
+    expect(appSuccess.needsAppSuccessPage).not.toHaveBeenCalled();
   });
 });

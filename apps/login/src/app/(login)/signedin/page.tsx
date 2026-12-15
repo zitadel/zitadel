@@ -1,8 +1,10 @@
 import { Alert, AlertType } from "@/components/alert";
+import { AppSuccessForm } from "@/components/app-success-form";
 import { Button, ButtonVariants } from "@/components/button";
 import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
+import { needsAppSuccessPage } from "@/lib/server/app-success-page";
 import { resolveRedirectUri } from "@/lib/server/next-url";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession, loadSessionById } from "@/lib/server/session";
@@ -23,7 +25,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const { loginName, requestId, organization, sessionId } = searchParams;
+  const { loginName, requestId, organization, sessionId, error } = searchParams;
 
   const branding = await getBrandingSettings({ serviceConfig, organization });
 
@@ -31,15 +33,28 @@ export default async function Page(props: { searchParams: Promise<any> }) {
     ? await loadSessionById(serviceConfig, sessionId, organization)
     : await loadMostRecentSession({ serviceConfig, sessionParams: { loginName, organization } });
 
+  // Native apps get this page before the redirect to the app, like the Go login's success page.
+  // Decided on the server from the application's configuration, never from the URL alone.
+  const showAppSuccess =
+    typeof requestId === "string" &&
+    requestId.startsWith("oidc_") &&
+    typeof sessionId === "string" &&
+    !!sessionId &&
+    (await needsAppSuccessPage({ serviceConfig, requestId }));
+
   let loginSettings;
   if (!requestId) {
     loginSettings = await getLoginSettings({ serviceConfig, organization });
   }
 
-  const redirectUri = await resolveRedirectUri(
-    requestId && sessionId ? { sessionId, requestId } : { loginName: loginName ?? sessionFactors?.factors?.user?.loginName },
-    loginSettings?.defaultRedirectUri,
-  );
+  const redirectUri = showAppSuccess
+    ? undefined
+    : await resolveRedirectUri(
+        requestId && sessionId
+          ? { sessionId, requestId }
+          : { loginName: loginName ?? sessionFactors?.factors?.user?.loginName },
+        loginSettings?.defaultRedirectUri,
+      );
 
   const isSamePage = redirectUri?.startsWith("/signedin") ?? false;
 
@@ -50,7 +65,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           <Translated i18nKey="title" namespace="signedin" data={{ user: sessionFactors?.factors?.user?.displayName }} />
         </h1>
         <p className="ztdl-p mb-6 block">
-          <Translated i18nKey="description" namespace="signedin" />
+          <Translated i18nKey={showAppSuccess ? "appDescription" : "description"} namespace="signedin" />
         </p>
 
         <UserAvatar
@@ -66,6 +81,21 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           <Alert type={AlertType.INFO}>
             You can now close this window and return to the device where you started the authorization process to continue.
           </Alert>
+        )}
+
+        {showAppSuccess && error && (
+          <Alert>
+            <Translated i18nKey="error.description" namespace="signedin" />
+          </Alert>
+        )}
+
+        {showAppSuccess && (
+          <AppSuccessForm
+            requestId={requestId}
+            sessionId={sessionId}
+            organization={typeof organization === "string" && organization ? organization : undefined}
+            autoSubmit={!error}
+          />
         )}
 
         {redirectUri && !isSamePage && (

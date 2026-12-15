@@ -401,6 +401,7 @@
   "signedin": {
     "title": "Benvenuto {user}!",
     "description": "Sei connesso.",
+    "appDescription": "Sarai reindirizzato automaticamente alla tua applicazione. In caso contrario, clicca sul pulsante sottostante. Dopo puoi chiudere la finestra.",
     "continue": "Continua",
     "error": {
       "title": "Errore",

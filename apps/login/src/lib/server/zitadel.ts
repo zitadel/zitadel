@@ -3,6 +3,8 @@ import "server-only";
 import { createConnectTransport } from "@connectrpc/connect-node";
 import { Client, create, Duration } from "@zitadel/client";
 import { makeReqCtx } from "@zitadel/client/v2";
+import { Application } from "@zitadel/proto/zitadel/application/v2/application_pb";
+import { ApplicationService } from "@zitadel/proto/zitadel/application/v2/application_service_pb";
 import { IdentityProviderService } from "@zitadel/proto/zitadel/idp/v2/idp_service_pb";
 import { OrganizationSchema, TextQueryMethod } from "@zitadel/proto/zitadel/object/v2/object_pb";
 import { CreateCallbackRequest, OIDCService } from "@zitadel/proto/zitadel/oidc/v2/oidc_service_pb";
@@ -1056,6 +1058,42 @@ export async function getAuthRequest({
   return oidcService.getAuthRequest({
     authRequestId,
   });
+}
+
+/**
+ * Looks up the OIDC or API application with the given client ID.
+ * Requires `project.app.read`, which the IAM_LOGIN_CLIENT role has.
+ * Cached per instance like the settings lookups, so a change to the
+ * application can take up to the cache TTL to apply.
+ */
+export async function getApplicationByClientId({
+  serviceConfig,
+  clientId,
+}: WithServiceConfig<{
+  clientId: string;
+}>): Promise<Application | null> {
+  const fetcher = async () => {
+    const applicationService: Client<typeof ApplicationService> = await createServiceForHost(
+      ApplicationService,
+      serviceConfig,
+    );
+
+    return applicationService
+      .listApplications(
+        {
+          pagination: { limit: 1 },
+          filters: [{ filter: { case: "clientIdFilter", value: { clientId } } }],
+        },
+        {},
+      )
+      .then((resp) => resp.applications[0] ?? null);
+  };
+
+  return freshCache(
+    instanceCacheKey(serviceConfig, `getApplicationByClientId-${clientId}`),
+    fetcher,
+    getTTLForKey("getApplicationByClientId", defaultCacheTTL),
+  );
 }
 
 export async function getDeviceAuthorizationRequest({
