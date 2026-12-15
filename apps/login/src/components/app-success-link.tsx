@@ -23,6 +23,10 @@ type Props = {
  * needed; the code in it stays valid until the app exchanges it.
  */
 export function AppSuccessLink({ url }: Props) {
+  // Automatic redirect to the app when the page loads (like the Go login's login_success.js).
+  // The URL does not change while the page is open, so this runs once; `url` is only listed as a
+  // dependency for the hooks lint rule. React strict mode runs it twice in development, which only
+  // navigates to the same URL again.
   useEffect(() => {
     window.location.href = url; // lgtm[js/client-side-unvalidated-url-redirection] validated on the server
   }, [url]);
