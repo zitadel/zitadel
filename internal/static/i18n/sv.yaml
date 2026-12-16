@@ -5,6 +5,7 @@ Errors:
   IDMissing: "ID saknas"
   ResourceOwnerMissing: "Organisation för resursägare saknas"
   RemoveFailed: "Kunde inte tas bort"
+  PermissionDenied: "Behörighet saknas"
   ProjectionName:
     Invalid: "Ogiltigt projektnamn"
   Assets:
@@ -53,6 +54,7 @@ Errors:
     NotFound: "SMS-konfiguration hittades inte"
     AlreadyActive: "SMS-konfiguration redan aktiv"
     AlreadyDeactivated: "SMS-konfiguration redan avaktiverad"
+    NotExternalVerification: "SMS-konfiguration stöder inte kodverifiering"
   SMTP:
     NotEmailMessage: "meddelandet är inte EmailMessage"
     RequiredAttributes: "Ämne, mottagare och innehåll måste anges men några eller alla är tomma"
@@ -183,6 +185,7 @@ Errors:
       Passwordless:
         NotExisting: "Lösenordsfri finns inte"
       RecoveryCodes:
+        Empty: "Återställningskoden är tom"
         InvalidCode: "Ogiltig återställningskod angiven"
         MaxCountExceeded: "Maximalt antal återställningskoder överskridet"
         NotReady: "Återställningskoder är inte redo för användning"
@@ -516,6 +519,8 @@ Errors:
       StorageFailed: "Lagring av åtgärdslogg till databasen misslyckades"
       ScanFailed: "Frågan om användning av exekveringstid misslyckades"
   Session:
+    IDMissing: "Sessions-ID saknas"
+    NotFound: "Sessionen hittades inte"
     NotExisting: "Sessionen existerar inte"
     Terminated: "Sessionen är redan avslutad"
     Expired: "Sessionen har gått ut"
