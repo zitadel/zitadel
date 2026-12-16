@@ -91,4 +91,15 @@ func TestPurgeInstance(t *testing.T) {
 		assert.Equal(t, first.GetPurgeRequestDate().AsTime(), second.GetPurgeRequestDate().AsTime())
 	})
 
+	// Called on the host of the purged instance, the request context contains that instance.
+	// The purge request must still be stored on the system level, otherwise it is not found again.
+	t.Run("when called on the host of the instance should return the same request date", func(t *testing.T) {
+		inst := integration.NewInstance(ctxWithSysAuthZ)
+		first, err := inst.Client.InstanceV2.PurgeInstance(ctxWithSysAuthZ, &instance.PurgeInstanceRequest{InstanceId: inst.ID()})
+		require.NoError(t, err)
+		second, err := inst.Client.InstanceV2.PurgeInstance(ctxWithSysAuthZ, &instance.PurgeInstanceRequest{InstanceId: inst.ID()})
+		require.NoError(t, err)
+		assert.Equal(t, first.GetPurgeRequestDate().AsTime(), second.GetPurgeRequestDate().AsTime())
+	})
+
 }

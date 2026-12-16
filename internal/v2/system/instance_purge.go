@@ -3,8 +3,17 @@ package system
 import (
 	"context"
 
+	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/eventstore"
 )
+
+// PushContext returns a context to push the instance purge events with.
+// The eventstore replaces an empty instance ID of an aggregate with the instance of the context,
+// so pushing with a request context would store the event on that instance instead of the system level,
+// where it is neither found by the purge worker nor kept as tombstone.
+func PushContext(ctx context.Context) context.Context {
+	return authz.WithInstanceID(ctx, AggregateInstance)
+}
 
 // The instance purge events are stored on a system-level aggregate
 // (instance_id = ''), with the ID of the purged instance as aggregate ID.

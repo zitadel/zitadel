@@ -52,8 +52,9 @@ func (c *Commands) PurgeInstance(ctx context.Context, id string) (*domain.Object
 		// already removed, only the purge needs to be requested
 	}
 
-	return c.pushAppendAndReduceDetails(ctx, purgeWriteModel,
-		system.NewInstancePurgeRequestedEvent(ctx, instanceID),
+	systemCtx := system.PushContext(ctx)
+	return c.pushAppendAndReduceDetails(systemCtx, purgeWriteModel,
+		system.NewInstancePurgeRequestedEvent(systemCtx, instanceID),
 	)
 }
 

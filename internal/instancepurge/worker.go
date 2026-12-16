@@ -111,7 +111,8 @@ func (w *Worker) purge(ctx context.Context, instanceID string) (bool, error) {
 		}
 	}
 
-	_, err = w.es.Push(ctx, system.NewInstancePurgedEvent(ctx, instanceID))
+	systemCtx := system.PushContext(ctx)
+	_, err = w.es.Push(systemCtx, system.NewInstancePurgedEvent(systemCtx, instanceID))
 	if err != nil {
 		return false, err
 	}
