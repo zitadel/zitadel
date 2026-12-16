@@ -286,6 +286,18 @@ Errors:
       NotChanged: "A Private Label Policy nem lett megváltoztatva"
     IDPConfig:
       NotExisting: "Az identitásszolgáltató konfiguráció nem létezik"
+  Group:
+    AlreadyExists: "A csoport már létezik"
+    Invalid: "A csoport érvénytelen"
+    InvalidName: "A csoport neve érvénytelen"
+    MissingOrganizationID: "Hiányzik a szervezet azonosítója"
+    NotFound: "A csoport nem található"
+    User:
+      AlreadyExists: "A felhasználó már tagja a csoportnak"
+  GroupGrant:
+    AlreadyExists: "A csoport szerepkör-hozzárendelése már létezik"
+    Invalid: "A csoport szerepkör-hozzárendelése érvénytelen"
+    NotFound: "A csoport szerepkör-hozzárendelése nem található"
   Project:
     ProjectIDMissing: "Hiányzó Project Id"
     AlreadyExists: "A projekt már létezik a szervezetben"

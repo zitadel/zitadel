@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Kebijakan Label Pribadi belum diubah"
     IDPConfig:
       NotExisting: "Konfigurasi Penyedia Identitas tidak ada"
+  Group:
+    AlreadyExists: "Grup sudah ada"
+    Invalid: "Grup tidak valid"
+    InvalidName: "Nama grup tidak valid"
+    MissingOrganizationID: "ID organisasi tidak ada"
+    NotFound: "Grup tidak ditemukan"
+    User:
+      AlreadyExists: "Pengguna sudah menjadi anggota grup"
+  GroupGrant:
+    AlreadyExists: "Penugasan peran grup sudah ada"
+    Invalid: "Penugasan peran grup tidak valid"
+    NotFound: "Penugasan peran grup tidak ditemukan"
   Project:
     ProjectIDMissing: "Id Proyek tidak ada"
     AlreadyExists: "Proyek sudah ada di organisasi"

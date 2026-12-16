@@ -286,6 +286,18 @@ Errors:
       NotChanged: "La política de etiqueta privada no ha cambiado"
     IDPConfig:
       NotExisting: "La configuración de proveedor de identidad (IDP) no existe"
+  Group:
+    AlreadyExists: "El grupo ya existe"
+    Invalid: "El grupo no es válido"
+    InvalidName: "El nombre del grupo no es válido"
+    MissingOrganizationID: "Falta el ID de la organización"
+    NotFound: "Grupo no encontrado"
+    User:
+      AlreadyExists: "El usuario ya es miembro del grupo"
+  GroupGrant:
+    AlreadyExists: "La asignación de roles del grupo ya existe"
+    Invalid: "La asignación de roles del grupo no es válida"
+    NotFound: "Asignación de roles del grupo no encontrada"
   Project:
     ProjectIDMissing: "Falta el Id del proyecto"
     AlreadyExists: "El proyecto ya existe en la organización"

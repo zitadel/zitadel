@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Politika privátních štítků nebyla změněna"
     IDPConfig:
       NotExisting: "Konfigurace poskytovatele identity neexistuje"
+  Group:
+    AlreadyExists: "Skupina již existuje"
+    Invalid: "Skupina je neplatná"
+    InvalidName: "Název skupiny je neplatný"
+    MissingOrganizationID: "Chybí ID organizace"
+    NotFound: "Skupina nenalezena"
+    User:
+      AlreadyExists: "Uživatel je již členem skupiny"
+  GroupGrant:
+    AlreadyExists: "Přiřazení rolí skupiny již existuje"
+    Invalid: "Přiřazení rolí skupiny je neplatné"
+    NotFound: "Přiřazení rolí skupiny nenalezeno"
   Project:
     ProjectIDMissing: "Chybí ID projektu"
     AlreadyExists: "Projekt již v organizaci existuje"

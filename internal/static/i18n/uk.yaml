@@ -281,6 +281,18 @@ Errors:
       NotChanged: "Політика приватного бренду не була змінена"
     IDPConfig:
       NotExisting: "Конфігурація провайдера ідентичності не існує"
+  Group:
+    AlreadyExists: "Група вже існує"
+    Invalid: "Група недійсна"
+    InvalidName: "Недійсна назва групи"
+    MissingOrganizationID: "Відсутній ID організації"
+    NotFound: "Групу не знайдено"
+    User:
+      AlreadyExists: "Користувач уже є учасником групи"
+  GroupGrant:
+    AlreadyExists: "Призначення ролей групи вже існує"
+    Invalid: "Призначення ролей групи недійсне"
+    NotFound: "Призначення ролей групи не знайдено"
   Project:
     ProjectIDMissing: "Відсутній ідентифікатор проекту"
     AlreadyExists: "Проект вже існує в організації"

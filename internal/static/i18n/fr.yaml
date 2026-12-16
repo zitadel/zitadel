@@ -286,6 +286,18 @@ Errors:
       NotChanged: "La politique en matière de marques privées n'a pas été modifiée"
     IDPConfig:
       NotExisting: "La configuration du fournisseur d'identité n'existe pas"
+  Group:
+    AlreadyExists: "Le groupe existe déjà"
+    Invalid: "Le groupe n'est pas valide"
+    InvalidName: "Le nom du groupe n'est pas valide"
+    MissingOrganizationID: "ID de l'organisation manquant"
+    NotFound: "Groupe non trouvé"
+    User:
+      AlreadyExists: "L'utilisateur est déjà membre du groupe"
+  GroupGrant:
+    AlreadyExists: "L'attribution de rôles du groupe existe déjà"
+    Invalid: "L'attribution de rôles du groupe n'est pas valide"
+    NotFound: "Attribution de rôles du groupe non trouvée"
   Project:
     ProjectIDMissing: "Id de projet manquant"
     AlreadyExists: "Le projet existe déjà dans l'organisation"

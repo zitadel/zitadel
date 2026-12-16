@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Privé Label Beleid is niet veranderd"
     IDPConfig:
       NotExisting: "Identiteitsprovider-configuratie bestaat niet"
+  Group:
+    AlreadyExists: "Groep bestaat al"
+    Invalid: "Groep is ongeldig"
+    InvalidName: "Groepsnaam is ongeldig"
+    MissingOrganizationID: "Organisatie-ID ontbreekt"
+    NotFound: "Groep niet gevonden"
+    User:
+      AlreadyExists: "Gebruiker is al lid van de groep"
+  GroupGrant:
+    AlreadyExists: "Roltoewijzing van de groep bestaat al"
+    Invalid: "Roltoewijzing van de groep is ongeldig"
+    NotFound: "Roltoewijzing van de groep niet gevonden"
   Project:
     ProjectIDMissing: "Project ID ontbreekt"
     AlreadyExists: "Project bestaat al op organisatie"

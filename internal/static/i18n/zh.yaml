@@ -287,6 +287,18 @@ Errors:
       NotChanged: "私人政策不改变"
     IDPConfig:
       NotExisting: "身份提供者配置不存在"
+  Group:
+    AlreadyExists: "群组已存在"
+    Invalid: "群组无效"
+    InvalidName: "群组名称无效"
+    MissingOrganizationID: "缺少组织 ID"
+    NotFound: "群组不存在"
+    User:
+      AlreadyExists: "用户已是该群组的成员"
+  GroupGrant:
+    AlreadyExists: "群组角色分配已存在"
+    Invalid: "群组角色分配无效"
+    NotFound: "未找到群组角色分配"
   Project:
     ProjectIDMissing: "P缺少项目 ID"
     AlreadyExists: "项目以存在于组织中"

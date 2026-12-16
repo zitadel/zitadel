@@ -287,6 +287,18 @@ Errors:
       NotChanged: "プライベートラベルポリシーが変更されていません"
     IDPConfig:
       NotExisting: "IDプロバイダーの構成は存在しません"
+  Group:
+    AlreadyExists: "グループはすでに存在します"
+    Invalid: "無効なグループです"
+    InvalidName: "無効なグループ名です"
+    MissingOrganizationID: "組織IDがありません"
+    NotFound: "グループが見つかりません"
+    User:
+      AlreadyExists: "ユーザーはすでにグループのメンバーです"
+  GroupGrant:
+    AlreadyExists: "グループのロール割り当てはすでに存在します"
+    Invalid: "グループのロール割り当てが無効です"
+    NotFound: "グループのロール割り当てが見つかりません"
   Project:
     ProjectIDMissing: "プロジェクトIDがありません"
     AlreadyExists: "プロジェクトはすでに組織に存在しています"

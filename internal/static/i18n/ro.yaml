@@ -287,6 +287,18 @@ Errors:
       NotChanged: "Politica de etichete private nu a fost schimbată"
     IDPConfig:
       NotExisting: "Configurația furnizorului de identitate nu există"
+  Group:
+    AlreadyExists: "Grupul există deja"
+    Invalid: "Grupul nu este valid"
+    InvalidName: "Numele grupului nu este valid"
+    MissingOrganizationID: "ID-ul organizației lipsește"
+    NotFound: "Grupul nu a fost găsit"
+    User:
+      AlreadyExists: "Utilizatorul este deja membru al grupului"
+  GroupGrant:
+    AlreadyExists: "Atribuirea rolurilor grupului există deja"
+    Invalid: "Atribuirea rolurilor grupului nu este validă"
+    NotFound: "Atribuirea rolurilor grupului nu a fost găsită"
   Project:
     ProjectIDMissing: "ID-ul proiectului lipsește"
     AlreadyExists: "Proiectul există deja în organizație"
