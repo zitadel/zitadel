@@ -252,6 +252,7 @@ func validateUnionTokenExchangeScopes(
 	if err != nil {
 		return nil, err
 	}
+	requestedScopes = keepRoleScopesForFlatRoles(requestedScopes, subjectScopes)
 
 	return op.ValidateAuthReqScopes(client, requestedScopes)
 }
@@ -290,6 +291,7 @@ func validateImpersonationTokenExchangeScopes(
 	if err != nil {
 		return nil, err
 	}
+	requestedScopes = keepRoleScopesForFlatRoles(requestedScopes, actorScopes)
 
 	return op.ValidateAuthReqScopes(client, requestedScopes)
 }
@@ -356,12 +358,39 @@ func applyOrgRoleIDScopeDownscoping(requested, ceilingScopes []string) ([]string
 	return requested, nil
 }
 
+// keepRoleScopesForFlatRoles keeps the project role scopes of ceilingScopes
+// when [ScopeProjectRolesFlat] is requested without any project role scope.
+//
+// Project role scopes filter the roles in the flat roles claim. Dropping all of
+// them while keeping the flat roles scope would otherwise turn a token restricted
+// to some roles into one whose flat roles claim lists every granted role.
+// Requesting a subset of the role scopes still narrows the claim; requesting role
+// scopes outside ceilingScopes is rejected by the subset checks of the callers.
+//
+// It is used for token exchange and for refresh tokens.
+func keepRoleScopesForFlatRoles(requestedScopes, ceilingScopes []string) []string {
+	if !slices.Contains(requestedScopes, ScopeProjectRolesFlat) || slices.ContainsFunc(requestedScopes, isProjectRoleScope) {
+		return requestedScopes
+	}
+	scopes := requestedScopes
+	for _, scope := range ceilingScopes {
+		if isProjectRoleScope(scope) && !slices.Contains(scopes, scope) {
+			scopes = append(slices.Clip(scopes), scope)
+		}
+	}
+	return scopes
+}
+
+func isProjectRoleScope(scope string) bool {
+	return strings.HasPrefix(scope, ScopeProjectRolePrefix)
+}
+
 // isTokenExchangeAuthorizationScope identifies scopes that control what a token
 // may do (audiences, refresh, roles), not which user claims to embed.
 // Restriction scopes are intentionally excluded — see isTokenExchangeRestrictionScope.
 func isTokenExchangeAuthorizationScope(scope string) bool {
 	switch scope {
-	case oidc.ScopeOfflineAccess, ScopeProjectsRoles:
+	case oidc.ScopeOfflineAccess, ScopeProjectsRoles, ScopeProjectRolesFlat:
 		return true
 	}
 	if strings.HasPrefix(scope, ScopeProjectRolePrefix) {

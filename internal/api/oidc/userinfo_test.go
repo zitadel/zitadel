@@ -858,3 +858,137 @@ func Test_runUserinfoExecutionTargets(t *testing.T) {
 	assert.Contains(t, logs, `key "foo" already exists`)
 	assert.Contains(t, logs, "extra log entry")
 }
+
+func Test_grantAudience(t *testing.T) {
+	assert.Nil(t, grantAudience(nil, ""))
+	assert.Equal(t, []string{"other"}, grantAudience([]string{"other"}, ""))
+	assert.Equal(t, []string{"projID"}, grantAudience(nil, "projID"))
+	assert.Equal(t, []string{"projID", "other"}, grantAudience([]string{"projID", "other"}, "projID"))
+	assert.Equal(t, []string{"other", "projID"}, grantAudience([]string{"other"}, "projID"))
+}
+
+func Test_flatRolesProjectID(t *testing.T) {
+	audScope := func(projectID string) string {
+		return domain.ProjectIDScope + projectID + domain.AudSuffix
+	}
+	tests := []struct {
+		name               string
+		scope              []string
+		projectID          string
+		currentProjectOnly bool
+		want               string
+	}{
+		{"scope absent", []string{oidc.ScopeOpenID, audScope("aud1")}, "projID", false, ""},
+		{"client project", []string{ScopeProjectRolesFlat}, "projID", false, "projID"},
+		{"client project wins over audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "projID", false, "projID"},
+		{"no client project, no audience", []string{ScopeProjectRolesFlat}, "", false, ""},
+		{"no client project, single audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "", false, "aud1"},
+		{"no client project, multiple audiences", []string{ScopeProjectRolesFlat, audScope("aud1"), audScope("aud2")}, "", false, ""},
+		{"current project only ignores audience", []string{ScopeProjectRolesFlat, audScope("aud1")}, "", true, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, flatRolesProjectID(context.Background(), tt.scope, tt.projectID, tt.currentProjectOnly))
+		})
+	}
+}
+
+func Test_assertRoles_flat(t *testing.T) {
+	grants := []query.UserGrant{
+		{ProjectID: "projID", Roles: []string{"viewer", "admin"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+		{ProjectID: "projID", Roles: []string{"admin", "editor"}, ResourceOwner: "org2", OrgPrimaryDomain: "org2.com"},
+		{ProjectID: "otherProj", Roles: []string{"owner"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+	}
+	type args struct {
+		grants         []query.UserGrant
+		scope          []string
+		roleAssertion  bool
+		projectRoleAsr bool
+	}
+	tests := []struct {
+		name          string
+		args          args
+		wantFlat      any
+		wantMapClaims bool
+	}{
+		{
+			name:          "flat scope absent, no claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope absent, project role assertion, map claims only",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID}, roleAssertion: true, projectRoleAsr: true},
+			wantFlat:      nil,
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope alone, sorted current project roles, no map claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      []string{"admin", "editor", "viewer"},
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope with project role assertion, both claims",
+			args:          args{grants: grants, scope: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat}, roleAssertion: true, projectRoleAsr: true},
+			wantFlat:      []string{"admin", "editor", "viewer"},
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope, requested roles filter",
+			args:          args{grants: grants, scope: []string{ScopeProjectRolesFlat, ScopeProjectRolePrefix + "viewer", ScopeProjectRolePrefix + "notgranted"}, roleAssertion: true},
+			wantFlat:      []string{"viewer"},
+			wantMapClaims: true,
+		},
+		{
+			name:          "flat scope, no grants, claim omitted",
+			args:          args{grants: nil, scope: []string{ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope, grants on other project only, claim omitted",
+			args:          args{grants: grants[2:], scope: []string{ScopeProjectRolesFlat}, roleAssertion: true},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+		{
+			name:          "flat scope, role assertion false, not emitted",
+			args:          args{grants: grants, scope: []string{ScopeProjectRolesFlat, ScopeProjectsRoles}, roleAssertion: false},
+			wantFlat:      nil,
+			wantMapClaims: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			roleAudience, requestedRoles := prepareRoles(context.Background(), tt.args.scope, "projID", tt.args.projectRoleAsr, false)
+			flatProjectID := flatRolesProjectID(context.Background(), tt.args.scope, "projID", false)
+			info := &oidc.UserInfo{}
+			assertRoles("projID", &query.OIDCUserInfo{UserGrants: tt.args.grants}, roleAudience, requestedRoles, tt.args.roleAssertion, flatProjectID, info)
+			gotFlat, ok := info.Claims[ClaimProjectRolesFlat]
+			if tt.wantFlat == nil {
+				assert.False(t, ok, "flat claim must be omitted")
+			} else {
+				assert.Equal(t, tt.wantFlat, gotFlat)
+			}
+			_, gotMap := info.Claims[ClaimProjectRoles]
+			assert.Equal(t, tt.wantMapClaims, gotMap, "map claims")
+		})
+	}
+}
+
+func Test_assertRoles_flat_clientWithoutProject(t *testing.T) {
+	grants := []query.UserGrant{
+		{ProjectID: "aud1", Roles: []string{"writer", "reader"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+		{ProjectID: "aud2", Roles: []string{"owner"}, ResourceOwner: "org1", OrgPrimaryDomain: "org1.com"},
+	}
+	scope := []string{ScopeProjectRolesFlat, domain.ProjectIDScope + "aud1" + domain.AudSuffix}
+	roleAudience, requestedRoles := prepareRoles(context.Background(), scope, "", false, false)
+	flatProjectID := flatRolesProjectID(context.Background(), scope, "", false)
+	info := &oidc.UserInfo{}
+	assertRoles("", &query.OIDCUserInfo{UserGrants: grants}, roleAudience, requestedRoles, true, flatProjectID, info)
+	assert.Equal(t, []string{"reader", "writer"}, info.Claims[ClaimProjectRolesFlat])
+	assert.NotContains(t, info.Claims, ClaimProjectRoles)
+	assert.NotContains(t, info.Claims, fmt.Sprintf(ClaimProjectRolesFormat, "aud1"))
+}

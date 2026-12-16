@@ -25,6 +25,8 @@ const (
 	ScopeProjectsRoles              = "urn:zitadel:iam:org:projects:roles"
 	ClaimProjectRoles               = "urn:zitadel:iam:org:project:roles"
 	ClaimProjectRolesFormat         = "urn:zitadel:iam:org:project:%s:roles"
+	ScopeProjectRolesFlat           = "urn:zitadel:iam:org:project:roles:flat"
+	ClaimProjectRolesFlat           = ScopeProjectRolesFlat
 	ScopeUserMetaData               = "urn:zitadel:iam:user:metadata"
 	ClaimUserMetaData               = ScopeUserMetaData
 	ScopeResourceOwner              = "urn:zitadel:iam:user:resourceowner"
