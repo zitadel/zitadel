@@ -35,6 +35,11 @@ Web keys in ZITADEL support a number of [JSON Web Algorithms (JWA)](https://www.
 | ES384      | ECDSA using P-384 and SHA-384   |
 | ES512      | ECDSA using P-512 and SHA-512   |
 | EdDSA      | EdDSA signature algorithms[^1]  |
+| ML-DSA-44  | ML-DSA using the ML-DSA-44 parameter set[^mldsa] |
+| ML-DSA-65  | ML-DSA using the ML-DSA-65 parameter set[^mldsa] |
+| ML-DSA-87  | ML-DSA using the ML-DSA-87 parameter set[^mldsa] |
+
+[^mldsa]: ML-DSA (FIPS 204) is a post-quantum signature algorithm. Its use in JSON Object Signing is defined in [RFC9964](https://www.rfc-editor.org/rfc/rfc9964). ML-DSA web keys are only available when ZITADEL is built with Go 1.27 or later.
 
 [^1]: EdDSA refers to both Ed25519 and Ed448 curves. ZITADEL only supports Ed25519 with a SHA-512 hashing algorithm. EdDSA is for JSON Object Signing is defined in [RFC8037](https://www.rfc-editor.org/rfc/rfc8037).
 
@@ -102,6 +107,7 @@ using the passed generator settings from the request. This config is a one-of fi
 - RSA
 - ECDSA
 - ED25519
+- ML-DSA
 
 When the request does not contain any specific settings,
 [RSA](#rsa) is used as default with the default options as described below:
@@ -190,6 +196,37 @@ curl -L 'https://${CUSTOM_DOMAIN}/v2/web_keys' \
 
 [^2]: The ZITADEL back-end is written in Go. The Go developers have denied ed448 curve implementations to be included.
   Therefore, ZITADEL won't support this either.
+
+#### ML-DSA
+
+ML-DSA ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) is a post-quantum signature algorithm.
+The ML-DSA generator config takes a single `parameter_set` enum value, which determines the `alg` header:
+
+- `MLDSA_PARAMETER_SET_44` sets the ML-DSA-44 algorithm header.
+- `MLDSA_PARAMETER_SET_65` sets the ML-DSA-65 algorithm header. (**default**)
+- `MLDSA_PARAMETER_SET_87` sets the ML-DSA-87 algorithm header.
+
+The public key is published in the key set as an `AKP` key, as defined in [RFC9964](https://www.rfc-editor.org/rfc/rfc9964).
+The `at_hash` and `c_hash` claims use SHAKE256 with a 64 byte output, of which the left half is encoded,
+as defined in the [OpenID Connect Token Hash Algorithms](https://openid.net/specs/openid-connect-token-hash-algorithms-1_0.html).
+
+ML-DSA web keys can only be created when ZITADEL is built with Go 1.27 or later; otherwise the request is rejected as an invalid argument.
+ML-DSA signatures are considerably larger than RSA or ECDSA signatures: an ML-DSA-65 signature is 3309 bytes,
+so tokens grow by about 4.4KB when encoded. Check that your clients support ML-DSA and accept tokens of this size before activating such a key.
+
+For example, to create an ML-DSA-65 web key:
+
+```bash
+curl -L 'https://${CUSTOM_DOMAIN}/v2/web_keys' \
+-H 'Content-Type: application/json' \
+-H 'Accept: application/json' \
+-H 'Authorization: Bearer <TOKEN>' \
+-d '{
+  "mldsa": {
+    "parameter_set": "MLDSA_PARAMETER_SET_65"
+  }
+}'
+```
 
 ### Activation
 
