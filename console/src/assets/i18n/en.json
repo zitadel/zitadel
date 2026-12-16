@@ -1443,7 +1443,14 @@
       },
       "ADD": {
         "TITLE": "Add Domain",
-        "DESCRIPTION": "You are about to add a domain for your organization. After successful process, the domain can be used for domain discovery and as suffix for your users."
+        "DESCRIPTION": "You are about to add a domain for your organization. After successful process, the domain can be used for domain discovery and as suffix for your users.",
+        "VERIFIED": "Add as verified",
+        "VERIFIEDDESCRIPTION": "Skip the DNS or HTTP verification and add the domain as verified."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Mark as verified",
+        "TITLE": "Mark domain as verified",
+        "DESCRIPTION": "You are about to mark this domain as verified without DNS or HTTP verification."
       }
     },
     "STATE": {
@@ -1467,7 +1474,8 @@
       "SETPRIMARY": "Organization Domain set successfully.",
       "DELETED": "Organization deleted successfully",
       "DEFAULTORGNOTFOUND": "The default organization was not found",
-      "ORG_WAS_DELETED": "Organization has been deleted."
+      "ORG_WAS_DELETED": "Organization has been deleted.",
+      "DOMAINVERIFIED": "Domain marked as verified."
     },
     "DIALOG": {
       "DEACTIVATE": {
