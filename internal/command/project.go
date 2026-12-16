@@ -69,6 +69,14 @@ func (c *Commands) AddProject(ctx context.Context, add *AddProject) (_ *domain.O
 	if err := c.checkPermissionCreateProject(ctx, wm.ResourceOwner, wm.AggregateID); err != nil {
 		return nil, err
 	}
+	// the write model only sees the caller's organization, but project IDs must be unique per instance
+	inEffect, err := creationsInEffect(ctx, c.eventstore.Filter, project.AggregateType, add.AggregateID, project.ProjectRemovedType, []eventstore.EventType{project.ProjectAddedType}, 1) //nolint:staticcheck
+	if err != nil {
+		return nil, err
+	}
+	if inEffect > 0 {
+		return nil, zerrors.ThrowAlreadyExists(nil, "COMMAND-CVc66x", "Errors.Project.AlreadyExisting")
+	}
 
 	events := []eventstore.Command{
 		project.NewProjectAddedEvent(

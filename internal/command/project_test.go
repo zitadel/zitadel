@@ -141,6 +141,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 			fields: fields{
 				eventstore: expectEventstore(
 					expectFilter(),
+					expectFilter(),
 					expectPush(
 						project.NewProjectAddedEvent(
 							context.Background(),
@@ -175,6 +176,134 @@ func TestCommandSide_AddProject(t *testing.T) {
 			fields: fields{
 				eventstore: expectEventstore(
 					expectFilter(),
+					expectFilter(),
+					expectPush(
+						project.NewProjectAddedEvent(
+							context.Background(),
+							&project.NewAggregate("project1", "org1").Aggregate,
+							"project", true, true, true,
+							domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
+				project: &AddProject{
+					ObjectRoot:             models.ObjectRoot{AggregateID: "project1", ResourceOwner: "org1"},
+					Name:                   "project",
+					ProjectRoleAssertion:   true,
+					ProjectRoleCheck:       true,
+					HasProjectCheck:        true,
+					PrivateLabelingSetting: domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+				},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "project ID in use in another organization, already exists",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							project.NewProjectAddedEvent(context.Background(),
+								&project.NewAggregate("project1", "org2").Aggregate,
+								"project", true, true, true,
+								domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy),
+							1,
+						),
+					),
+					expectFilter(),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
+				project: &AddProject{
+					ObjectRoot:             models.ObjectRoot{AggregateID: "project1", ResourceOwner: "org1"},
+					Name:                   "project",
+					ProjectRoleAssertion:   true,
+					ProjectRoleCheck:       true,
+					HasProjectCheck:        true,
+					PrivateLabelingSetting: domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+				},
+			},
+			res: res{
+				err: zerrors.IsErrorAlreadyExists,
+			},
+		},
+		{
+			name: "project of another organization removed, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							project.NewProjectAddedEvent(context.Background(),
+								&project.NewAggregate("project1", "org2").Aggregate,
+								"project", true, true, true,
+								domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy),
+							1,
+						),
+						eventFromEventPusherWithPosition(
+							project.NewProjectRemovedEvent(context.Background(),
+								&project.NewAggregate("project1", "org2").Aggregate,
+								"project",
+								nil),
+							2,
+						),
+					),
+					expectPush(
+						project.NewProjectAddedEvent(
+							context.Background(),
+							&project.NewAggregate("project1", "org1").Aggregate,
+							"project", true, true, true,
+							domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: authz.WithInstanceID(context.Background(), "instanceID"),
+				project: &AddProject{
+					ObjectRoot:             models.ObjectRoot{AggregateID: "project1", ResourceOwner: "org1"},
+					Name:                   "project",
+					ProjectRoleAssertion:   true,
+					ProjectRoleCheck:       true,
+					HasProjectCheck:        true,
+					PrivateLabelingSetting: domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy,
+				},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "organization of the other project removed, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							project.NewProjectAddedEvent(context.Background(),
+								&project.NewAggregate("project1", "org2").Aggregate,
+								"project", true, true, true,
+								domain.PrivateLabelingSettingAllowLoginUserResourceOwnerPolicy),
+							1,
+						),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org2", 2),
+					),
 					expectPush(
 						project.NewProjectAddedEvent(
 							context.Background(),
@@ -207,6 +336,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 			name: "project, with admins and no roles, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(),
 					expectFilter(),
 					expectFilter(
 						eventFromEventPusher(
@@ -267,6 +397,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 			fields: fields{
 				eventstore: expectEventstore(
 					expectFilter(),
+					expectFilter(),
 					expectFilter(
 						eventFromEventPusher(
 							user.NewHumanAddedEvent(context.Background(),
@@ -326,7 +457,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 		{
 			name: "project, admin with non-project roles, invalid argument",
 			fields: fields{
-				eventstore:      expectEventstore(expectFilter()),
+				eventstore:      expectEventstore(expectFilter(), expectFilter()),
 				checkPermission: newMockPermissionCheckAllowed(),
 				zitadelRoles:    projectAdminTestRoles,
 			},
@@ -352,6 +483,7 @@ func TestCommandSide_AddProject(t *testing.T) {
 			name: "project, admin user not found",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(),
 					expectFilter(),
 					expectFilter(),
 				),
