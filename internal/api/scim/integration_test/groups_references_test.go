@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -198,6 +199,27 @@ func TestGroups_filterByMember(t *testing.T) {
 			}, retryDuration, tick, "timeout waiting for groups filtered by member")
 		})
 	}
+
+	// a count of 0 returns only the total number of results (RFC 7644, section 3.4.2.4)
+	memberFilter := fmt.Sprintf(`members.value eq %q`, user.GetUserId())
+	list, err := Instance.Client.SCIM.Groups.List(CTX, orgID, &scim.ListRequest{Filter: &memberFilter, Count: gu.Ptr(0)})
+	require.NoError(t, err)
+	assert.Equal(t, 1, list.TotalResults)
+	assert.Equal(t, 0, list.ItemsPerPage)
+	assert.Empty(t, list.Resources)
+	// the total counts all groups, not only the first one
+	require.EventuallyWithT(t, func(ttt *assert.CollectT) {
+		list, err := Instance.Client.SCIM.Groups.List(CTX, orgID, &scim.ListRequest{Count: gu.Ptr(0)})
+		require.NoError(ttt, err)
+		assert.GreaterOrEqual(ttt, list.TotalResults, 2)
+		assert.Empty(ttt, list.Resources)
+	}, retryDuration, tick, "timeout waiting for the total of all groups")
+	// without matches, the total is 0
+	noMatchFilter := `members.value eq "unknown-user"`
+	list, err = Instance.Client.SCIM.Groups.List(CTX, orgID, &scim.ListRequest{Filter: &noMatchFilter, Count: gu.Ptr(0)})
+	require.NoError(t, err)
+	assert.Equal(t, 0, list.TotalResults)
+	assert.Empty(t, list.Resources)
 
 	// only equality with a user ID is supported
 	for _, unsupported := range []string{

@@ -232,6 +232,9 @@ func (h *GroupsHandler) List(ctx context.Context, request *ListRequest) (*ListRe
 		}
 		queries = append(queries, fq)
 	}
+	if request.Count == 0 {
+		return h.countGroups(ctx, sr, queries)
+	}
 	groups, err := h.query.SearchGroups(ctx, &query.GroupSearchQuery{
 		SearchRequest: sr,
 		Queries:       queries,
@@ -254,6 +257,22 @@ func (h *GroupsHandler) List(ctx context.Context, request *ListRequest) (*ListRe
 		scimGroups[i].ExternalID = bindings[group.ID]
 	}
 	return NewListResponse(groups.Count, sr, scimGroups), nil
+}
+
+// countGroups returns only the total number of results, a count of 0 requests no resources (RFC 7644, section 3.4.2.4).
+// Without a limit the search would return all groups, so a single group is searched to read the total count.
+func (h *GroupsHandler) countGroups(ctx context.Context, sr query.SearchRequest, queries []query.SearchQuery) (*ListResponse[*ScimGroup], error) {
+	countRequest := sr
+	countRequest.Offset = 0
+	countRequest.Limit = 1
+	groups, err := h.query.SearchGroups(ctx, &query.GroupSearchQuery{
+		SearchRequest: countRequest,
+		Queries:       queries,
+	}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return NewListResponse(groups.Count, sr, make([]*ScimGroup, 0)), nil
 }
 
 func (h *GroupsHandler) getOrgGroup(ctx context.Context, id string) (*query.Group, error) {
