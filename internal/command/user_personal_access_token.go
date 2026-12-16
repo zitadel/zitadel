@@ -113,6 +113,10 @@ func prepareAddPersonalAccessToken(pat *PersonalAccessToken, algorithm crypto.Au
 			if err != nil {
 				return nil, err
 			}
+			// after the permission check, so a caller without permission does not learn that the ID is duplicated
+			if err := checkUserCreatedTwice(ctx, filter, pat.AggregateID); err != nil {
+				return nil, err
+			}
 			pat.Token, err = algorithm.EncryptToken(pat.TokenID + ":" + pat.AggregateID)
 			if err != nil {
 				return nil, err

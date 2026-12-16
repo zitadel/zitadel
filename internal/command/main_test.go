@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
 	"github.com/zitadel/passwap"
 	"github.com/zitadel/passwap/verifier"
 	"go.uber.org/mock/gomock"
@@ -20,6 +21,7 @@ import (
 	"github.com/zitadel/zitadel/internal/execution/target"
 	"github.com/zitadel/zitadel/internal/feature"
 	"github.com/zitadel/zitadel/internal/repository/org"
+	"github.com/zitadel/zitadel/internal/repository/user"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
@@ -106,6 +108,26 @@ func expectFilter(events ...eventstore.Event) expect {
 	}
 }
 
+// expectFilterScopedToResourceOwner behaves like the eventstore: it only returns
+// the events which match the resource owner of the query.
+func expectFilterScopedToResourceOwner(events ...eventstore.Event) expect {
+	return func(m *mock.MockRepository) {
+		m.MockQuerier.EXPECT().FilterToReducer(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+			func(_ context.Context, query *eventstore.SearchQueryBuilder, reduce eventstore.Reducer) error {
+				for _, event := range events {
+					if owner := query.GetResourceOwner(); owner != "" && owner != event.Aggregate().ResourceOwner {
+						continue
+					}
+					if err := reduce(event); err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		)
+	}
+}
+
 func expectFilterActiveOrg(orgID string) expect {
 	return expectFilter(
 		org.NewOrgAddedEvent(context.Background(),
@@ -165,6 +187,31 @@ func eventFromEventPusherWithInstanceID(instanceID string, event eventstore.Comm
 		ResourceOwner: sql.NullString{String: event.Aggregate().ResourceOwner, Valid: event.Aggregate().ResourceOwner != ""},
 		InstanceID:    instanceID,
 	}
+}
+
+func eventFromEventPusherWithPosition(event eventstore.Command, position int64) *repository.Event {
+	e := eventFromEventPusher(event)
+	e.Pos = decimal.NewFromInt(position)
+	return e
+}
+
+func withInTxOrder(event *repository.Event, inTxOrder uint32) *repository.Event {
+	event.InTx = inTxOrder
+	return event
+}
+
+func machineAddedEventWithPosition(userID, orgID string, position int64) *repository.Event {
+	return eventFromEventPusherWithPosition(
+		user.NewMachineAddedEvent(context.Background(), &user.NewAggregate(userID, orgID).Aggregate, "username", "name", "", true, domain.OIDCTokenTypeBearer),
+		position,
+	)
+}
+
+func orgRemovedEventWithPosition(orgID string, position int64) *repository.Event {
+	return eventFromEventPusherWithPosition(
+		org.NewOrgRemovedEvent(context.Background(), &org.NewAggregate(orgID).Aggregate, orgID, nil, false, nil, nil, nil),
+		position,
+	)
 }
 
 func eventFromEventPusherWithCreationDateNow(event eventstore.Command) *repository.Event {

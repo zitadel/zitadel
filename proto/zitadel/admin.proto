@@ -8118,12 +8118,12 @@ message GetPrivacyPolicyResponse {
 message UpdatePrivacyPolicyRequest {
     string tos_link = 1 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/legal/terms-of-service\"";
+            example: "\"https://zitadel.com/legal/terms-of-service\"";
         }
     ];
     string privacy_link = 2 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/legal/privacy-policy\"";
+            example: "\"https://zitadel.com/legal/privacy-policy\"";
         }
     ];
     string help_link = 3 [

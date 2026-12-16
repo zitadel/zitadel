@@ -77,6 +77,7 @@ Errors:
     NotFound: "A felhasználó nem található"
     AlreadyExists: "A felhasználó már létezik"
     NotFoundOnOrg: "A felhasználó nem található a kiválasztott szervezetben"
+    IDAmbiguous: "A felhasználói azonosító többször is létre lett hozva. Amíg ez nincs rendezve, nem adható ki új hitelesítő adat"
     NotAllowedOrg: "A felhasználó nem tagja a szükséges szervezetnek"
     UserIDMissing: "Felhasználói ID hiányzik"
     UserIDWrong: "A kért felhasználó nem egyezik meg a hitelesített felhasználóval"
@@ -542,6 +543,7 @@ Errors:
     NotExisting: "Az Auth Request nem létezik"
     WrongLoginClient: "Az Auth Requestet egy másik bejelentkezési kliens hozta létre"
     AlreadyHandled: "A hitelesítési kérelem már feldolgozva"
+    NotAuthenticated: "A felhasználó nincs hitelesítve"
   OIDCSession:
     RefreshTokenInvalid: "Az Refresh Token érvénytelen"
     Token:
@@ -654,6 +656,8 @@ EventTypes:
     removed: "Cél törölve"
   user:
     added: "Felhasználó hozzáadva"
+    notification:
+      rejected: "Értesítés elutasítva"
     selfregistered: "A felhasználó regisztrálta magát"
     initialization:
       code:

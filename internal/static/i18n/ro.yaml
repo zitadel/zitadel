@@ -78,6 +78,7 @@ Errors:
     NotFound: "Utilizatorul nu a putut fi găsit"
     AlreadyExists: "Utilizatorul există deja"
     NotFoundOnOrg: "Utilizatorul nu a putut fi găsit în organizația aleasă"
+    IDAmbiguous: "ID-ul utilizatorului a fost creat de mai multe ori. Nu pot fi emise credențiale noi până când acest lucru nu este remediat"
     NotAllowedOrg: "Utilizatorul nu este membru al organizației cerute"
     UserIDMissing: "ID-ul utilizatorului lipsește"
     UserIDWrong: "Utilizatorul din cerere nu este egal cu utilizatorul autentificat"
@@ -542,6 +543,7 @@ Errors:
         AlreadyExists: "Cererea de autentificare există deja"
         NotExisting: "Cererea de autentificare nu există"
         WrongLoginClient: "Cererea de autentificare a fost creată de alt client de autentificare"
+        NotAuthenticated: "Utilizatorul nu este autentificat"
       OIDCSession:
         RefreshTokenInvalid: "Token-ul de reîmprospătare este invalid"
         Token:
@@ -650,6 +652,8 @@ Errors:
         removed: "Țintă ștearsă"
       user:
         added: "Utilizator adăugat"
+        notification:
+          rejected: "Notificare respinsă"
         selfregistered: "Utilizator s-a înregistrat singur"
         initialization:
           code:

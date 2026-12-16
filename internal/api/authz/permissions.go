@@ -2,10 +2,14 @@ package authz
 
 import (
 	"context"
+	"strings"
 
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
+
+// projectRolePrefix mirrors domain.ProjectRolePrefix (domain imports authz, so it can't be imported here)
+const projectRolePrefix = "PROJECT"
 
 func CheckPermission(ctx context.Context, resolver MembershipsResolver, systemUserRoleMapping []RoleMapping, roleMappings []RoleMapping, permission, orgID, resourceID string) (err error) {
 	requestedPermissions, _, err := getUserPermissions(ctx, resolver, permission, systemUserRoleMapping, roleMappings, GetCtxData(ctx), orgID)
@@ -98,6 +102,10 @@ func mapMembershipsToPermissions(requiredPerm string, memberships []*Membership,
 func mapMembershipToPerm(requiredPerm string, membership *Membership, roleMappings []RoleMapping, requestPermissions, allPermissions []string) ([]string, []string) {
 	roleNames, roleContextID := roleWithContext(membership)
 	for _, roleName := range roleNames {
+		// project memberships only carry PROJECT_* roles; ignore anything else that was persisted
+		if isProjectMembership(membership) && !strings.HasPrefix(roleName, projectRolePrefix) {
+			continue
+		}
 		perms := getPermissionsFromRole(roleMappings, roleName)
 
 		for _, p := range perms {
@@ -133,8 +141,12 @@ func ExistsPerm(existingPermissions []string, perm string) bool {
 	return false
 }
 
+func isProjectMembership(membership *Membership) bool {
+	return membership.MemberType == MemberTypeProject || membership.MemberType == MemberTypeProjectGrant
+}
+
 func roleWithContext(membership *Membership) (roles []string, ctxID string) {
-	if membership.MemberType == MemberTypeProject || membership.MemberType == MemberTypeProjectGrant {
+	if isProjectMembership(membership) {
 		return membership.Roles, membership.ObjectID
 	}
 	return membership.Roles, ""

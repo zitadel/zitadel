@@ -8,6 +8,7 @@ import (
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/domain"
 	domain_schema "github.com/zitadel/zitadel/internal/domain/schema"
+	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/repository/user/schemauser"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
@@ -100,10 +101,23 @@ func (c *Commands) CreateSchemaUser(ctx context.Context, user *CreateSchemaUser)
 		return nil, err
 	}
 
-	writeModel, err := c.getSchemaUserExists(ctx, user.ResourceOwner, user.ID)
+	// check the user ID in all organizations of the instance
+	writeModel, err := c.getSchemaUserExists(ctx, "", user.ID)
 	if err != nil {
 		return nil, err
 	}
+	if writeModel.Exists() {
+		inEffect, err := creationsInEffect(ctx, c.eventstore.Filter, schemauser.AggregateType, user.ID, schemauser.DeletedType, []eventstore.EventType{schemauser.CreatedType}, 1) //nolint:staticcheck
+		if err != nil {
+			return nil, err
+		}
+		if inEffect == 0 {
+			// the organizations of the user were removed, start from a model without the state of the old user
+			writeModel = NewExistsUserV3WriteModel("", user.ID, c.checkPermission)
+		}
+	}
+	// the permission check and the events use the organization of the request
+	writeModel.ResourceOwner = user.ResourceOwner
 
 	events, codeEmail, codePhone, err := writeModel.NewCreated(ctx,
 		user.SchemaID,
