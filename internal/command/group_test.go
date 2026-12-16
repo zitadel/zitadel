@@ -246,6 +246,7 @@ func TestCommands_CreateGroup(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(),
 					expectPushFailed(
 						pushErr,
 						group.NewGroupAddedEvent(context.Background(),
@@ -286,6 +287,7 @@ func TestCommands_CreateGroup(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(),
 					expectFilter(),
 					expectPush(
 						group.NewGroupAddedEvent(context.Background(),
@@ -328,6 +330,155 @@ func TestCommands_CreateGroup(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(),
+					expectPush(
+						group.NewGroupAddedEvent(context.Background(),
+							&group.NewAggregate("9090", "org1").Aggregate,
+							"example",
+							"example group",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: context.Background(),
+				group: &CreateGroup{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "9090",
+						ResourceOwner: "org1",
+					},
+					Name:        "example",
+					Description: "example group",
+				},
+			},
+			want: &domain.ObjectDetails{
+				ID:            "9090",
+				ResourceOwner: "org1",
+			},
+		},
+		{
+			name: "group ID in use in another organization, already exists",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								"org1",
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							group.NewGroupAddedEvent(context.Background(),
+								&group.NewAggregate("9090", "org2").Aggregate,
+								"example",
+								"example group",
+							),
+							1,
+						),
+					),
+					expectFilter(),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: context.Background(),
+				group: &CreateGroup{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "9090",
+						ResourceOwner: "org1",
+					},
+					Name:        "example",
+					Description: "example group",
+				},
+			},
+			wantErr: zerrors.IsErrorAlreadyExists,
+		},
+		{
+			name: "group of another organization removed, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								"org1",
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							group.NewGroupAddedEvent(context.Background(),
+								&group.NewAggregate("9090", "org2").Aggregate,
+								"example",
+								"example group",
+							),
+							1,
+						),
+						eventFromEventPusherWithPosition(
+							group.NewGroupRemovedEvent(context.Background(),
+								&group.NewAggregate("9090", "org2").Aggregate,
+								"example",
+							),
+							2,
+						),
+					),
+					expectPush(
+						group.NewGroupAddedEvent(context.Background(),
+							&group.NewAggregate("9090", "org1").Aggregate,
+							"example",
+							"example group",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx: context.Background(),
+				group: &CreateGroup{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "9090",
+						ResourceOwner: "org1",
+					},
+					Name:        "example",
+					Description: "example group",
+				},
+			},
+			want: &domain.ObjectDetails{
+				ID:            "9090",
+				ResourceOwner: "org1",
+			},
+		},
+		{
+			name: "organization of the other group removed, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								"org1",
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusherWithPosition(
+							group.NewGroupAddedEvent(context.Background(),
+								&group.NewAggregate("9090", "org2").Aggregate,
+								"example",
+								"example group",
+							),
+							1,
+						),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org2", 2),
+					),
 					expectPush(
 						group.NewGroupAddedEvent(context.Background(),
 							&group.NewAggregate("9090", "org1").Aggregate,
