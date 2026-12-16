@@ -77,6 +77,7 @@ Errors:
     NotFound: "Pengguna tidak dapat ditemukan"
     AlreadyExists: "Pengguna sudah ada"
     NotFoundOnOrg: "Pengguna tidak dapat ditemukan di organisasi yang dipilih"
+    IDAmbiguous: "ID pengguna dibuat lebih dari satu kali. Kredensial baru tidak dapat diterbitkan sampai hal ini dibereskan"
     NotAllowedOrg: "Pengguna bukan anggota organisasi yang diperlukan"
     UserIDMissing: "ID pengguna hilang"
     UserIDWrong: "Permintaan pengguna tidak sama dengan pengguna yang diautentikasi"
@@ -542,6 +543,7 @@ Errors:
     NotExisting: "Permintaan Otentikasi tidak ada"
     WrongLoginClient: "Permintaan Otentikasi dibuat oleh klien login lain"
     AlreadyHandled: "Permintaan Otentikasi sudah ditangani"
+    NotAuthenticated: "Pengguna tidak diautentikasi"
   OIDCSession:
     RefreshTokenInvalid: "Token Penyegaran tidak valid"
     Token:
@@ -649,6 +651,8 @@ EventTypes:
     removed: "Sasaran dihapus"
   user:
     added: "Pengguna ditambahkan"
+    notification:
+      rejected: "Notifikasi ditolak"
     selfregistered: "Pengguna mendaftarkan dirinya sendiri"
     initialization:
       code:

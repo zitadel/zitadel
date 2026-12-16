@@ -352,12 +352,12 @@ message PrivacyPolicy {
     zitadel.v1.ObjectDetails details = 1;
     string tos_link = 2 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/manage/legal/terms-of-service\"";
+            example: "\"https://zitadel.com/legal/terms-of-service\"";
         }
     ];
     string privacy_link = 3 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/manage/legal/policies/privacy-policy\"";
+            example: "\"https://zitadel.com/legal/privacy-policy\"";
         }
     ];
     bool is_default = 4;
