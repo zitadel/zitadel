@@ -7,6 +7,7 @@ import (
 
 	"github.com/zitadel/zitadel/internal/api/assets"
 	http_util "github.com/zitadel/zitadel/internal/api/http"
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/i18n"
 	"github.com/zitadel/zitadel/internal/notification/templates"
 	"github.com/zitadel/zitadel/internal/query"
@@ -23,17 +24,18 @@ func GetTemplateData(ctx context.Context, translator *i18n.Translator, translate
 		IncludeFooter:   false,
 	}
 	templateData.Translate(translator, msgType, translateArgs, lang)
-	if policy.Light.PrimaryColor != "" {
-		templateData.PrimaryColor = policy.Light.PrimaryColor
+	theme := emailTheme(policy)
+	if theme.PrimaryColor != "" {
+		templateData.PrimaryColor = theme.PrimaryColor
 	}
-	if policy.Light.BackgroundColor != "" {
-		templateData.BackgroundColor = policy.Light.BackgroundColor
+	if theme.BackgroundColor != "" {
+		templateData.BackgroundColor = theme.BackgroundColor
 	}
-	if policy.Light.FontColor != "" {
-		templateData.FontColor = policy.Light.FontColor
+	if theme.FontColor != "" {
+		templateData.FontColor = theme.FontColor
 	}
-	if policy.Light.LogoURL != "" {
-		templateData.LogoURL = fmt.Sprintf("%s/%s/%s", assetsPrefix, policy.ID, policy.Light.LogoURL)
+	if theme.LogoURL != "" {
+		templateData.LogoURL = fmt.Sprintf("%s/%s/%s", assetsPrefix, policy.ID, theme.LogoURL)
 	}
 	if policy.FontURL != "" {
 		split := strings.Split(policy.FontURL, "/")
@@ -42,4 +44,28 @@ func GetTemplateData(ctx context.Context, translator *i18n.Translator, translate
 		templateData.FontFamily = templateData.FontFaceFamily + "," + templates.DefaultFontFamily
 	}
 	return templateData
+}
+
+// emailTheme returns the branding used for e-mails.
+// E-mails can't follow the reader's color scheme, so the light theme is used,
+// unless the policy is set to dark mode only.
+// Values that aren't set for the dark theme fall back to the light theme.
+func emailTheme(policy *query.LabelPolicy) query.Theme {
+	theme := policy.Light
+	if policy.ThemeMode != domain.LabelPolicyThemeDark {
+		return theme
+	}
+	if policy.Dark.PrimaryColor != "" {
+		theme.PrimaryColor = policy.Dark.PrimaryColor
+	}
+	if policy.Dark.BackgroundColor != "" {
+		theme.BackgroundColor = policy.Dark.BackgroundColor
+	}
+	if policy.Dark.FontColor != "" {
+		theme.FontColor = policy.Dark.FontColor
+	}
+	if policy.Dark.LogoURL != "" {
+		theme.LogoURL = policy.Dark.LogoURL
+	}
+	return theme
 }
