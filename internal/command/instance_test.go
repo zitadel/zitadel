@@ -20,6 +20,7 @@ import (
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/id"
 	id_mock "github.com/zitadel/zitadel/internal/id/mock"
+	"github.com/zitadel/zitadel/internal/notification/channels/smtp"
 	"github.com/zitadel/zitadel/internal/repository/instance"
 	"github.com/zitadel/zitadel/internal/repository/milestone"
 	"github.com/zitadel/zitadel/internal/repository/org"
@@ -1803,6 +1804,61 @@ func TestCommandSide_RemoveInstance(t *testing.T) {
 			if tt.res.err == nil {
 				assertObjectDetails(t, tt.res.want, got)
 			}
+		})
+	}
+}
+
+func TestSMTPConfigurationSMTP_plainAuth(t *testing.T) {
+	tests := []struct {
+		name         string
+		config       SMTPConfigurationSMTP
+		wantUser     string
+		wantPassword []byte
+	}{{
+		name:   "no credentials",
+		config: SMTPConfigurationSMTP{Host: "smtp.example.com:587"},
+	}, {
+		name:         "plain auth",
+		config:       SMTPConfigurationSMTP{PlainAuth: &smtp.PlainAuthConfig{User: "user", Password: "password"}},
+		wantUser:     "user",
+		wantPassword: []byte("password"),
+	}, {
+		name:     "plain auth without password",
+		config:   SMTPConfigurationSMTP{PlainAuth: &smtp.PlainAuthConfig{User: "user"}},
+		wantUser: "user",
+	}, {
+		name:         "former keys",
+		config:       SMTPConfigurationSMTP{User: "user", Password: "password"},
+		wantUser:     "user",
+		wantPassword: []byte("password"),
+	}, {
+		name:     "former keys without password",
+		config:   SMTPConfigurationSMTP{User: "user"},
+		wantUser: "user",
+	}, {
+		name: "plain auth wins over former keys",
+		config: SMTPConfigurationSMTP{
+			PlainAuth: &smtp.PlainAuthConfig{User: "user", Password: "password"},
+			User:      "former-user",
+			Password:  "former-password",
+		},
+		wantUser:     "user",
+		wantPassword: []byte("password"),
+	}, {
+		name: "plain auth without user falls back to former keys",
+		config: SMTPConfigurationSMTP{
+			PlainAuth: &smtp.PlainAuthConfig{},
+			User:      "former-user",
+			Password:  "former-password",
+		},
+		wantUser:     "former-user",
+		wantPassword: []byte("former-password"),
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			user, password := tt.config.plainAuth()
+			assert.Equal(t, tt.wantUser, user)
+			assert.Equal(t, tt.wantPassword, password)
 		})
 	}
 }

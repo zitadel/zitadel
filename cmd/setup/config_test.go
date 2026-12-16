@@ -291,6 +291,38 @@ Actions:
 		want: func(t *testing.T, config *Config) {
 			assertSMTPRules(t, config.Notifications.SMTPRules)
 		},
+	}, {
+		name: "default smtp provider ok",
+		args: args{yaml: `
+DefaultInstance:
+  SMTPConfiguration:
+    SMTP:
+      Host: smtp.example.com:587
+      PlainAuth:
+        User: user
+        Password: password
+    TLS: true
+    From: noreply@example.com
+    FromName: Example
+    ReplyToAddress: support@example.com
+Log:
+  Level: info
+Actions:
+  HTTP:
+    DenyList: []
+`},
+		want: func(t *testing.T, config *Config) {
+			assert.Equal(t, &command.SMTPConfiguration{
+				SMTP: command.SMTPConfigurationSMTP{
+					Host:      "smtp.example.com:587",
+					PlainAuth: &smtp.PlainAuthConfig{User: "user", Password: "password"},
+				},
+				Tls:            true,
+				From:           "noreply@example.com",
+				FromName:       "Example",
+				ReplyToAddress: "support@example.com",
+			}, config.DefaultInstance.SMTPConfiguration)
+		},
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
