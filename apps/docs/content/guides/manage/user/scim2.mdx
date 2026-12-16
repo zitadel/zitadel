@@ -104,6 +104,7 @@ Other extended schemas are not supported.
 
 The `/Groups` endpoint supports create, get, list, replace (`PUT`), update (`PATCH`), and delete.
 Group lookup supports filters on `displayName` (case-insensitive), `id`, and `externalId` (case-exact equality), with `startIndex` and `count` pagination.
+To find the groups of a user, filter on `members.value eq "user-id"` or `members[value eq "user-id"]` (equality only).
 GET `/Groups/{id}` includes members by default; `excludedAttributes=members` omits them.
 List and `.search` responses never include members; get a single group to read its members.
 `excludedAttributes` accepts a comma-separated string or, in a `POST /.search` body, a JSON array of strings.
@@ -132,6 +133,9 @@ Operation names are case-insensitive, including Entra's `Add`, `Replace`, and `R
 Successful PATCH requests return HTTP 204. Repeated additions and removals are idempotent.
 A PATCH request accepts at most 1000 operations.
 Members must already exist in the same organization as the group.
+In a `/Bulk` request, a member value can reference a user created by an earlier operation of the same request
+with `bulkId:<bulk-id>` ([RFC 7644, section 3.7.2](https://datatracker.ietf.org/doc/html/rfc7644#section-3.7.2)).
+Bulk IDs are case-sensitive; only the `bulkId:` prefix is case-insensitive.
 
 Create with members, PUT, and a batch of PATCH operations validate before committing their changes in one transaction.
 A failed mutation does not leave a partial rename or membership change. Reads use eventually consistent projections.
