@@ -431,6 +431,7 @@
     "SHOWORGS": "Visa Alla Organisationer",
     "GRANTS": "Rolltilldelningar",
     "ACTIONS": "Åtgärder",
+    "TARGETS": "Mål",
     "PRIVACY": "Integritet",
     "TOS": "Användarvillkor",
     "OPENSHORTCUTSTOOLTIP": "Skriv ? för att visa tangentbordsgenvägar",
@@ -664,6 +665,7 @@
     "ORG_USER_PERMISSION_EDITOR": "Har behörighet att hantera rolltilldelningar",
     "ORG_PROJECT_PERMISSION_EDITOR": "Har behörighet att hantera projektbehörigheter",
     "ORG_PROJECT_CREATOR": "Har behörighet att skapa egna projekt och underliggande inställningar",
+    "ORG_DYNAMIC_CLIENT_REGISTRAR": "Har behörighet att dynamiskt registrera OAuth 2.0-klienter",
     "ORG_ADMIN_IMPERSONATOR": "Har behörighet att imitera administratörer och slutanvändare från organisationen",
     "ORG_END_USER_IMPERSONATOR": "Har behörighet att imitera slutanvändare från organisationen",
     "ORG_USER_SELF_MANAGER": "Har behörighet att hantera sin egen användare",
@@ -1514,7 +1516,9 @@
       "SECURITY": "Säkerhetsinställningar",
       "EVENTS": "Händelser",
       "FAILEDEVENTS": "Misslyckade händelser",
-      "VIEWS": "Vy"
+      "VIEWS": "Vy",
+      "ACTIONS": "Åtgärder",
+      "TARGETS": "Mål"
     },
     "GROUPS": {
       "GENERAL": "Allmän information",
@@ -1524,7 +1528,8 @@
       "TEXTS": "Texter och språk",
       "APPEARANCE": "Utseende",
       "OTHER": "Övrigt",
-      "STORAGE": "Lagring"
+      "STORAGE": "Lagring",
+      "ACTIONS": "Åtgärder"
     },
     "BETA": "BETA"
   },
@@ -2395,6 +2400,7 @@
       "METADATAURL": "Metadata-URL",
       "BINDING": "Bindning",
       "SIGNEDREQUEST": "Signerad begäran",
+      "SIGNATUREALGORITHM": "Signaturalgoritm",
       "NAMEIDFORMAT": "NameID-format",
       "TRANSIENTMAPPINGATTRIBUTENAME": "Anpassat mappningsattributnamn",
       "TRANSIENTMAPPINGATTRIBUTENAME_DESC": "Alternativt attributnamn för att mappa användaren om `nameid-format` som returneras är `transient`, t.ex. `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`"
