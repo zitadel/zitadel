@@ -45,6 +45,7 @@ import { UserState as UserStateV1, SearchQuery as UserSearchQuery } from 'src/ap
 import { NewOrganizationService } from 'src/app/services/new-organization.service';
 import { AuthenticationService } from 'src/app/services/authentication.service';
 import { GrpcAuthService } from 'src/app/services/grpc-auth.service';
+import { buildUserOriginLookup, getUserOrigin, UserOrigin, UserOriginLookup } from './user-origin';
 
 type ListUsersRequest = MessageInitShape<typeof ListUsersRequestSchema>;
 type QueriesArray = NonNullable<ListUsersRequest['queries']>;
@@ -68,6 +69,11 @@ export class UserTableComponent implements OnInit {
 
   protected readonly dataSize: Signal<number>;
   protected readonly loading = signal(true);
+  protected readonly userOriginLookup = signal<Required<UserOriginLookup>>({
+    federatedUserIds: new Set<string>(),
+    loadedUserIds: new Set<string>(),
+  });
+  private userOriginLoad = 0;
 
   private readonly paginator$ = new ReplaySubject<PaginatorComponent>(1);
   @ViewChild(PaginatorComponent) public set paginator(paginator: PaginatorComponent | null) {
@@ -94,6 +100,7 @@ export class UserTableComponent implements OnInit {
     'select',
     'displayName',
     'preferredLoginName',
+    'origin',
     'email',
     'state',
     'creationDate',
@@ -152,7 +159,10 @@ export class UserTableComponent implements OnInit {
       this.changedSelection.emit(this.selection.selected);
     });
 
-    this.users$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((users) => (this.dataSource.data = users.result));
+    this.users$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((users) => {
+      this.dataSource.data = users.result;
+      this.loadUserOrigins(users.result);
+    });
 
     this.route.queryParamMap
       .pipe(
@@ -163,6 +173,41 @@ export class UserTableComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.refresh$.next(true));
+  }
+
+  protected userOrigin(user: User): UserOrigin {
+    if (user.type.case !== 'human') {
+      return 'unknown';
+    }
+    return getUserOrigin(user.userId || undefined, this.userOriginLookup());
+  }
+
+  private loadUserOrigins(users: User[]): void {
+    const load = ++this.userOriginLoad;
+    this.userOriginLookup.set({ federatedUserIds: new Set<string>(), loadedUserIds: new Set<string>() });
+
+    const humanUserIds = users.filter((user) => user.type.case === 'human' && !!user.userId).map((user) => user.userId);
+    if (!humanUserIds.length) {
+      return;
+    }
+
+    void Promise.allSettled(
+      humanUserIds.map((userId) =>
+        this.userService.listIDPLinks(userId).then((resp) => ({ userId, linkCount: resp.result.length })),
+      ),
+    ).then((results) => {
+      if (load !== this.userOriginLoad) {
+        return;
+      }
+      // Failed lookups are left out entirely, so their origin stays unknown
+      // instead of being shown as local users.
+      const fulfilled = results
+        .filter(
+          (result): result is PromiseFulfilledResult<{ userId: string; linkCount: number }> => result.status === 'fulfilled',
+        )
+        .map((result) => result.value);
+      this.userOriginLookup.set(buildUserOriginLookup(fulfilled));
+    });
   }
 
   setType(type: Type) {

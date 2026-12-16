@@ -21,3 +21,19 @@
 .margin-left {
   margin-left: 0.5rem;
 }
+
+.origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  .origin-icon {
+    font-size: 14px;
+    height: 14px;
+    width: 14px;
+  }
+}
+
+.origin-unknown {
+  opacity: 0.5;
+}

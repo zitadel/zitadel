@@ -825,6 +825,7 @@
       "ACTIVATE": "Activate",
       "CHANGEDATE": "Last Modified",
       "CREATIONDATE": "Created At",
+      "ORIGIN": "Origin",
       "FILTER": {
         "0": "Filter for DisplayName",
         "1": "Filter for Username",
@@ -919,6 +920,13 @@
         "ADD_MFA_TITLE": "Add Second Factor",
         "ADD_MFA_DESCRIPTION": "Select one of the following options."
       }
+    },
+    "ORIGIN": {
+      "FEDERATED": "Federated",
+      "LOCAL": "Local",
+      "UNKNOWN": "Unknown",
+      "FEDERATED_TOOLTIP": "Federated user: signs in via an external identity provider",
+      "LOCAL_TOOLTIP": "Local user: managed in ZITADEL, no external identity provider linked"
     },
     "EXTERNALIDP": {
       "TITLE": "External Identity Providers",
