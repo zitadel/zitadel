@@ -8,7 +8,7 @@ import { getPublicHostWithProtocol } from "./host";
 
 const logger = createLogger("verify");
 
-export function buildVerificationUrlTemplate(
+function buildVerificationUrlTemplate(
   hostWithProtocol: string,
   basePath: string,
   isInvite: boolean,
@@ -37,8 +37,9 @@ type TrySendVerificationCommand = {
  * Attempts to send an initial verification email/invite code.
  * Returns `true` if sent successfully, `false` on error (swallowed and logged).
  *
- * The caller decides which user receives the email, so this must never be reachable as a
- * server action. Only server code that resolved the user itself may call it.
+ * The caller decides which user receives the email. It sends to the address stored for that user
+ * and returns nothing about the user, and callers must keep it that way: the public
+ * `resendVerification` action passes on a user ID from the browser and always answers the same.
  */
 export async function trySendVerification(command: TrySendVerificationCommand): Promise<boolean> {
   try {
