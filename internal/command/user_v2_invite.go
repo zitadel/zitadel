@@ -70,7 +70,9 @@ func (c *Commands) sendInviteCode(ctx context.Context, invite *CreateUserInvite,
 	if err != nil {
 		return nil, nil, err
 	}
-	if invite.URLTemplate == "" {
+	// Only a resend reuses the URL template of the previous code; a new code
+	// must not silently inherit the template of an earlier request.
+	if requireExisting && invite.URLTemplate == "" {
 		invite.URLTemplate = wm.URLTemplate
 	}
 	if invite.ApplicationName == "" {
