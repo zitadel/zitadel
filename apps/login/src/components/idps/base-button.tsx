@@ -41,7 +41,7 @@ export const BaseButton = forwardRef<HTMLButtonElement, SignInWithIdentityProvid
       )}
     >
       <div className="flex flex-1 items-center justify-between gap-4">
-        <div className="flex flex-1 flex-row items-center">{props.children}</div>
+        <div className="flex flex-1 flex-row items-center justify-center">{props.children}</div>
         {formStatus.pending && <Loader2Icon className="h-4 w-4 animate-spin" />}
       </div>
     </button>
