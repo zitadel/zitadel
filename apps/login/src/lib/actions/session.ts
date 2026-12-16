@@ -195,6 +195,18 @@ export type UpdateSessionCommand = {
  * passkey login (user verification required) may start on a new session.
  */
 function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): boolean {
+  return needsVerifiedFirstFactor(checks, challenges) || !!checks?.webAuthN;
+}
+
+/**
+ * The second factor steps: they are only taken on a session whose first factor (password, passkey
+ * or identity provider) was verified. Otherwise knowing a login name would be enough to have a
+ * code sent to its user, or to guess the codes of a second factor.
+ *
+ * The WebAuthN check is not listed: a passkey login verifies it on a session without a first
+ * factor, and a U2F check cannot pass without its challenge, which is listed.
+ */
+function needsVerifiedFirstFactor(checks?: Checks, challenges?: RequestChallenges): boolean {
   const u2fChallenge =
     !!challenges?.webAuthN && challenges.webAuthN.userVerificationRequirement !== UserVerificationRequirement.REQUIRED;
 
@@ -202,7 +214,6 @@ function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): 
     checks?.totp ||
     checks?.otpSms ||
     checks?.otpEmail ||
-    checks?.webAuthN ||
     challenges?.otpSms ||
     challenges?.otpEmail ||
     u2fChallenge
@@ -341,6 +352,35 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
   }
 
+  // Set for a second factor step: the session as it was when its first factor was confirmed.
+  let verifiedSession: Session | undefined;
+
+  if (needsVerifiedFirstFactor(checks, challenges)) {
+    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+
+    // whether the first factor was verified is unknown (e.g. the API is unavailable): nothing is sent, the user can retry
+    if (existing.reason === "session_lookup_failed") {
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[existing.reason]) };
+    }
+
+    if (!existing.session || !hasVerifiedPrimaryFactor(existing.session).valid) {
+      const reason = existing.reason ?? "server_session_not_found";
+      logger.warn(
+        "LOGIN_SECOND_FACTOR_REFUSED: refused a second factor step on a session without a valid, verified first factor",
+        {
+          code: "LOGIN_SECOND_FACTOR_REFUSED",
+          reason,
+          sessionId: recentSession.id,
+          firstFactorVerified: !!existing.session && !!hasVerifiedPrimaryFactor(existing.session).verifiedAt,
+        },
+      );
+      // the login has to start over, like for a session that is gone
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
+    }
+
+    verifiedSession = existing.session;
+  }
+
   // The lifetime always comes from the login policy of the session's user (the cookie entry is
   // signed and its organization set from the session), never from the caller.
   const loginSettings = await getLoginSettings({ serviceConfig, organization: recentSession.organization ?? organization });
@@ -376,7 +416,10 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
 
     // Creating a new session below replaces the cookie entry and drops the factors of the existing session.
-    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+    // a second factor step was just confirmed to be on a usable session, so that one is not loaded again
+    const existing = verifiedSession
+      ? { session: verifiedSession, reason: undefined }
+      : await resolveSession(serviceConfig, recentSession, "update_session");
 
     // Whether the session still exists is unknown (e.g. the API is unavailable), so it is neither
     // replaced nor reported as lost: the caller reports the failed update and the user can retry.
