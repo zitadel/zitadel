@@ -371,6 +371,7 @@ LinkingUsersDone:
 ExternalNotFound:
   Title: Ekstern bruger ikke fundet
   Description: Ekstern bruger ikke fundet. Vil du tilknytte din bruger eller automatisk registrere en ny?
+  NoOptionAvailable: Der blev ikke fundet en konto, der matcher din eksterne bruger, og der kan ikke oprettes en ny konto. Kontakt din administrator eller support.
   LinkButtonText: Tilknyt
   AutoRegisterButtonText: Registrer
   TosAndPrivacyLabel: Vilkår og betingelser

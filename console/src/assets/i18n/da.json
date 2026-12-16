@@ -2472,6 +2472,16 @@
     }
   },
   "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "Den aktive e-mailudbyder administreres af Zitadel-operatøren og er beregnet til at komme i gang.",
+      "LIMIT": "E-mailgrænse: {{count}} inden for {{duration}}. Yderligere e-mails sendes ikke.",
+      "RESERVED_DOMAINS": "E-mails til testdomæner som example.com eller .test leveres ikke.",
+      "HTML": "HTML i brugerdefinerede beskedtekster reduceres til enkel formatering. Links, billeder og typografier fjernes.",
+      "OWN_PROVIDER": "Konfigurer din egen udbyder til produktionsbrug.",
+      "HTML_HINT": "Den aktive e-mailudbyder tillader kun enkel formatering i beskedtekster. Links, billeder og typografier fjernes.",
+      "HTML_HINT_LINK": "Konfigurer din egen udbyder",
+      "ROW_TOOLTIP": "Administreres af Zitadel-operatøren. Begrænsningerne gælder, så længe denne udbyder er aktiv."
+    },
     "LIST": {
       "TITLE": "SMTP-udbyder",
       "DESCRIPTION": "Dette er SMTP-udbyderne for din Zitadel-instans. Aktivér den, du vil bruge til at sende notifikationer til dine brugere.",

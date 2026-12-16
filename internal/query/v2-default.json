@@ -640,7 +640,8 @@
         "sessionNotValid": "Sessionen er ikke gyldig",
         "passwordVerificationMissing": "Verificering af adgangskode mangler.",
         "passwordVerificationTooOld": "Verificering af adgangskode er for gammel. Verificer din adgangskode igen.",
-        "passwordResetNotAllowed": "Nulstilling af adgangskode er ikke tilladt. Kontakt din administrator for at få flere oplysninger."
+        "passwordResetNotAllowed": "Nulstilling af adgangskode er ikke tilladt. Kontakt din administrator for at få flere oplysninger.",
+        "localAuthenticationNotAllowed": "Lokal autentificering er ikke tilladt! Kontakt din administrator for at få flere oplysninger."
       }
     },
     "idp": {
@@ -728,6 +729,7 @@
         "emailDescription": "Indtast koden, du har modtaget via e-mail.",
         "noCodeReceived": "Modtog du ikke en kode?",
         "resendCode": "Send kode igen",
+        "resendCodeIn": "Send kode igen ({seconds} s)",
         "submit": "Fortsæt",
         "labels": {
           "code": "Kode"
@@ -742,6 +744,11 @@
         "smsDescription": "Indtast dit telefonnummer for at modtage en kode via SMS.",
         "emailDescription": "Indtast din e-mailadresse for at modtage en kode via e-mail.",
         "totpRegisterDescription": "Scan QR-koden, eller åbn URL'en manuelt.",
+        "emailAddDescription": "Brug en engangskode, der sendes til din bekræftede e-mailadresse, som anden faktor.",
+        "smsAddDescription": "Brug en engangskode, der sendes til dit bekræftede telefonnummer, som anden faktor.",
+        "add": "Tilføj",
+        "emailAdded": "Kode via e-mail tilføjet.",
+        "smsAdded": "Kode via SMS tilføjet.",
         "submit": "Fortsæt",
         "labels": {
           "code": "Kode"
@@ -752,7 +759,13 @@
       },
       "errors": {
         "couldNotRequestChallenge": "Kunne ikke anmode om OTP-udfordring",
-        "couldNotVerifyCode": "Kunne ikke verificere OTP-kode"
+        "couldNotVerifyCode": "Kunne ikke verificere OTP-kode",
+        "couldNotGetSession": "Din session kunne ikke indlæses. Log venligst ind igen.",
+        "invalidMethod": "Denne anden faktor understøttes ikke.",
+        "couldNotAddEmail": "Kode via e-mail kunne ikke tilføjes.",
+        "couldNotAddSms": "Kode via SMS kunne ikke tilføjes.",
+        "emailNotVerified": "Bekræft din e-mailadresse, før du tilføjer koder via e-mail.",
+        "phoneNotVerified": "Bekræft dit telefonnummer, før du tilføjer koder via SMS."
       }
     },
     "passkey": {
@@ -783,7 +796,15 @@
           "link": "Autentificering med adgangsnøgle"
         },
         "skip": "Spring over",
-        "submit": "Fortsæt"
+        "submit": "Fortsæt",
+        "errors": {
+          "couldNotRegister": "Kunne ikke starte registreringen af adgangsnøglen",
+          "linkInvalid": "Dette link er allerede brugt eller udløbet. Anmod om et nyt.",
+          "registrationCancelled": "Registreringen af adgangsnøglen blev annulleret eller ikke tilladt. Tryk på Fortsæt for at prøve igen.",
+          "alreadyRegistered": "Denne enhed har allerede en adgangsnøgle til denne konto.",
+          "registrationFailed": "Der opstod en fejl under registreringen af adgangsnøglen",
+          "couldNotVerify": "Kunne ikke verificere adgangsnøglen"
+        }
       }
     },
     "u2f": {
@@ -846,7 +867,8 @@
         "couldNotCreateSession": "Kunne ikke oprette session",
         "userNotFound": "Brugeren blev ikke fundet i systemet",
         "couldNotLinkIDP": "Kunne ikke tilknytte IDP til bruger",
-        "couldNotRegisterUser": "Kunne ikke registrere bruger"
+        "couldNotRegisterUser": "Kunne ikke registrere bruger",
+        "sessionMismatch": "Registreringen blev startet i en anden browser. Log venligst ind med din identitetsudbyder igen."
       }
     },
     "invite": {
@@ -902,8 +924,6 @@
         "couldNotLoadAuthenticators": "Kunne ikke indlæse mulige autentificeringsmetoder",
         "couldNotCreateSession": "Kunne ikke oprette session",
         "noHostFound": "Ingen vært fundet",
-        "userAlreadyVerified": "Brugeren er allerede bekræftet!",
-        "couldNotResendInvite": "Kunne ikke sende invitation igen",
         "inviteSendFailed": "Kunne ikke sende invitations-e-mail",
         "emailSendFailed": "Kunne ikke sende bekræftelses-e-mail",
         "contextMissing": "Der opstod en fejl. Prøv venligst igen."
@@ -940,6 +960,7 @@
         "title": "{appName} ønsker at oprette forbindelse",
         "description": "{appName} får adgang til:",
         "disclaimer": "Ved at klikke på Tillad giver du {appName} og Zitadel tilladelse til at bruge dine oplysninger i overensstemmelse med deres respektive brugsvilkår og privatlivspolitikker. Du kan tilbagekalde denne adgang når som helst.",
+        "usercode": "Kode, der vises på din enhed:",
         "submit": "Tillad",
         "deny": "Afvis"
       },
@@ -955,10 +976,20 @@
       "noDeviceRequest": "Ingen enhedsanmodning fundet.",
       "unknownContext": "Kunne ikke hente brugerens kontekst. Sørg for at indtaste brugernavnet først, eller angiv et loginName som searchParam.",
       "sessionExpired": "Din nuværende session er udløbet. Log venligst ind igen.",
+      "sessionResolution": {
+        "cookieMissing": "Den browsersession, der kræves for at fortsætte, blev ikke fundet. Start login forfra.",
+        "cookieInvalid": "Din browsersession er ikke længere gyldig. Start login forfra.",
+        "entryNotFound": "Loginsessionen for denne konto er ikke længere tilgængelig. Log venligst ind igen.",
+        "sessionNotFound": "Denne loginsession er afsluttet eller udløbet. Log venligst ind igen.",
+        "lookupFailed": "Vi kunne ikke verificere din loginsession. Prøv venligst igen.",
+        "restart": "Start login forfra"
+      },
       "failedLoading": "Kunne ikke indlæse data. Prøv venligst igen.",
       "tryagain": "Prøv igen",
       "couldNotContinueSession": "Kunne ikke fortsætte med sessionen – manglende brugeroplysninger",
-      "couldNotClearSession": "Kunne ikke afslutte sessionen. Prøv venligst igen."
+      "couldNotClearSession": "Kunne ikke afslutte sessionen. Prøv venligst igen.",
+      "secondFactorRequired": "Bekræft først din anden faktor for at konfigurere en ny autentificeringsmetode.",
+      "authenticatorNotAllowed": "Denne autentificeringsmetode er ikke tilladt for din organisation."
     }
   },
   "en": {

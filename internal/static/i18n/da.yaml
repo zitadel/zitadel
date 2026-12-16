@@ -79,6 +79,7 @@ Errors:
     NotFound: "Brugeren kunne ikke findes"
     AlreadyExists: "Brugeren findes allerede"
     NotFoundOnOrg: "Brugeren kunne ikke findes i den valgte organisation"
+    IDAmbiguous: "Bruger-ID'et er oprettet mere end én gang. Der kan ikke udstedes nye legitimationsoplysninger, før dette er ryddet op"
     NotAllowedOrg: "Brugeren er ikke medlem af den påkrævede organisation"
     UserIDMissing: "Bruger-ID mangler"
     UserIDWrong: "Brugeren i anmodningen er ikke den samme som den autentificerede bruger"
@@ -547,6 +548,7 @@ Errors:
     NotExisting: "Autentificeringsanmodning findes ikke"
     WrongLoginClient: "Autentificeringsanmodning oprettet af en anden loginapplikation"
     AlreadyHandled: "Autentificeringsanmodning er allerede blevet håndteret"
+    NotAuthenticated: "Brugeren er ikke autentificeret"
   OIDCSession:
     RefreshTokenInvalid: "Opdateringstokenet er ugyldigt"
     Token:
@@ -659,6 +661,8 @@ EventTypes:
     removed: "Mål slettet"
   user:
     added: "Bruger tilføjet"
+    notification:
+      rejected: "Notifikation afvist"
     selfregistered: "Bruger selvregistreret"
     initialization:
       code:
