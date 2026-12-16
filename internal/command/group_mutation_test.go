@@ -36,7 +36,9 @@ func TestCommands_MutateGroup(t *testing.T) {
 		{name: "empty replacement clears members", mutations: []GroupMutation{{Members: gu.Ptr([]string{})}}, expects: []expect{initial(), expectGroupPush(newGroupUserRemovedEvent("group1", "org1", "alice"))}},
 		{name: "empty removal preserves members", mutations: []GroupMutation{{RemoveMembers: []string{}}}, expects: []expect{initial()}},
 		{name: "organization boundary", mutations: []GroupMutation{{Name: gu.Ptr("Engineering")}}, expects: []expect{expectFilterScoped(t, "org1")}, wantErr: true},
-		{name: "permission denied", mutations: []GroupMutation{{RemoveMembers: []string{"alice"}}}, expects: []expect{initial()}, denied: true, wantErr: true},
+		{name: "permission denied before the group is read", mutations: []GroupMutation{{RemoveMembers: []string{"alice"}}}, denied: true, wantErr: true},
+		{name: "mutation without changes requires the update permission", mutations: []GroupMutation{}, denied: true, wantErr: true},
+		{name: "mutation without changes", mutations: []GroupMutation{}, expects: []expect{initial()}},
 		{name: "push failure returned", mutations: []GroupMutation{{RemoveMembers: []string{"alice"}}}, expects: []expect{initial(), expectGroupPushFailed(errors.New("push failed"), newGroupUserRemovedEvent("group1", "org1", "alice"))}, wantErr: true},
 	}
 	for _, tt := range tests {
