@@ -1,0 +1,499 @@
+Login:
+  Title: Xoş gəlmisiniz!
+  Description: Giriş məlumatlarınızı daxil edin.
+  TitleLinking: İstifadəçi əlaqəsi üçün daxil olun
+  DescriptionLinking: Xarici istifadəçinizi əlaqələndirmək üçün giriş məlumatlarınızı daxil edin.
+  LoginNameLabel: Giriş Adı
+  UsernamePlaceHolder: istifadəçi adı
+  LoginnamePlaceHolder: istifadəçi adı@domen
+  ExternalUserDescription: Xarici istifadəçi ilə daxil olun.
+  MustBeMemberOfOrg: İstifadəçi {{.OrgName}} təşkilatının üzvü olmalıdır.
+  RegisterButtonText: Qeydiyyatdan keçin
+  NextButtonText: Növbəti
+LDAP:
+  Title: Giriş
+  Description: Giriş məlumatlarınızı daxil edin.
+  LoginNameLabel: Giriş Adı
+  PasswordLabel: Şifrə
+  NextButtonText: Növbəti
+SelectAccount:
+  Title: Hesab seçin
+  Description: Hesabınızdan istifadə edin
+  TitleLinking: İstifadəçinin əlaqələndirilməsi üçün hesabı seçin
+  DescriptionLinking: Xarici istifadəçinizlə əlaqələndirmək üçün hesabınızı seçin.
+  OtherUser: Digər İstifadəçi
+  SessionState0: aktiv
+  SessionState1: Çıxıldı
+  MustBeMemberOfOrg: İstifadəçi {{.OrgName}} təşkilatının üzvü olmalıdır.
+Password:
+  Title: Şifrə
+  Description: Giriş məlumatlarınızı daxil edin.
+  PasswordLabel: Şifrə
+  MinLength: Ən azı olmalıdır
+  MinLengthp2: simvol uzun.
+  MaxLength: 70 simvoldan az olmalıdır.
+  HasUppercase: Böyük hərf daxil edilməlidir.
+  HasLowercase: Kiçik hərf daxil edilməlidir.
+  HasNumber: Nömrə daxil edilməlidir.
+  HasSymbol: Simvol daxil edilməlidir.
+  Confirmation: Parol təsdiqi uyğun gəldi.
+  ResetLinkText: Şifrəni sıfırla
+  BackButtonText: Geri
+  NextButtonText: Növbəti
+UsernameChange:
+  Title: İstifadəçi adını dəyişdirin
+  Description: Yeni istifadəçi adınızı təyin edin
+  UsernameLabel: İstifadəçi adı
+  CancelButtonText: Ləğv et
+  NextButtonText: Növbəti
+UsernameChangeDone:
+  Title: İstifadəçi adı dəyişdirildi
+  Description: İstifadəçi adınız uğurla dəyişdirildi.
+  NextButtonText: Növbəti
+InitPassword:
+  Title: Parol təyin edin
+  Description: Siz yeni parolunuzu təyin etmək üçün aşağıdakı forma daxil etməli olduğunuz kodu aldınız.
+  CodeLabel: Kod
+  NewPasswordLabel: Yeni şifrə
+  NewPasswordConfirmLabel: Şifrəni təsdiqlə
+  ResendButtonText: Kodu yenidən göndər
+  NextButtonText: Növbəti
+InitPasswordDone:
+  Title: Parol Dəsti
+  Description: Parol uğurla quruldu
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+InitUser:
+  Title: İstifadəçini aktivləşdirin
+  Description: Aşağıdakı kodla e-poçtunuzu təsdiqləyin və parolunuzu təyin edin.
+  CodeLabel: Kod
+  NewPasswordLabel: Yeni şifrə
+  NewPasswordConfirm: Şifrəni təsdiqlə
+  NextButtonText: Növbəti
+  ResendButtonText: Kodu yenidən göndər
+InitUserDone:
+  Title: İstifadəçi aktivləşdirildi
+  Description: E-poçt təsdiqləndi və Parol uğurla quruldu
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+InviteUser:
+  Title: İstifadəçini aktivləşdirin
+  Description: Aşağıdakı kodla e-poçtunuzu təsdiqləyin və parolunuzu təyin edin.
+  CodeLabel: Kod
+  NewPasswordLabel: Yeni şifrə
+  NewPasswordConfirm: Şifrəni təsdiqlə
+  NextButtonText: Növbəti
+  ResendButtonText: Kodu yenidən göndər
+InitMFAPrompt:
+  Title: 2 Faktorlu Quraşdırma
+  Description: 2 faktorlu autentifikasiya istifadəçi hesabınız üçün əlavə təhlükəsizlik təmin edir. Bu, hesabınıza yalnız sizin girişinizin olmasını təmin edir.
+  Provider0: Authenticator Tətbiqi (məsələn, Google/Microsoft Authenticator, Authy)
+  Provider1: Cihazdan asılıdır (məsələn, FaceID, Windows Hello, Barmaq izi)
+  Provider3: OTP SMS
+  Provider4: OTP E-poçt
+  NextButtonText: Növbəti
+  SkipButtonText: Keç
+InitMFAOTP:
+  Title: 2 faktorlu doğrulama
+  Description: 2-amilinizi yaradın. Əgər sizdə artıq yoxdursa, autentifikator tətbiqini endirin.
+  OTPDescription: Doğrulayıcı tətbiqinizlə kodu skan edin (məsələn, Google/Microsoft Authenticator, Authy) və ya sirri kopyalayın və yaradılan kodu aşağıya daxil edin.
+  SecretLabel: Gizli
+  CodeLabel: Kod
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+InitMFAOTPSMS:
+  Title: 2 faktorlu doğrulama
+  DescriptionPhone: 2-amilinizi yaradın. Doğrulamaq üçün telefon nömrənizi daxil edin.
+  DescriptionCode: 2-amilinizi yaradın. Telefon nömrənizi təsdiqləmək üçün alınan kodu daxil edin.
+  CountryCodeLabel: ölkə
+  PhoneLabel: Telefon
+  CodeLabel: Kod
+  EditButtonText: Redaktə et
+  ResendButtonText: Kodu yenidən göndər
+  NextButtonText: Növbəti
+InitMFAU2F:
+  Title: Təhlükəsizlik Açarı əlavə edin
+  Description: Təhlükəsizlik açarı telefonunuza quraşdırıla, Bluetooth-dan istifadə edə və ya birbaşa kompüterinizin USB portuna qoşula bilən doğrulama üsuludur.
+  TokenNameLabel: Təhlükəsizlik açarının/cihazının adı
+  NotSupported: WebAuthN brauzeriniz tərəfindən dəstəklənmir. Lütfən, onun güncəl olduğundan əmin olun və ya başqasını istifadə edin (məsələn, Chrome, Safari, Firefox)
+  RegisterTokenButtonText: Təhlükəsizlik açarı əlavə edin
+  ErrorRetry: Yenidən cəhd edin, yeni çağırış yaradın və ya başqa üsul seçin.
+InitMFADone:
+  Title: 2 faktorlu Doğrulanmış
+  Description: Möhtəşəm! Siz sadəcə olaraq 2-faktorunuzu uğurla quraşdırdınız və hesabınızı daha təhlükəsiz etdiniz. Hər girişdə Faktor daxil edilməlidir.
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+MFAProvider:
+  Provider0: Authenticator Tətbiqi (məsələn, Google/Microsoft Authenticator, Authy)
+  Provider1: Cihazdan asılıdır (məsələn, FaceID, Windows Hello, Barmaq izi)
+  Provider3: OTP SMS
+  Provider4: OTP E-poçt
+  ChooseOther: və ya başqa variant seçin
+VerifyMFAOTP:
+  Title: 2 Faktoru yoxlayın
+  Description: İkinci faktorunuzu yoxlayın
+  CodeLabel: Kod
+  NextButtonText: Növbəti
+VerifyOTP:
+  Title: 2 Faktoru yoxlayın
+  Description: İkinci faktorunuzu yoxlayın
+  CodeLabel: Kod
+  ResendButtonText: Kodu yenidən göndər
+  NextButtonText: Növbəti
+VerifyMFAU2F:
+  Title: 2 faktorlu doğrulama
+  Description: 2-faktorunuzu qeydiyyatdan keçmiş cihazla (məsələn, FaceID, Windows Hello, Barmaq izi) doğrulayın
+  NotSupported: WebAuthN brauzeriniz tərəfindən dəstəklənmir. Ən yeni versiyadan istifadə etdiyinizə əmin olun və ya brauzerinizi dəstəklənən birinə dəyişdirin (Chrome, Safari, Firefox)
+  ErrorRetry: Yenidən cəhd edin, yeni sorğu yaradın və ya başqa üsul seçin.
+  ValidateTokenButtonText: 2 Faktoru yoxlayın
+Passwordless:
+  Title: Parolsuz daxil olun
+  Description: FaceID, Windows Hello və ya Barmaq izi kimi cihazınız tərəfindən təmin edilən autentifikasiya üsulları ilə daxil olun.
+  NotSupported: WebAuthN brauzeriniz tərəfindən dəstəklənmir. Lütfən, onun güncəl olduğundan əmin olun və ya başqasını istifadə edin (məsələn, Chrome, Safari, Firefox)
+  ErrorRetry: Yenidən cəhd edin, yeni çağırış yaradın və ya başqa üsul seçin.
+  LoginWithPwButtonText: Şifrə ilə daxil olun
+  ValidateTokenButtonText: Şifrəsiz daxil olun
+PasswordlessPrompt:
+  Title: Parolsuz Quraşdırma
+  Description: Parolsuz giriş qurmaq istərdinizmi? (Cihazınızın FaceID, Windows Hello və ya Barmaq izi kimi autentifikasiya üsulları)
+  DescriptionInit: Siz parolsuz giriş qurmalısınız. Cihazınızı qeydiyyatdan keçirmək üçün sizə verilmiş linkdən istifadə edin.
+  PasswordlessButtonText: Parolsuz keçin
+  NextButtonText: Növbəti
+  SkipButtonText: Keç
+PasswordlessRegistration:
+  Title: Parolsuz Quraşdırma
+  Description: Ad (məsələn, MyMobilePhone, MacBook, və s.) təqdim edərək və sonra aşağıda "Şifrəsiz qeydiyyatdan keç" düyməsini klikləməklə identifikasiyanızı əlavə edin.
+  TokenNameLabel: Cihazın adı
+  NotSupported: WebAuthN brauzeriniz tərəfindən dəstəklənmir. Lütfən, onun güncəl olduğundan əmin olun və ya başqasını istifadə edin (məsələn, Chrome, Safari, Firefox)
+  RegisterTokenButtonText: Parolsuz qeydiyyatdan keçin
+  ErrorRetry: Yenidən cəhd edin, yeni çağırış yaradın və ya başqa üsul seçin.
+PasswordlessRegistrationDone:
+  Title: Parolsuz Quraşdırma
+  Description: Parolsuzlar üçün cihaz uğurla əlavə edildi.
+  DescriptionClose: İndi bu pəncərəni bağlaya bilərsiniz.
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+PasswordChange:
+  Title: Şifrəni dəyişdir
+  Description: Parolunuzu dəyişdirin. Köhnə və yeni parolunuzu daxil edin.
+  ExpiredDescription: Şifrənizin müddəti bitib və dəyişdirilməlidir. Köhnə və yeni parolunuzu daxil edin.
+  OldPasswordLabel: Köhnə Şifrə
+  NewPasswordLabel: Yeni şifrə
+  NewPasswordConfirmLabel: Parolun təsdiqi
+  CancelButtonText: Ləğv et
+  NextButtonText: Növbəti
+  Footer: Altbilgi
+PasswordChangeDone:
+  Title: Şifrəni dəyişdir
+  Description: Parolunuz uğurla dəyişdirildi.
+  NextButtonText: Növbəti
+PasswordResetDone:
+  Title: Parol Sıfırlama Linki Göndərilib
+  Description: Parolunuzu sıfırlamaq üçün e-poçtunuzu yoxlayın.
+  NextButtonText: Növbəti
+EmailVerification:
+  Title: E-poçtun yoxlanılması
+  Description: Ünvanınızı doğrulamaq üçün sizə e-poçt göndərdik. Zəhmət olmasa kodu aşağıdakı forma daxil edin.
+  CodeLabel: Kod
+  NextButtonText: Növbəti
+  ResendButtonText: Kodu yenidən göndər
+EmailVerificationDone:
+  Title: E-poçtun yoxlanılması
+  Description: E-poçt ünvanınız uğurla təsdiqləndi.
+  NextButtonText: Növbəti
+  CancelButtonText: Ləğv et
+  LoginButtonText: Giriş
+RegisterOption:
+  Title: Qeydiyyat Seçimləri
+  Description: Necə qeydiyyatdan keçmək istədiyinizi seçin
+  RegisterUsernamePasswordButtonText: İstifadəçi adı və şifrə ilə
+  ExternalLoginDescription: və ya xarici istifadəçi ilə qeydiyyatdan keçin
+  LoginButtonText: Giriş
+RegistrationUser:
+  Title: Qeydiyyat
+  Description: İstifadəçi məlumatlarınızı daxil edin. E-poçt ünvanınız giriş adınız kimi istifadə olunacaq.
+  DescriptionOrgRegister: İstifadəçi məlumatlarınızı daxil edin.
+  EmailLabel: E-poçt
+  UsernameLabel: İstifadəçi adı
+  FirstnameLabel: Ad
+  LastnameLabel: Soyad
+  LanguageLabel: Dil
+  German: Deutsch
+  English: English
+  Italian: Italiano
+  French: Français
+  Chinese: 简体中文
+  Polish: Polski
+  Japanese: 日本語
+  Spanish: Español
+  Bulgarian: Български
+  Portuguese: Português
+  Macedonian: Македонски
+  Czech: Čeština
+  Russian: Русский
+  Dutch: Nederlands
+  Swedish: Svenska
+  Indonesian: Bahasa Indonesia
+  Hungarian: Magyar
+  Korean: 한국어
+  Romanian: Română
+  Turkish: Türkçe
+  Ukrainian: Українська
+  Arabic: العربية
+  GenderLabel: Cins
+  Female: Qadın
+  Male: Kişi
+  Diverse: müxtəlif / X
+  PasswordLabel: Şifrə
+  PasswordConfirmLabel: Parolun təsdiqi
+  TosAndPrivacyLabel: Qaydalar və şərtlər
+  TosConfirm: Qəbul edirəm
+  TosLinkText: TOS
+  PrivacyConfirm: Qəbul edirəm
+  PrivacyLinkText: məxfilik siyasəti
+  ExternalLogin: və ya xarici istifadəçi ilə qeydiyyatdan keçin
+  BackButtonText: Giriş
+  NextButtonText: Növbəti
+  Azerbaijani: Azərbaycanca
+ExternalRegistrationUserOverview:
+  Title: Xarici İstifadəçi Qeydiyyatı
+  Description: İstifadəçi məlumatlarınızı seçilmiş provayderdən götürdük. İndi onları dəyişə və ya tamamlaya bilərsiniz.
+  EmailLabel: E-poçt
+  UsernameLabel: İstifadəçi adı
+  FirstnameLabel: Ad
+  LastnameLabel: Soyad
+  NicknameLabel: Ləqəb
+  PhoneLabel: Telefon nömrəsi
+  LanguageLabel: Dil
+  German: Deutsch
+  English: English
+  Italian: Italiano
+  French: Français
+  Chinese: 简体中文
+  Polish: Polski
+  Japanese: 日本語
+  Spanish: Español
+  Bulgarian: Български
+  Portuguese: Português
+  Macedonian: Македонски
+  Czech: Čeština
+  Russian: Русский
+  Dutch: Nederlands
+  Swedish: Svenska
+  Indonesian: Bahasa Indonesia
+  Hungarian: Magyar
+  Korean: 한국어
+  Romanian: Română
+  Turkish: Türkçe
+  Ukrainian: Українська
+  Arabic: العربية
+  TosAndPrivacyLabel: Qaydalar və şərtlər
+  TosConfirm: Qəbul edirəm
+  TosLinkText: TOS
+  PrivacyConfirm: Qəbul edirəm
+  PrivacyLinkText: məxfilik siyasəti
+  ExternalLogin: və ya xarici istifadəçi ilə qeydiyyatdan keçin
+  BackButtonText: Nack
+  NextButtonText: Yadda saxla
+  Azerbaijani: Azərbaycanca
+RegistrationOrg:
+  Title: Təşkilat Qeydiyyatı
+  Description: Təşkilatınızın adını və istifadəçi məlumatlarınızı daxil edin.
+  OrgNameLabel: Təşkilatın adı
+  EmailLabel: E-poçt
+  UsernameLabel: İstifadəçi adı
+  FirstnameLabel: Ad
+  LastnameLabel: Soyad
+  PasswordLabel: Şifrə
+  PasswordConfirmLabel: Parolun təsdiqi
+  TosAndPrivacyLabel: Qaydalar və şərtlər
+  TosConfirm: Qəbul edirəm
+  TosLinkText: TOS
+  PrivacyConfirm: Qəbul edirəm
+  PrivacyLinkText: məxfilik siyasəti
+  SaveButtonText: Təşkilat yaradın
+LoginSuccess:
+  Title: Giriş Uğurlu
+  AutoRedirectDescription: Avtomatik olaraq tətbiqinizə yönləndiriləcəksiniz. Əgər belə olmasa, aşağıdakı düyməyə klikləyin. Bundan sonra pəncərəni bağlaya bilərsiniz.
+  RedirectedDescription: İndi bu pəncərəni bağlaya bilərsiniz.
+  NextButtonText: Növbəti
+LogoutDone:
+  Title: Çıxış
+  Description: Siz uğurla çıxış etdiniz.
+  LoginButtonText: Giriş
+LinkingUserPrompt:
+  Title: Mövcud İstifadəçi tapıldı
+  Description: 'Mövcud hesabınızı əlaqələndirmək istəyirsiniz:'
+  LinkButtonText: Bağla
+  OtherButtonText: Digər seçimlər
+LinkingUsersDone:
+  Title: İstifadəçinin əlaqələndirilməsi
+  Description: İstifadəçi əlaqələndirildi.
+  CancelButtonText: Ləğv et
+  NextButtonText: Növbəti
+ExternalNotFound:
+  Title: Xarici İstifadəçi Tapılmadı
+  Description: Xarici istifadəçi tapılmadı. İstifadəçinizi əlaqələndirmək və ya yenisini avtomatik qeydiyyatdan keçirmək istəyirsiniz?
+  NoOptionAvailable: Xarici istifadəçinizə uyğun heç bir hesab tapılmadı və yeni hesab yaradıla bilməz. Lütfən, administratorunuz və ya dəstəyinizlə əlaqə saxlayın.
+  LinkButtonText: Bağla
+  AutoRegisterButtonText: Qeydiyyatdan keçin
+  TosAndPrivacyLabel: Qaydalar və şərtlər
+  TosConfirm: Qəbul edirəm
+  TosLinkText: TOS
+  PrivacyConfirm: Qəbul edirəm
+  PrivacyLinkText: məxfilik siyasəti
+  German: Deutsch
+  English: English
+  Italian: Italiano
+  French: Français
+  Chinese: 简体中文
+  Polish: Polski
+  Japanese: 日本語
+  Spanish: Español
+  Bulgarian: Български
+  Portuguese: Português
+  Macedonian: Македонски
+  Czech: Čeština
+  Russian: Русский
+  Dutch: Nederlands
+  Swedish: Svenska
+  Indonesian: Bahasa Indonesia
+  Hungarian: Magyar
+  Korean: 한국어
+  Romanian: Română
+  Turkish: Türkçe
+  Ukrainian: Українська
+  Arabic: العربية
+  Azerbaijani: Azərbaycanca
+DeviceAuth:
+  Title: Cihazın avtorizasiyası
+  UserCode:
+    Label: İstifadəçi kodu
+    Description: Cihazda təqdim olunan istifadəçi kodunu daxil edin.
+    ButtonNext: Növbəti
+  Action:
+    Description: Cihaz girişinə icazə verin.
+    GrantDevice: cihaz vermək üzrəsiniz
+    AccessToScopes: aşağıdakı əhatə dairələrinə giriş
+    Button:
+      Allow: İcazə verin
+      Deny: İnkar et
+  Done:
+    Description: Bitdi.
+    Approved: Cihaz icazəsi təsdiq edildi. İndi cihaza qayıda bilərsiniz.
+    Denied: Cihazın icazəsi rədd edildi. İndi cihaza qayıda bilərsiniz.
+Footer:
+  PoweredBy: Dəstəkləyir
+  Tos: TOS
+  PrivacyPolicy: Məxfilik siyasəti
+  Help: Kömək edin
+  SupportEmail: Dəstək e-poçtu
+SignIn: '{{.Provider}} ilə daxil olun'
+Errors:
+  Internal: Daxili xəta baş verdi
+  AuthRequest:
+    NotFound: Authrequest tapılmadı
+    UserAgentNotCorresponding: İstifadəçi agenti uyğun gəlmir
+    UserAgentNotFound: İstifadəçi Agent ID-si tapılmadı
+    TokenNotFound: Token tapılmadı
+    RequestTypeNotSupported: Sorğu növü dəstəklənmir
+    MissingParameters: Tələb olunan parametrlər yoxdur
+  User:
+    NotFound: İstifadəçi tapmaq mümkün olmadı
+    AlreadyExists: İstifadəçi artıq mövcuddur
+    Inactive: İstifadəçi passivdir
+    NotFoundOnOrg: İstifadəçini seçilmiş təşkilatda tapmaq mümkün olmadı
+    NotAllowedOrg: İstifadəçi tələb olunan təşkilatın üzvü deyil
+    NotMatchingUserID: Authrequestdəki istifadəçi və istifadəçi uyğun gəlmir
+    UserIDMissing: UserID boşdur
+    Invalid: Yanlış istifadəçi məlumatı
+    DomainNotAllowedAsUsername: Domen artıq qorunub və istifadə edilə bilməz
+    NotAllowedToLink: İstifadəçiyə xarici giriş provayderi ilə əlaqə yaratmağa icazə verilmir
+    Profile:
+      NotFound: Profil tapılmadı
+      NotChanged: Profil dəyişdirilməyib
+      Empty: Profil boşdur
+      FirstNameEmpty: Profildəki ad boşdur
+      LastNameEmpty: Profildəki soyad boşdur
+      IDMissing: Profil ID-si yoxdur
+    Email:
+      NotFound: E-poçt tapılmadı
+      Invalid: E-poçt yanlışdır
+      AlreadyVerified: E-poçt artıq təsdiqlənib
+      NotChanged: E-poçt dəyişdirilməyib
+      Empty: E-poçt boşdur
+      IDMissing: E-poçt ID-si yoxdur
+    Phone:
+      NotFound: Telefon tapılmadı
+      Invalid: Telefon etibarsızdır
+      AlreadyVerified: Telefon artıq təsdiqlənib
+      Empty: Telefon boşdur
+      NotChanged: Telefon dəyişdirilməyib
+    Address:
+      NotFound: Ünvan tapılmadı
+      NotChanged: Ünvan dəyişdirilməyib
+    Username:
+      AlreadyExists: İstifadəçi adı artıq götürülüb
+      Reserved: İstifadəçi adı artıq götürülüb
+      Empty: İstifadəçi adı boşdur
+    Password:
+      ConfirmationWrong: Parolun təsdiqi səhvdir
+      Empty: Parol boşdur
+      Invalid: Parol etibarsızdır
+      InvalidAndLocked: Parol etibarsızdır və istifadəçi kilidlidir, administratorunuzla əlaqə saxlayın.
+      NotChanged: Yeni parol cari parolunuzla eyni ola bilməz
+    UsernameOrPassword:
+      Invalid: İstifadəçi adı və ya parol yanlışdır
+    PasswordComplexityPolicy:
+      NotFound: Parol siyasəti tapılmadı
+      MinLength: Parol çox qısadır
+      HasLower: Şifrə aşağı hərfdən ibarət olmalıdır
+      HasUpper: Şifrə yuxarı hərfdən ibarət olmalıdır
+      HasNumber: Parolda nömrə olmalıdır
+      HasSymbol: Parolda simvol olmalıdır
+    Code:
+      Expired: Kodun müddəti bitib
+      Invalid: Kod etibarsızdır
+      Empty: Kod boşdur
+      CryptoCodeNil: Kripto kodu sıfırdır
+      NotFound: Kodu tapmaq mümkün olmadı
+      GeneratorAlgNotSupported: Dəstəklənməyən generator alqoritmi
+    EmailVerify:
+      UserIDEmpty: UserID boşdur
+    ExternalData:
+      CouldNotRead: Xarici məlumatları düzgün oxumaq mümkün olmadı
+    MFA:
+      NoProviders: Mövcud multifaktorlu provayder yoxdur
+      OTP:
+        AlreadyReady: Multifaktorlu OTP (OneTimePassword) artıq quraşdırılıb
+        NotExisting: Multifaktor OTP (OneTimePassword) mövcud deyil
+        InvalidCode: Yanlış kod
+        Reused: Bu kod artıq istifadə olunub. Zəhmət olmasa yeni kodu gözləyin
+        NotReady: Çoxfaktorlu OTP (OneTimePassword) hazır deyil
+    Locked: İstifadəçi kilidlənib
+    SomethingWentWrong: Nəsə xəta baş verdi
+    NotActive: İstifadəçi aktiv deyil
+    ExternalIDP:
+      IDPTypeNotImplemented: IDP Tipi həyata keçirilmir
+      NotAllowed: Xarici Giriş Provayderinə icazə verilmir
+      IDPConfigIDEmpty: Şəxsiyyət Provayderi ID-si boşdur
+      ExternalUserIDEmpty: Xarici İstifadəçi ID-si boşdur
+      UserDisplayNameEmpty: İstifadəçinin Göstərilən Adı boşdur
+      NoExternalUserData: Xarici İstifadəçi Məlumatı alınmayıb
+      CreationNotAllowed: Bu provayderdə yeni istifadəçi yaratmağa icazə verilmir
+      LinkingNotAllowed: Bu provayderdə istifadəçinin əlaqələndirilməsinə icazə verilmir
+      NoOptionAllowed: Bu provayderdə heç bir əlaqə yaratmağa icazə verilmir. Zəhmət olmasa administratorunuzla əlaqə saxlayın.
+      LoginFailedSwitchLocal: "Xarici IDP-də giriş uğursuz oldu. Yerli girişə qayıdır.\n \nXəta təfərrüatları: {{.Details}}\n"
+    GrantRequired: Giriş mümkün deyil. İstifadəçidən tətbiqdə ən azı bir qrant tələb olunur. Zəhmət olmasa administratorunuzla əlaqə saxlayın.
+    ProjectRequired: Giriş mümkün deyil. İstifadəçinin təşkilatçılığı layihəyə verilməlidir. Zəhmət olmasa administratorunuzla əlaqə saxlayın.
+  IdentityProvider:
+    InvalidConfig: Identity Provider konfiqurasiyası yanlışdır
+  IAM:
+    LockoutPolicy:
+      NotExisting: Lokavt Siyasəti mövcud deyil
+  Org:
+    LoginPolicy:
+      RegistrationNotAllowed: Qeydiyyata icazə verilmir
+  DeviceAuth:
+    NotExisting: İstifadəçi kodu mövcud deyil
+optional: (isteğe bağlı)
