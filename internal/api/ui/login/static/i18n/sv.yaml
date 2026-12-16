@@ -372,11 +372,11 @@ ExternalNotFound:
   NoOptionAvailable: Inget konto som matchar din externa användare hittades och inget nytt konto kan skapas. Kontakta din administratör eller supporten.
   LinkButtonText: Koppla ihop
   AutoRegisterButtonText: Registrera nytt
+  TosAndPrivacyLabel: Användarvillkor
   TosConfirm: Jag accepterar
   TosLinkText: Användarvillkoren
   PrivacyConfirm: Jag accepterar
   PrivacyLinkText: personuppgiftspolicyn
-  SaveButtonText: Skapa organisation
   German: Deutsch
   English: English
   Italian: Italiano
