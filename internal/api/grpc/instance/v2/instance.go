@@ -34,6 +34,18 @@ func (s *Server) DeleteInstance(ctx context.Context, request *connect.Request[in
 
 }
 
+func (s *Server) PurgeInstance(ctx context.Context, request *connect.Request[instance.PurgeInstanceRequest]) (*connect.Response[instance.PurgeInstanceResponse], error) {
+	// Purging an instance is only allowed with system permissions,
+	// so we directly check for them in the auth interceptor and do not check here again.
+	details, err := s.command.PurgeInstance(ctx, request.Msg.GetInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&instance.PurgeInstanceResponse{
+		PurgeRequestDate: timestamppb.New(details.EventDate),
+	}), nil
+}
+
 func (s *Server) UpdateInstance(ctx context.Context, request *connect.Request[instance.UpdateInstanceRequest]) (*connect.Response[instance.UpdateInstanceResponse], error) {
 	if authz.GetFeatures(ctx).EnableRelationalTables {
 		return instancev2.UpdateInstance(ctx, request)
