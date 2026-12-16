@@ -267,10 +267,10 @@
           },
           "MULTI_FACTOR_INIT": {
             "TITLE": "Kontrol af multifaktorinitialisering",
-            "DESCRIPTION": "Dine brugere bliver bedt om at konfigurere en anden faktor eller multifaktor efter denne periode, hvis de ikke allerede har gjort det. En levetid på 0 deaktiverer denne besked."
+            "DESCRIPTION": "Dine brugere bliver bedt om at konfigurere en ekstra faktor eller multifaktor efter denne periode, hvis de ikke allerede har gjort det. En levetid på 0 deaktiverer denne besked."
           },
           "SECOND_FACTOR_CHECK": {
-            "TITLE": "Kontrol af anden faktor",
+            "TITLE": "Kontrol af tofaktorgodkendelse",
             "DESCRIPTION": "Dine brugere skal genvalidere deres anden faktor efter denne periode."
           },
           "MULTI_FACTOR_CHECK": {
@@ -845,7 +845,7 @@
       "EMPTY": "Ingen enhed konfigureret",
       "TITLE": "Autentificering med adgangsnøgle",
       "DESCRIPTION": "Tilføj WebAuthn-baserede autentificeringsmetoder for at logge ind på Zitadel med en adgangsnøgle.",
-      "MANAGE_DESCRIPTION": "Administrer dine brugeres metoder til anden faktor.",
+      "MANAGE_DESCRIPTION": "Administrer dine brugeres metoder til tofaktorgodkendelse.",
       "U2F": "Tilføj metode",
       "U2F_DIALOG_TITLE": "Verificer autentificeringsenhed",
       "U2F_DIALOG_DESCRIPTION": "Angiv et navn til dit login med adgangsnøgle",
@@ -884,8 +884,8 @@
       "NAME": "Navn",
       "EMPTY": "Ingen yderligere faktorer",
       "TITLE": "Multifaktorautentificering",
-      "DESCRIPTION": "Tilføj en anden faktor for at sikre optimal sikkerhed for din konto.",
-      "MANAGE_DESCRIPTION": "Administrer dine brugeres metoder til anden faktor.",
+      "DESCRIPTION": "Tilføj en ekstra faktor for at sikre optimal sikkerhed for din konto.",
+      "MANAGE_DESCRIPTION": "Administrer dine brugeres metoder til tofaktorgodkendelse.",
       "ADD": "Tilføj faktor",
       "OTP": "Autentificeringsapp til TOTP",
       "OTP_DIALOG_TITLE": "Tilføj OTP",
@@ -914,9 +914,9 @@
         "3": "Slettet"
       },
       "DIALOG": {
-        "MFA_DELETE_TITLE": "Fjern anden faktor",
-        "MFA_DELETE_DESCRIPTION": "Du er ved at slette en anden faktor. Er du sikker?",
-        "ADD_MFA_TITLE": "Tilføj anden faktor",
+        "MFA_DELETE_TITLE": "Fjern ekstra faktor",
+        "MFA_DELETE_DESCRIPTION": "Du er ved at slette en ekstra faktor. Er du sikker?",
+        "ADD_MFA_TITLE": "Tilføj ekstra faktor",
         "ADD_MFA_DESCRIPTION": "Vælg en af følgende muligheder."
       }
     },
@@ -1915,7 +1915,7 @@
       "ALLOWREGISTER_DESC": "Hvis indstillingen er valgt, vises et ekstra trin til brugerregistrering i login.",
       "FORCEMFA": "Gennemtving MFA for alle brugere",
       "FORCEMFALOCALONLY": "Gennemtving MFA kun for lokalt autentificerede brugere",
-      "FORCEMFALOCALONLY_DESC": "Hvis indstillingen er valgt, skal lokalt autentificerede brugere konfigurere en anden faktor til login.",
+      "FORCEMFALOCALONLY_DESC": "Hvis indstillingen er valgt, skal lokalt autentificerede brugere konfigurere tofaktorgodkendelse til login.",
       "HIDEPASSWORDRESET_DESC": "Hvis indstillingen er valgt, kan brugeren ikke nulstille adgangskoden i loginprocessen.",
       "HIDELOGINNAMESUFFIX": "Skjul loginnavnssuffiks",
       "HIDELOGINNAMESUFFIX_DESC": "Skjuler loginnavnssuffikset i logingrænsefladen",
