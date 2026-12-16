@@ -2,6 +2,8 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { SessionsList } from "@/components/sessions-list";
 import { Translated } from "@/components/translated";
 import { getAllSessions } from "@/lib/server/cookies";
+import { createLogger } from "@/lib/server/logger";
+import { getRequestOrganization, RequestOrganization } from "@/lib/server/request-organization";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { getBrandingSettings, getDefaultOrg, listSessions, ServiceConfig } from "@/lib/server/zitadel";
 import { UserPlusIcon } from "@heroicons/react/24/outline";
@@ -13,6 +15,38 @@ import { getTranslations } from "next-intl/server";
 // import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import Link from "next/link";
+
+const logger = createLogger("accounts");
+
+/**
+ * The organization to list accounts for and to add another account in. Earlier
+ * steps put the organization of the user they found on the URL as
+ * `organization`, which says nothing about the next account, so a login request
+ * is asked for the organization it is scoped to instead.
+ */
+async function getAccountsOrganization({
+  serviceConfig,
+  requestId,
+  organization,
+  orgDomain,
+}: {
+  serviceConfig: ServiceConfig;
+  requestId?: string;
+  organization?: string;
+  orgDomain?: string;
+}): Promise<RequestOrganization> {
+  const fromUrl = { organization: organization ?? "", orgDomain: orgDomain ?? "" };
+  if (!requestId) {
+    return fromUrl;
+  }
+
+  try {
+    return await getRequestOrganization({ serviceConfig, requestId });
+  } catch (error) {
+    logger.warn("Could not read the organization of the login request, using the URL", { error });
+    return fromUrl;
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("accounts");
@@ -86,7 +120,9 @@ export default async function Page(props: { searchParams: Promise<Record<string 
     }
   }
 
-  let sessions = await loadSessions({ serviceConfig, organization });
+  const accountsOrganization = await getAccountsOrganization({ serviceConfig, requestId, organization, orgDomain });
+
+  let sessions = await loadSessions({ serviceConfig, organization: accountsOrganization.organization || undefined });
 
   const branding = await getBrandingSettings({ serviceConfig, organization: organization ?? defaultOrganization });
 
@@ -96,12 +132,12 @@ export default async function Page(props: { searchParams: Promise<Record<string 
     params.append("requestId", requestId);
   }
 
-  if (organization) {
-    params.append("organization", organization);
+  if (accountsOrganization.organization) {
+    params.append("organization", accountsOrganization.organization);
   }
 
-  if (orgDomain) {
-    params.append("orgDomain", orgDomain);
+  if (accountsOrganization.orgDomain) {
+    params.append("orgDomain", accountsOrganization.orgDomain);
   }
 
   return (
