@@ -199,10 +199,16 @@ func TestGroups_filterByMember(t *testing.T) {
 		})
 	}
 
-	// only equality is supported
-	unsupported := fmt.Sprintf(`members.value co %q`, user.GetUserId())
-	_, err = Instance.Client.SCIM.Groups.List(CTX, orgID, &scim.ListRequest{Filter: &unsupported})
-	scim.RequireScimError(t, http.StatusBadRequest, err)
+	// only equality with a user ID is supported
+	for _, unsupported := range []string{
+		fmt.Sprintf(`members.value co %q`, user.GetUserId()),
+		`members.value eq null`,
+		`externalId eq null`,
+	} {
+		_, err = Instance.Client.SCIM.Groups.List(CTX, orgID, &scim.ListRequest{Filter: &unsupported})
+		scimErr := scim.RequireScimError(t, http.StatusBadRequest, err)
+		assert.Equal(t, "invalidFilter", scimErr.Error.ScimType, unsupported)
+	}
 }
 
 func mustReplaceUserName(t *testing.T, userData []byte, userName string) []byte {

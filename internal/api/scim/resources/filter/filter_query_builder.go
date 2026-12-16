@@ -187,6 +187,11 @@ func (b *queryBuilder) visitBinaryCondition(condition *BinaryCondition) (query.S
 		return nil, err
 	}
 
+	// mapped fields have no column to compare with null, the mapping decides which comparisons are supported
+	if left.FieldType == FieldTypeCustom {
+		return left.BuildMappedQuery(b.ctx, &condition.Right, &condition.Operator)
+	}
+
 	if condition.Operator.Equal && condition.Right.Null {
 		return query.NewIsNullQuery(left.Column)
 	}
@@ -195,9 +200,7 @@ func (b *queryBuilder) visitBinaryCondition(condition *BinaryCondition) (query.S
 		return query.NewNotNullQuery(left.Column)
 	}
 
-	switch left.FieldType {
-	case FieldTypeCustom:
-		return left.BuildMappedQuery(b.ctx, &condition.Right, &condition.Operator)
+	switch left.FieldType { //nolint:exhaustive // FieldTypeCustom is handled above
 	case FieldTypeTimestamp:
 		return b.buildTimestampQuery(left, condition.Right, &condition.Operator)
 	case FieldTypeString:
