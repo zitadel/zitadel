@@ -167,7 +167,7 @@ const resolveLoginHint = async ({
   try {
     // sendLoginname derives enumeration protection (ignoreUnknownUsernames) from the
     // same organization context server-side, so an unknown hint redirects to the
-    // (fake) /password step like a known one instead of falling back to /loginname
+    // /password step like a known one instead of falling back to /loginname
     // and disclosing that the user does not exist.
     const res = await sendLoginname({
       loginName: loginHint,

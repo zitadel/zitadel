@@ -671,6 +671,64 @@ describe("server actions resolve the session from the caller's cookie", () => {
       expect(command.challenges.webAuthN).toEqual({ domain: "test.com", userVerificationRequirement: 1 });
     });
 
+    describe("no session from a login name while enumeration protection applies", () => {
+      const passkeyStart = {
+        loginName: "victim@example.com",
+        challenges: { webAuthN: { domain: "test.com", userVerificationRequirement: 1 } },
+      };
+      const settings = (protectedOrgs: (string | undefined)[]) =>
+        zitadel.getLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) => ({
+          ignoreUnknownUsernames: protectedOrgs.includes(organization),
+        }));
+
+      beforeEach(() => {
+        cookies.getSessionCookieByLoginName.mockResolvedValue(undefined);
+        sessionLib.reportMissingSessionCookie.mockResolvedValue("session_entry_not_found");
+        cookieHelpers.createSessionAndUpdateCookie.mockResolvedValue({ sessionCookie: cookie });
+        cookieHelpers.setSessionAndUpdateCookie.mockResolvedValue(authenticatedSession);
+      });
+
+      test("with the setting on for the given organization", async () => {
+        settings(["org-1"]);
+
+        const result = await updateOrCreateSession({ ...passkeyStart, organization: "org-1" } as any);
+
+        expect(result).toEqual({ error: "sessionResolution.entryNotFound", sessionLost: true });
+        expect(cookieHelpers.createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      });
+
+      // the user is searched over all organizations: an organization with the setting off must not lift the protection
+      test("with the setting on for the instance, whatever organization the caller sends", async () => {
+        settings([undefined]);
+
+        const result = await updateOrCreateSession({ ...passkeyStart, organization: "org-with-the-setting-off" } as any);
+
+        expect(result).toEqual({ error: "sessionResolution.entryNotFound", sessionLost: true });
+        expect(cookieHelpers.createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      });
+
+      test("still creates the session when the setting is off for both", async () => {
+        settings([]);
+
+        await updateOrCreateSession({ ...passkeyStart, organization: "org-1" } as any);
+
+        expect(cookieHelpers.createSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    test("replaces a failed session for the user of the cookie, not for a login name from the request", async () => {
+      cookieHelpers.setSessionAndUpdateCookie.mockRejectedValue(new Error("session terminated"));
+      sessionLib.resolveSession.mockResolvedValue({ reason: "server_session_not_found" });
+      zitadel.listUsers.mockResolvedValue({ details: { totalResult: BigInt(1) }, result: [{ userId: "user-1" }] });
+      cookieHelpers.createSessionAndUpdateCookie.mockResolvedValue({ session: authenticatedSession });
+
+      await updateOrCreateSession({ sessionId: "session-1", loginName: "victim@example.com" } as any);
+
+      expect(zitadel.listUsers).toHaveBeenCalledWith(
+        expect.objectContaining({ loginName: "user@example.com", organizationId: "org-1" }),
+      );
+    });
+
     test("binds the challenges of a new session to the request host too", async () => {
       vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
       cookies.getSessionCookieByLoginName.mockResolvedValue(undefined);
