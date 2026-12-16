@@ -401,6 +401,7 @@
   "signedin": {
     "title": "Üdvözlünk, {user}!",
     "description": "Sikeresen bejelentkeztél.",
+    "appDescription": "Automatikusan vissza leszel irányítva az alkalmazásodhoz. Ha nem, kattints az alábbi gombra. Ezután bezárhatod az ablakot.",
     "continue": "Tovább",
     "error": {
       "title": "Hiba",

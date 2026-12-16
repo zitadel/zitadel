@@ -9,6 +9,7 @@ import { getLanguageCookie, setLanguageCookie, type Cookie } from "@/lib/server/
 import { sendLoginname } from "@/lib/actions/loginname";
 import { shouldUILocalesOverrideCookie } from "@/lib/i18n";
 import { idpTypeToSlug } from "@/lib/idp";
+import { buildAppRedirectCookie, buildAppSuccessPageUrl, needsAppSuccessPageForClient } from "@/lib/server/app-success-page";
 import { buildCSP } from "@/lib/server/csp";
 import { createLogger } from "@/lib/server/logger";
 import { constructUrl } from "@/lib/server/service-url";
@@ -86,6 +87,47 @@ function buildAutoSubmitFormResponse(url: string, fields: Record<string, string>
     headers: { "Content-Type": "text/html" },
   });
 }
+
+/**
+ * Native apps (unless "Skip Native App Success Page" is set) get the success page before the
+ * redirect to the app, like in the Go login. The page shows the callback URL, passed in a
+ * short-lived cookie, as a link. Returns undefined if the app gets the direct redirect.
+ */
+const gotoAppSuccessPage = async ({
+  request,
+  serviceConfig,
+  clientId,
+  requestId,
+  session,
+  callbackUrl,
+}: {
+  request: NextRequest;
+  serviceConfig: ServiceConfig;
+  clientId: string;
+  requestId: string;
+  session: Session;
+  callbackUrl: string;
+}): Promise<NextResponse | undefined> => {
+  if (!(await needsAppSuccessPageForClient({ serviceConfig, clientId }))) {
+    return undefined;
+  }
+  const cookie = buildAppRedirectCookie({ requestId, sessionId: session.id, url: callbackUrl });
+  if (!cookie) {
+    return undefined;
+  }
+  const response = NextResponse.redirect(
+    constructUrl(
+      request,
+      buildAppSuccessPageUrl({
+        requestId,
+        sessionId: session.id,
+        organization: session.factors?.user?.organizationId,
+      }),
+    ),
+  );
+  response.cookies.set(cookie);
+  return response;
+};
 
 const gotoAccounts = ({
   request,
@@ -468,6 +510,7 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
         logger.warn("Blocked unsafe OIDC callback URL (prompt=none)", { callbackUrl });
         return NextResponse.json({ error: "Unsafe redirect URI was blocked" }, { status: 400 });
       }
+      // No success page for prompt=none, like in the Go login: the request must not show any UI.
       const callbackResponse = NextResponse.redirect(callbackUrl);
       setCSPHeaders(callbackResponse, serviceConfig, securitySettings);
       return callbackResponse;
@@ -540,7 +583,15 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
             logger.warn("Blocked unsafe OIDC callback URL", { callbackUrl });
             return NextResponse.json({ error: "Unsafe redirect URI was blocked" }, { status: 400 });
           }
-          return NextResponse.redirect(callbackUrl);
+          const successResponse = await gotoAppSuccessPage({
+            request,
+            serviceConfig,
+            clientId: authRequest.clientId,
+            requestId,
+            session: selectedSession,
+            callbackUrl,
+          });
+          return successResponse ?? NextResponse.redirect(callbackUrl);
         } else {
           logger.info("could not create callback, redirect user to choose other account");
           return gotoAccounts({

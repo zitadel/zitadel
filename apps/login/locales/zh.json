@@ -401,6 +401,7 @@
   "signedin": {
     "title": "欢迎 {user}！",
     "description": "您已登录。",
+    "appDescription": "您将被自动引导至您的应用程序。如果没有，请单击下面的按钮。之后您可以关闭窗口。",
     "continue": "继续",
     "error": {
       "title": "错误",

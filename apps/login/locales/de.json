@@ -401,6 +401,7 @@
   "signedin": {
     "title": "Willkommen {user}!",
     "description": "Sie sind angemeldet.",
+    "appDescription": "Du wirst automatisch zu der Anwendung weitergeleitet. Wenn nicht, klicke auf die Schaltfläche unten. Danach kannst Du das Fenster schließen.",
     "continue": "Weiter",
     "error": {
       "title": "Fehler",
