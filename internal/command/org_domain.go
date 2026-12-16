@@ -172,6 +172,10 @@ func (c *Commands) AddOrgDomain(ctx context.Context, orgID, domain string, claim
 	if err != nil {
 		return nil, err
 	}
+	// the domain event is always the first one, followed by the events of claimed users of other organizations
+	if len(pushedEvents) > 1 {
+		pushedEvents = pushedEvents[:1]
+	}
 	return pushedEventsToObjectDetails(pushedEvents), nil
 }
 

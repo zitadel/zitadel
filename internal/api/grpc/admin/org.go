@@ -73,13 +73,17 @@ func (s *Server) SetUpOrg(ctx context.Context, req *admin_pb.SetUpOrgRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	// if the custom domain is added as verified, users of other organizations with that domain are claimed
-	if req.GetOrg().GetIsDomainVerified() && req.GetOrg().GetDomain() != "" {
-		orgDomain = req.GetOrg().GetDomain()
-	}
 	userIDs, err := s.getClaimedUserIDsOfOrgDomain(ctx, orgDomain)
 	if err != nil {
 		return nil, err
+	}
+	// if the custom domain is added as verified, users of other organizations with that domain are claimed as well
+	if req.GetOrg().GetIsDomainVerified() && req.GetOrg().GetDomain() != "" {
+		customDomainUserIDs, err := s.getClaimedUserIDsOfOrgDomain(ctx, req.GetOrg().GetDomain())
+		if err != nil {
+			return nil, err
+		}
+		userIDs = append(userIDs, customDomainUserIDs...)
 	}
 	human := setUpOrgHumanToCommand(req.User.(*admin_pb.SetUpOrgRequest_Human_).Human) // TODO: handle machine
 	createdOrg, err := s.command.SetUpOrg(ctx, &command.OrgSetup{
