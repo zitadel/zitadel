@@ -98,14 +98,18 @@ func (r *RefreshTokenRepo) SearchMyRefreshTokens(ctx context.Context, userID str
 	if err != nil {
 		return nil, err
 	}
-	return &usr_model.RefreshTokenSearchResponse{
+	response := &usr_model.RefreshTokenSearchResponse{
 		Offset:      request.Offset,
 		Limit:       request.Limit,
 		TotalResult: count,
-		Sequence:    sequence.Sequence,
-		Timestamp:   sequence.LastRun,
 		Result:      model.RefreshTokenViewsToModel(tokens),
-	}, nil
+	}
+	// there is no state as long as the projection has not processed any event of the instance
+	if sequence != nil {
+		response.Sequence = sequence.Sequence
+		response.Timestamp = sequence.LastRun
+	}
+	return response, nil
 }
 
 func (r *RefreshTokenRepo) getUserEvents(ctx context.Context, userID, instanceID string, changeDate time.Time, eventTypes []eventstore.EventType) ([]eventstore.Event, error) {
