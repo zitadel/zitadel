@@ -33,6 +33,8 @@ func TestGroupMutations(t *testing.T) {
 		{name: "null member", payload: `[{"op":"add","path":"members","value":[null]}]`, invalid: true},
 		{name: "missing member ID", payload: `[{"op":"add","path":"members","value":[{"display":"Alice"}]}]`, invalid: true},
 		{name: "nested group", payload: `[{"op":"add","path":"members","value":[{"value":"g","type":"Group"}]}]`, invalid: true},
+		{name: "nested group with lowercase type", payload: `[{"op":"add","path":"members","value":[{"value":"g","type":"group"}]}]`, invalid: true},
+		{name: "member type is case-insensitive", payload: `[{"op":"add","path":"members","value":[{"value":"alice","type":"user"}]}]`, want: []command.GroupMutation{{AddMembers: []string{"alice"}}}},
 		{name: "null members", payload: `[{"op":"remove","path":"members","value":null}]`, invalid: true},
 		{name: "member object instead of array", payload: `[{"op":"add","path":"members","value":{"value":"alice"}}]`, invalid: true},
 		{name: "remove without path", payload: `[{"op":"remove","value":{"members":[]}}]`, invalid: true},

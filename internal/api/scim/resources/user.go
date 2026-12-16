@@ -56,8 +56,8 @@ type ScimUser struct {
 type ScimUserGroup struct {
 	Value   string `json:"value,omitempty"`
 	Display string `json:"display,omitempty"`
-	Type    string `json:"type,omitempty"`
-	Ref     string `json:"$ref,omitempty" scim:"ignoreInSchema"`
+	Type    string `json:"type,omitempty" scim:"caseInsensitive,canonicalValues=direct"`
+	Ref     string `json:"$ref,omitempty" scim:"referenceTypes=Group"`
 }
 
 type ScimEntitlement struct {

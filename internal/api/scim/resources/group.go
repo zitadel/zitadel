@@ -28,16 +28,19 @@ type GroupsHandler struct {
 type ScimGroup struct {
 	*scim_schemas.Resource `scim:"ignoreInSchema"`
 	ID                     string             `json:"id" scim:"ignoreInSchema"`
-	ExternalID             string             `json:"externalId,omitempty"`
-	DisplayName            string             `json:"displayName,omitempty" scim:"required"`
+	ExternalID             string             `json:"externalId,omitempty" scim:"unique"`
+	DisplayName            string             `json:"displayName,omitempty" scim:"required,unique,caseInsensitive"`
 	Members                []*ScimGroupMember `json:"members,omitempty"`
 }
 
+// ScimGroupMember is a member of a group as defined in RFC 7643 section 4.2.
+// Only users can be members of a group.
+// The display name and the reference are computed by the server, values sent by clients are ignored.
 type ScimGroupMember struct {
 	Value   string `json:"value"`
-	Display string `json:"display,omitempty"`
-	Ref     string `json:"$ref,omitempty" scim:"ignoreInSchema"`
-	Type    string `json:"type,omitempty"`
+	Display string `json:"display,omitempty" scim:"readOnly"`
+	Ref     string `json:"$ref,omitempty" scim:"readOnly,referenceTypes=User"`
+	Type    string `json:"type,omitempty" scim:"caseInsensitive,canonicalValues=User"`
 }
 
 func NewGroupsHandler(
@@ -84,9 +87,10 @@ func validateMemberTypes(members []*ScimGroupMember) error {
 		if member == nil || strings.TrimSpace(member.Value) == "" {
 			return invalidGroupPatch("Each member requires a user ID")
 		}
-		switch member.Type {
-		case "", "User":
-		case "Group":
+		// the canonical values of type are case-insensitive (RFC 7643, section 2.3.1)
+		switch {
+		case member.Type == "", strings.EqualFold(member.Type, "User"):
+		case strings.EqualFold(member.Type, "Group"):
 			return zerrors.ThrowInvalidArgument(nil, "SCIM-GRP6n", "Nested groups are not supported, members must be of type User")
 		default:
 			return zerrors.ThrowInvalidArgumentf(nil, "SCIM-GRP7t", "Invalid member type %q, supported values: User", member.Type)

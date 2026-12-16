@@ -34,6 +34,12 @@ func TestGroups_nestedGroupsRejected(t *testing.T) {
 			wantScimType: "invalidValue",
 		},
 		{
+			name:         "type group, canonical values are case-insensitive",
+			memberType:   "group",
+			wantErrID:    "SCIM-GRP6n",
+			wantScimType: "invalidValue",
+		},
+		{
 			name:         "unknown type",
 			memberType:   "Robot",
 			wantErrID:    "SCIM-GRP7t",
