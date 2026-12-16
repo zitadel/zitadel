@@ -146,6 +146,13 @@ deletion share a database transaction lock per instance.
 Deletion reads memberships from group lifecycle state that each write maintains in the same transaction as its events.
 This includes changes that have not reached the read projections, and the cascade commits in that same transaction.
 
+#### Administrator roles for group provisioning
+
+To provision groups, the service account of the SCIM client needs an administrator role on the organization
+that can create, change, and delete groups and their members, for example `ORG_OWNER`.
+With the `ORG_USER_MANAGER` role, the service account can provision users and read groups,
+but requests that create, change, or delete groups fail with HTTP 403.
+
 ### Group notifications for headless applications
 
 Native group and membership events are available to Actions v2 event targets for application integration.
