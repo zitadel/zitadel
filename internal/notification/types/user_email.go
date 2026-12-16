@@ -155,6 +155,7 @@ func mapNotifyUserToArgs(user *query.NotifyUser, args map[string]interface{}) ma
 	args["PreferredLoginName"] = user.PreferredLoginName
 	args["LoginName"] = user.PreferredLoginName // some endpoint promoted LoginName instead of PreferredLoginName
 	args["LoginNames"] = user.LoginNames
+	args["PasswordSet"] = user.PasswordSet
 	args["ChangeDate"] = user.ChangeDate
 	args["CreationDate"] = user.CreationDate
 	return args
