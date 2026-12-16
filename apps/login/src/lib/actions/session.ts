@@ -9,6 +9,7 @@ import {
   removeSessionFromCookie,
   SessionCookieLookup,
 } from "@/lib/server/cookies";
+import { isEnumerationProtected, loginSettingsLoader } from "@/lib/server/enumeration-protection";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHost, getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
@@ -276,6 +277,15 @@ function bindChallengesToHost(
   return bound;
 }
 
+async function isProtectedFromSessionByLoginName(serviceConfig: ServiceConfig, organization?: string): Promise<boolean> {
+  const loadLoginSettings = loginSettingsLoader(serviceConfig);
+
+  return (
+    (await isEnumerationProtected({ serviceConfig, loadLoginSettings })) ||
+    (!!organization && (await isEnumerationProtected({ serviceConfig, organization, loadLoginSettings })))
+  );
+}
+
 export async function updateOrCreateSession(options: UpdateSessionCommand) {
   const { loginName, sessionId, organization, requestId } = options;
   const checks = pickSecondFactorChecks(options.checks);
@@ -304,7 +314,12 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
   if (!recentSession) {
     // A new session only holds the user check. That starts a passkey login, but it can never complete
     // a step that was started on the session that got lost.
-    if (!loginName || stepNeedsSession) {
+    //
+    // A session created from a bare login name also tells whether the user exists. The user is searched
+    // over all organizations, so the organization the caller sends does not say whose settings apply:
+    // no session is created while enumeration protection is on for the instance or for that organization.
+    // sendLoginname creates the session where a protected flow needs one.
+    if (!loginName || stepNeedsSession || (await isProtectedFromSessionByLoginName(serviceConfig, organization))) {
       // exactly the lookup of the getter above, so the miss is explained for what was looked up
       const lookup: SessionCookieLookup = sessionId
         ? { by: "id", sessionId }
@@ -450,8 +465,9 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
       return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
     }
 
-    const loginNameForCreation = options.loginName || recentSession?.loginName;
-    const orgForCreation = options.organization || recentSession?.organization;
+    // The signed cookie entry says whose session is replaced, the caller does not get to pick another user.
+    const loginNameForCreation = recentSession.loginName || options.loginName;
+    const orgForCreation = recentSession.organization || options.organization;
 
     if (!loginNameForCreation) {
       throw error;

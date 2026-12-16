@@ -1,5 +1,6 @@
 import { sendLoginname } from "@/lib/actions/loginname";
 import { createIdpFlowProof, isIdpFlowProofValid } from "@/lib/server/idp-flow-proof";
+import { trySendVerification } from "@/lib/server/verification-email";
 import { getIDPByID } from "@/lib/server/zitadel";
 import { PasskeysType } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { UserState } from "@zitadel/proto/zitadel/user/v2/user_pb";
@@ -718,6 +719,24 @@ describe("sendLoginname", () => {
       expect(result?.redirect).toContain("loginName=user%40example.com");
       expect(result?.redirect).toContain("requestId=req123");
       expect(result?.redirect).toContain("organization=org123");
+    });
+
+    test("should not redirect to register when the setting is on for the request but off in the discovered organization", async () => {
+      mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) =>
+        organization === "discovered-org"
+          ? {
+              allowRegister: true,
+              allowLocalAuthentication: true,
+              allowDomainDiscovery: true,
+              ignoreUnknownUsernames: false,
+            }
+          : { allowRegister: true, allowLocalAuthentication: true, ignoreUnknownUsernames: true },
+      );
+      mockGetOrgsByDomain.mockResolvedValue({ result: [{ id: "discovered-org" }] });
+
+      const result: any = await sendLoginname({ loginName: "unknown@example.com" });
+
+      expect(result?.redirect).toMatch(/^\/password\?/);
     });
 
     test("should redirect to IDP via domain discovery for IdP-only org even when ignoreUnknownUsernames is true", async () => {
@@ -1560,7 +1579,7 @@ describe("sendLoginname", () => {
       expect((result as any).redirect).not.toContain("loginName=user%40example.com");
     });
 
-    test("should redirect to passkey with INPUT loginName when ignoreUnknownUsernames is true", async () => {
+    test("should create the session for the passkey step when ignoreUnknownUsernames is true", async () => {
       const mockUser = {
         userId: "user123",
         preferredLoginName: "user@example.com",
@@ -1596,12 +1615,14 @@ describe("sendLoginname", () => {
       });
 
       expect(result).toHaveProperty("redirect");
+      // the redirect to the passkey step reveals the user anyway, and the step needs the session
+      expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
       expect((result as any).redirect).toMatch(/^\/passkey\?/);
-      expect((result as any).redirect).toContain("loginName=user");
-      expect((result as any).redirect).not.toContain("loginName=user%40example.com");
+      expect((result as any).redirect).toContain("loginName=user%40example.com");
+      expect((result as any).redirect).toContain("organization=org123");
     });
 
-    test("should redirect to passkey with INPUT loginName when ignoreUnknownUsernames is true (multi-method)", async () => {
+    test("should create the session for the passkey step when ignoreUnknownUsernames is true (multi-method)", async () => {
       const mockUser = {
         userId: "user123",
         preferredLoginName: "user@example.com",
@@ -1637,10 +1658,83 @@ describe("sendLoginname", () => {
       });
 
       expect(result).toHaveProperty("redirect");
+      // the redirect to the passkey step reveals the user anyway, and the step needs the session
+      expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
       expect((result as any).redirect).toMatch(/^\/passkey\?/);
-      expect((result as any).redirect).toContain("loginName=user");
-      expect((result as any).redirect).not.toContain("loginName=user%40example.com");
+      expect((result as any).redirect).toContain("loginName=user%40example.com");
+      expect((result as any).redirect).toContain("organization=org123");
     });
+    describe("answers like for an unknown user when ignoreUnknownUsernames is true", () => {
+      const knownUser = {
+        userId: "user123",
+        preferredLoginName: "user@example.com",
+        details: { resourceOwner: "org123" },
+        type: { case: "human", value: { email: { email: "user@example.com", isVerified: true } } },
+        state: UserState.ACTIVE,
+      };
+
+      const unknownUserResult = async () => {
+        vi.clearAllMocks();
+        mockGetLoginSettings.mockResolvedValue({
+          allowLocalAuthentication: true,
+          allowDomainDiscovery: true,
+          ignoreUnknownUsernames: true,
+        });
+        mockGetOrgsByDomain.mockResolvedValue({ result: [{ id: "discovered-org" }] });
+        mockSearchUsers.mockResolvedValue({ result: [] });
+
+        return sendLoginname({ loginName: "user@example.com", requestId: "oidc_1" });
+      };
+
+      beforeEach(() => {
+        mockGetLoginSettings.mockResolvedValue({
+          allowLocalAuthentication: true,
+          allowDomainDiscovery: true,
+          ignoreUnknownUsernames: true,
+        });
+        mockGetOrgsByDomain.mockResolvedValue({ result: [{ id: "discovered-org" }] });
+        mockSearchUsers.mockResolvedValue({ result: [knownUser] });
+      });
+
+      test("for a user with only a password", async () => {
+        mockListAuthenticationMethodTypes.mockResolvedValue({ authMethodTypes: [AuthenticationMethodType.PASSWORD] });
+
+        const result = await sendLoginname({ loginName: "user@example.com", requestId: "oidc_1" });
+
+        expect(result).toEqual({
+          redirect: "/password?loginName=user%40example.com&requestId=oidc_1&organization=discovered-org",
+        });
+        expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
+        expect(result).toEqual(await unknownUserResult());
+      });
+
+      test("for a user without an authentication method, without sending a mail", async () => {
+        mockListAuthenticationMethodTypes.mockResolvedValue({ authMethodTypes: [] });
+
+        const result = await sendLoginname({ loginName: "user@example.com", requestId: "oidc_1" });
+
+        expect(trySendVerification).not.toHaveBeenCalled();
+        expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
+        expect(result).toEqual(await unknownUserResult());
+      });
+
+      test("for a user in the initial state", async () => {
+        mockSearchUsers.mockResolvedValue({ result: [{ ...knownUser, state: UserState.INITIAL }] });
+
+        const result = await sendLoginname({ loginName: "user@example.com", requestId: "oidc_1" });
+
+        expect(result).toEqual(await unknownUserResult());
+      });
+
+      test("when the search fails because more than one user matches", async () => {
+        mockSearchUsers.mockResolvedValue({ error: "errors.multipleUsersFound" });
+
+        const result = await sendLoginname({ loginName: "user@example.com", requestId: "oidc_1" });
+
+        expect(result).toEqual(await unknownUserResult());
+      });
+    });
+
     test("should use CONTEXT settings to HIDE username even if USER settings would show it", async () => {
       const mockUser = {
         userId: "user123",
