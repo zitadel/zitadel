@@ -1635,6 +1635,22 @@ ServicePing:
       # so you can adjust the bulk size if you see that the requests are too large.
       BulkSize: 10000 # ZITADEL_SERVICEPING_TELEMETRY_RESOURCECOUNT_BULKSIZE
 
+InstancePurge:
+  # The instance purge worker irreversibly erases all data of removed instances
+  # whose purge was requested through the PurgeInstance API (instance service v2).
+  # Requested purges are not processed while the worker is disabled.
+  Enabled: true # ZITADEL_INSTANCEPURGE_ENABLED
+  # Interval at which the worker checks for requested purges, as cron expression.
+  Interval: "@every 1m" # ZITADEL_INSTANCEPURGE_INTERVAL
+  # Maximum number of rows deleted per table in a single statement.
+  BatchSize: 10000 # ZITADEL_INSTANCEPURGE_BATCHSIZE
+  # Pause between two delete statements to reduce the load on the database.
+  BatchPause: 100ms # ZITADEL_INSTANCEPURGE_BATCHPAUSE
+  # Maximum time to wait for all handlers to process the removal of an instance before purging it.
+  HandlerCatchUpTimeout: 1h # ZITADEL_INSTANCEPURGE_HANDLERCATCHUPTIMEOUT
+  # Maximum number of attempts of a single purge run.
+  MaxAttempts: 3 # ZITADEL_INSTANCEPURGE_MAXATTEMPTS
+
 InternalAuthZ:
   # Configure the RolePermissionMappings by environment variable using JSON notation:
   # ZITADEL_INTERNALAUTHZ_ROLEPERMISSIONMAPPINGS='[{"role": "IAM_OWNER", "permissions": ["iam.write"]}, {"role": "ORG_OWNER", "permissions": ["org.write"]}]'
@@ -1648,6 +1664,7 @@ InternalAuthZ:
         - "system.instance.read"
         - "system.instance.write"
         - "system.instance.delete"
+        - "system.instance.purge"
         - "system.domain.read"
         - "system.domain.write"
         - "system.domain.delete"
@@ -2247,6 +2264,7 @@ SystemAuthZ:
         - "system.instance.read"
         - "system.instance.write"
         - "system.instance.delete"
+        - "system.instance.purge"
         - "system.domain.read"
         - "system.domain.write"
         - "system.domain.delete"
