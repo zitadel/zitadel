@@ -7288,5 +7288,512 @@
       "tryagain": "Tentar Novamente",
       "couldNotContinueSession": "Não foi possível continuar a sessão — informações do usuário ausentes"
     }
+  },
+  "az": {
+    "common": {
+      "back": "Geri",
+      "title": "Zitadel ilə daxil olun"
+    },
+    "accounts": {
+      "title": "Hesablar",
+      "description": "İstifadə etmək istədiyiniz hesabı seçin.",
+      "addAnother": "Başqa hesab əlavə edin",
+      "noResults": "Heç bir hesab tapılmadı",
+      "verified": "yoxlanılıb",
+      "expired": "müddəti bitdi"
+    },
+    "logout": {
+      "title": "Çıxış",
+      "description": "Sessiyanı bitirmək üçün hesaba klikləyin",
+      "noResults": "Heç bir hesab tapılmadı",
+      "clear": "Sessiyanı bitir",
+      "verifiedAt": "Son aktiv: {time}",
+      "success": {
+        "title": "Uğurlu çıxış",
+        "description": "Siz uğurla çıxış etdiniz."
+      }
+    },
+    "loginname": {
+      "title": "Yenidən xoş gəlmisiniz!",
+      "description": "Giriş məlumatlarınızı daxil edin.",
+      "register": "Yeni istifadəçi qeydiyyatdan keçin",
+      "submit": "Davam et",
+      "labels": {
+        "loginname": "Giriş adı",
+        "username": "İstifadəçi adı",
+        "usernameOrPhoneNumber": "İstifadəçi adı və ya telefon nömrəsi",
+        "usernameOrEmail": "İstifadəçi adı və ya e-poçt"
+      },
+      "required": {
+        "loginName": "Bu sahə tələb olunur"
+      },
+      "errors": {
+        "internalError": "Daxili xəta baş verdi",
+        "couldNotGetLoginSettings": "Giriş parametrlərini əldə etmək mümkün olmadı",
+        "couldNotSearchUsers": "İstifadəçiləri axtarmaq mümkün olmadı",
+        "couldNotGetDomain": "Domeni əldə etmək mümkün olmadı",
+        "couldNotGetHost": "Ev sahibini əldə etmək mümkün olmadı",
+        "couldNotStartIDPFlow": "IDP axını başlatmaq mümkün olmadı",
+        "moreThanOneUserFound": "Birdən çox istifadəçi tapıldı. Unikal identifikator təqdim edin.",
+        "userNotFound": "İstifadəçi sistemdə tapılmadı",
+        "couldNotCreateSession": "İstifadəçi üçün sessiya yaratmaq mümkün olmadı",
+        "initialUserNotSupported": "İlkin İstifadəçi dəstəklənmir",
+        "localAuthenticationNotAllowed": "Yerli identifikasiyaya icazə verilmir! Ətraflı məlumat üçün administratorunuzla əlaqə saxlayın.",
+        "passkeysNotAllowed": "Keçid açarlarına icazə verilmir! Ətraflı məlumat üçün administratorunuzla əlaqə saxlayın.",
+        "couldNotFindIdentityProvider": "Şəxsiyyət provayderini tapmaq mümkün olmadı.",
+        "userNotActive": "İstifadəçi aktiv deyil. Ətraflı məlumat üçün administratorunuzla əlaqə saxlayın."
+      }
+    },
+    "zitadel": {
+      "errors": {
+        "errorOccured": "Xəta baş verdi",
+        "multipleUsersFound": "Çoxlu istifadəçi tapıldı",
+        "userNotFound": "İstifadəçi sistemdə tapılmadı"
+      }
+    },
+    "password": {
+      "verify": {
+        "title": "Şifrə",
+        "description": "Şifrənizi daxil edin.",
+        "resetPassword": "Şifrəni sıfırla",
+        "submit": "Davam et",
+        "labels": {
+          "password": "Şifrə"
+        },
+        "required": {
+          "password": "Bu sahə tələb olunur"
+        },
+        "errors": {
+          "couldNotVerifyPassword": "Şifrəni doğrulamaq mümkün olmadı",
+          "couldNotResetPassword": "Parolu sıfırlamaq mümkün olmadı"
+        },
+        "info": {
+          "passwordResetSent": "Parol sıfırlandı. E-poçtunuzu yoxlayın"
+        }
+      },
+      "set": {
+        "title": "Parol təyin edin",
+        "description": "Hesabınız üçün parol təyin edin",
+        "codeSent": "E-poçt ünvanınıza yeni kod göndərildi.",
+        "noCodeReceived": "Kod almadınız?",
+        "resend": "Kodu yenidən göndərin",
+        "submit": "Davam et",
+        "labels": {
+          "code": "Kod",
+          "newPassword": "Yeni şifrə",
+          "confirmPassword": "Şifrəni təsdiqlə"
+        },
+        "required": {
+          "code": "Bu sahə tələb olunur",
+          "newPassword": "Siz parol təqdim etməlisiniz!",
+          "confirmPassword": "Bu sahə tələb olunur"
+        },
+        "errors": {
+          "couldNotSetPassword": "Parol təyin edilə bilmədi",
+          "couldNotResetPassword": "Parolu sıfırlamaq mümkün olmadı",
+          "couldNotVerifyPassword": "Şifrəni doğrulamaq mümkün olmadı"
+        }
+      },
+      "change": {
+        "title": "Şifrəni dəyişdir",
+        "description": "Hesabınız üçün parol təyin edin",
+        "submit": "Davam et",
+        "labels": {
+          "currentPassword": "Cari Parol",
+          "newPassword": "Yeni şifrə",
+          "confirmPassword": "Şifrəni təsdiqlə"
+        },
+        "required": {
+          "currentPassword": "Siz cari parolunuzu təqdim etməlisiniz!",
+          "newPassword": "Siz yeni parol təqdim etməlisiniz!",
+          "confirmPassword": "Bu sahə tələb olunur"
+        },
+        "errors": {
+          "currentPasswordInvalid": "Cari parol səhvdir.",
+          "couldNotChangePassword": "Parol dəyişdirilə bilmədi",
+          "couldNotVerifyPassword": "Şifrəni doğrulamaq mümkün olmadı",
+          "unknownError": "Naməlum xəta"
+        }
+      },
+      "complexity": {
+        "length": "Ən azı {minLength} simvol uzunluğunda olmalıdır.",
+        "hasSymbol": "Simvol daxil edilməlidir.",
+        "hasNumber": "Nömrə daxil edilməlidir.",
+        "hasUppercase": "Böyük hərf daxil edilməlidir.",
+        "hasLowercase": "Kiçik hərf daxil edilməlidir.",
+        "equals": "Parol təsdiqi uyğun gəldi.",
+        "matches": "Matçlar",
+        "doesNotMatch": "Uyğun gəlmir"
+      },
+      "errors": {
+        "noHostFound": "Heç bir host tapılmadı",
+        "couldNotSendResetLink": "Parol Sıfırlama Linkini göndərmək mümkün olmadı",
+        "couldNotCreateSessionForUser": "İstifadəçi üçün sessiya yaratmaq mümkün olmadı",
+        "couldNotVerifyPassword": "Şifrəni doğrulamaq mümkün olmadı",
+        "failedToAuthenticate": "Doğrulamaq alınmadı. Sizdə {failedAttempts} {maxPasswordAttempts} parol cəhdləri olub.{lockoutMessage}",
+        "failedToAuthenticateNoLimit": "Doğrulamaq alınmadı.",
+        "accountLockedContactAdmin": " Hesabınızın kilidini açmaq üçün administratorunuzla əlaqə saxlayın",
+        "userNotFound": "İstifadəçi sistemdə tapılmadı",
+        "initialUserNotSupported": "İlkin İstifadəçi dəstəklənmir",
+        "userInitialStateNotSupported": "İstifadəçinin ilkin vəziyyəti dəstəklənmir",
+        "codeOrVerificationRequired": "Siz kod təqdim etməli və ya etibarlı İstifadəçi Doğrulama Yoxlanmalısınız",
+        "verificationRequired": "İstifadəçi Doğrulama Yoxlanışı aparılmalıdır",
+        "couldNotLoadSession": "Sessiyanı yükləmək mümkün olmadı",
+        "couldNotLoadAuthMethods": "Doğrulama üsullarını yükləmək mümkün olmadı",
+        "failedPrecondition": "Uğursuz ilkin şərt",
+        "sessionNotValid": "Sessiya etibarlı deyil",
+        "passwordVerificationMissing": "Parol doğrulaması çatışmır.",
+        "passwordVerificationTooOld": "Parol doğrulaması çox köhnədir. Zəhmət olmasa parolunuzu yenidən yoxlayın.",
+        "passwordResetNotAllowed": "Parolun sıfırlanmasına icazə verilmir. Ətraflı məlumat üçün administratorunuzla əlaqə saxlayın.",
+        "localAuthenticationNotAllowed": "Yerli identifikasiyaya icazə verilmir! Ətraflı məlumat üçün administratorunuzla əlaqə saxlayın."
+      }
+    },
+    "idp": {
+      "title": "SSO ilə daxil olun",
+      "description": "Daxil olmaq üçün aşağıdakı provayderlərdən birini seçin",
+      "orSignInWith": "və ya ilə daxil olun",
+      "signInWithApple": "Apple ilə daxil olun",
+      "signInWithGoogle": "Google ilə daxil olun",
+      "signInWithAzureAD": "AzureAD ilə daxil olun",
+      "signInWithGithub": "GitHub ilə daxil olun",
+      "signInWithGitlab": "GitLab ilə daxil olun",
+      "signInWithZitadel": "Zitadel ilə daxil olun",
+      "loginError": {
+        "title": "Giriş uğursuz oldu",
+        "description": "Daxil olmağa çalışarkən xəta baş verdi."
+      },
+      "linkingError": {
+        "title": "Hesabın əlaqələndirilməsi uğursuz oldu",
+        "description": "Hesabınızı əlaqələndirməyə çalışarkən xəta baş verdi."
+      },
+      "completeRegister": {
+        "title": "Məlumatlarınızı tamamlayın",
+        "description": "E-poçt ünvanınızı və adınızı qeyd etməklə qeydiyyatınızı tamamlamalısınız."
+      },
+      "accountNotFound": {
+        "title": "Hesab Tapılmadı",
+        "description": "Şəxsiyyət provayderinizin etimadnaməsi ilə əlaqəli hesab tapa bilmədik.",
+        "info": "Mövcud hesab tapılmadı. Lütfən, mövcud hesabla daxil olun və ya kömək üçün administratorunuzla əlaqə saxlayın.",
+        "backToLogin": "Giriş səhifəsinə qayıt"
+      },
+      "registrationFailed": {
+        "title": "Qeydiyyat Mövcud deyil",
+        "description": "Qeydiyyat prosesini tamamlaya bilmədik.",
+        "info": "Qeydiyyat üçün təşkilatı müəyyən etmək mümkün deyil. Yardım üçün administratorunuzla əlaqə saxlayın.",
+        "backToLogin": "Giriş səhifəsinə qayıt"
+      },
+      "processing": {
+        "message": "Doğrulama emal edilir...",
+        "noRedirect": "Serverdən heç bir yönləndirmə və ya xəta qaytarılmadı",
+        "unexpectedError": "Gözlənilməz xəta baş verdi"
+      },
+      "errors": {
+        "missingParameters": "Tələb olunan parametrlər çatışmır",
+        "missingIdpInfo": "IDP məlumat yoxdur",
+        "idpNotFound": "Şəxsiyyət provayderi tapılmadı",
+        "linkingNotAllowed": "Bu identifikasiya provayderi üçün əlaqələndirməyə icazə verilmir",
+        "linkingFailed": "Şəxsiyyət provayderini hesabla əlaqələndirmək alınmadı",
+        "autoLinkingFailed": "Hesabı avtomatik əlaqələndirmək alınmadı",
+        "userCreationFailed": "İstifadəçi hesabı yaratmaq alınmadı",
+        "orgResolutionFailed": "Qeydiyyat üçün təşkilat müəyyən edilə bilmədi",
+        "sessionCreationFailed": "Sessiya yaratmaq və ya yönləndirməni müəyyən etmək mümkün olmadı",
+        "unknownError": "Naməlum xəta baş verdi"
+      }
+    },
+    "ldap": {
+      "title": "LDAP Giriş",
+      "description": "LDAP etimadnaməsini daxil edin.",
+      "submit": "Davam et",
+      "labels": {
+        "username": "İstifadəçi adı",
+        "password": "Şifrə"
+      },
+      "required": {
+        "username": "Bu sahə tələb olunur",
+        "password": "Bu sahə tələb olunur"
+      }
+    },
+    "mfa": {
+      "verify": {
+        "title": "Şəxsiyyətinizi təsdiqləyin",
+        "description": "Aşağıdakı amillərdən birini seçin.",
+        "noResults": "Quraşdırma üçün ikinci faktor yoxdur."
+      },
+      "set": {
+        "title": "2-faktor qurun",
+        "description": "Aşağıdakı ikinci amillərdən birini seçin.",
+        "skip": "Keç"
+      }
+    },
+    "otp": {
+      "verify": {
+        "title": "2 Faktoru yoxlayın",
+        "totpDescription": "Doğrulayıcı tətbiqinizdən kodu daxil edin.",
+        "smsDescription": "SMS vasitəsilə aldığınız kodu daxil edin.",
+        "emailDescription": "E-poçt vasitəsilə aldığınız kodu daxil edin.",
+        "noCodeReceived": "Kod almadınız?",
+        "resendCode": "Kodu yenidən göndərin",
+        "resendCodeIn": "Kodu yenidən göndərin ({seconds}s)",
+        "submit": "Davam et",
+        "labels": {
+          "code": "Kod"
+        },
+        "required": {
+          "code": "Bu sahə tələb olunur"
+        }
+      },
+      "set": {
+        "title": "2-faktor qurun",
+        "totpDescription": "QR kodunu autentifikator tətbiqinizlə skan edin.",
+        "smsDescription": "SMS vasitəsilə kodu almaq üçün telefon nömrənizi daxil edin.",
+        "emailDescription": "E-poçt vasitəsilə kodu almaq üçün e-poçt ünvanınızı daxil edin.",
+        "totpRegisterDescription": "QR kodunu skan edin və ya əl ilə URL-ə keçin.",
+        "emailAddDescription": "İkinci amil kimi təsdiqlənmiş e-poçt ünvanınıza göndərilən birdəfəlik kodu istifadə edin.",
+        "smsAddDescription": "İkinci amil kimi təsdiqlənmiş telefon nömrənizə göndərilən birdəfəlik kodu istifadə edin.",
+        "add": "Əlavə et",
+        "emailAdded": "E-poçt vasitəsilə kod əlavə edildi.",
+        "smsAdded": "SMS vasitəsilə kod əlavə edildi.",
+        "submit": "Davam et",
+        "labels": {
+          "code": "Kod"
+        },
+        "required": {
+          "code": "Bu sahə tələb olunur"
+        }
+      },
+      "errors": {
+        "couldNotRequestChallenge": "OTP çağırışını tələb etmək mümkün olmadı",
+        "couldNotVerifyCode": "OTP kodunu doğrulamaq mümkün olmadı",
+        "couldNotGetSession": "Sessiyanızı yükləmək mümkün olmadı. Lütfən, yenidən daxil olun.",
+        "invalidMethod": "Bu ikinci amil dəstəklənmir.",
+        "couldNotAddEmail": "E-poçt vasitəsilə kod əlavə edilə bilməz.",
+        "couldNotAddSms": "SMS vasitəsilə kod əlavə etmək mümkün olmadı.",
+        "emailNotVerified": "E-poçt vasitəsilə kodlar əlavə etməzdən əvvəl e-poçt ünvanınızı yoxlayın.",
+        "phoneNotVerified": "SMS vasitəsilə kodlar əlavə etməzdən əvvəl telefon nömrənizi yoxlayın."
+      }
+    },
+    "passkey": {
+      "verify": {
+        "title": "Keçid açarı ilə autentifikasiya olun",
+        "description": "Cihazınız barmaq izinizi, üzünüzü və ya ekran kilidinizi tələb edəcək",
+        "usePassword": "Paroldan istifadə edin",
+        "submit": "Davam et",
+        "errors": {
+          "couldNotRequestChallenge": "Keçid açarı çağırışı tələb edilə bilmədi",
+          "couldNotVerifyPasskey": "Keçid açarını yoxlamaq mümkün olmadı",
+          "noResponseReceived": "Keçid açarının yoxlanılması uğursuz oldu - cavab alınmadı",
+          "noRedirectProvided": "Keçid açarının yoxlanılması tamamlandı, lakin yönləndirmə təqdim edilmədi",
+          "couldNotRetrievePasskey": "Keçid açarı alınarkən xəta baş verdi",
+          "verificationCancelled": "Keçid açarının yoxlanılması ləğv edildi",
+          "verificationFailed": "Keçid açarının yoxlanılması zamanı xəta baş verdi",
+          "couldNotFindSession": "Sessiyanı tapmaq mümkün olmadı",
+          "couldNotUpdateSession": "Sessiyanı yeniləmək mümkün olmadı",
+          "userNotFound": "İstifadəçi sistemdə tapılmadı",
+          "couldNotDetermineRedirect": "Keçid açarı yoxlanıldıqdan sonra yönləndirmə URL-i müəyyən edilə bilmədi"
+        }
+      },
+      "set": {
+        "title": "Keçid açarı qur",
+        "description": "Cihazınız barmaq izinizi, üzünüzü və ya ekran kilidinizi tələb edəcək",
+        "info": {
+          "description": "Keçid açarı barmaq izi, Apple FaceID və ya oxşar cihaz xüsusiyyətləri kimi cihazda olan autentifikasiya üsuludur. ",
+          "link": "Keçid açarı ilə autentifikasiya"
+        },
+        "skip": "Keç",
+        "submit": "Davam et",
+        "errors": {
+          "couldNotRegister": "Keçid açarının qeydiyyatına başlamaq mümkün olmadı",
+          "linkInvalid": "Bu keçid artıq istifadə olunub və ya vaxtı keçib. Zəhmət olmasa yenisini tələb edin.",
+          "registrationCancelled": "Keçid açarının qeydiyyatı ləğv edildi və ya icazə verilmədi. Yenidən cəhd etmək üçün Davam et düyməsini basın.",
+          "alreadyRegistered": "Bu cihazda artıq bu hesab üçün keçid açarı var.",
+          "registrationFailed": "Keçid açarının qeydiyyatı zamanı xəta baş verdi",
+          "couldNotVerify": "Keçid açarını yoxlamaq mümkün olmadı"
+        }
+      }
+    },
+    "u2f": {
+      "verify": {
+        "title": "2 Faktoru yoxlayın",
+        "description": "Hesabınızı cihazınızla yoxlayın."
+      },
+      "set": {
+        "title": "2-faktor qurun",
+        "description": "Cihazı ikinci amil kimi qurun.",
+        "submit": "Davam et"
+      }
+    },
+    "register": {
+      "methods": {
+        "passkey": "Keçid açarı",
+        "password": "Şifrə"
+      },
+      "disabled": {
+        "title": "Qeydiyyat deaktiv edilib",
+        "description": "Qeydiyyat deaktiv edilib. Zəhmət olmasa administratorunuzla əlaqə saxlayın."
+      },
+      "missingdata": {
+        "title": "Çatışmayan data",
+        "description": "Qeydiyyatdan keçmək üçün e-poçt, ad və soyad göstərin."
+      },
+      "title": "Qeydiyyatdan keçin",
+      "description": "Zitadel hesabınızı yaradın.",
+      "noMethodAvailableWarning": "Doğrulama metodu mövcud deyil. Zəhmət olmasa administratorunuzla əlaqə saxlayın.",
+      "selectMethod": "Doğrulamaq istədiyiniz metodu seçin",
+      "agreeTo": "Qeydiyyatdan keçmək üçün siz şərtlərlə razılaşmalısınız",
+      "termsOfService": "Xidmət Şərtləri",
+      "privacyPolicy": "Məxfilik Siyasəti",
+      "submit": "Davam et",
+      "password": {
+        "title": "Parol təyin edin",
+        "description": "Hesabınız üçün parol təyin edin",
+        "submit": "Davam et",
+        "labels": {
+          "password": "Şifrə",
+          "confirmPassword": "Şifrəni təsdiqlə"
+        },
+        "required": {
+          "password": "Siz parol təqdim etməlisiniz!",
+          "confirmPassword": "Bu sahə tələb olunur"
+        }
+      },
+      "labels": {
+        "firstname": "Ad",
+        "lastname": "Soyad",
+        "email": "E-poçt"
+      },
+      "required": {
+        "firstname": "Bu sahə tələb olunur",
+        "lastname": "Bu sahə tələb olunur",
+        "email": "Bu sahə tələb olunur"
+      },
+      "errors": {
+        "couldNotCreateUser": "İstifadəçi yaratmaq mümkün olmadı",
+        "couldNotCreateSession": "Sessiya yaratmaq mümkün olmadı",
+        "userNotFound": "İstifadəçi sistemdə tapılmadı",
+        "couldNotLinkIDP": "IDP-ni istifadəçi ilə əlaqələndirmək mümkün olmadı",
+        "couldNotRegisterUser": "İstifadəçini qeydiyyatdan keçirmək mümkün olmadı",
+        "sessionMismatch": "Qeydiyyat başqa brauzerdə başladı. Şəxsiyyət provayderinizlə yenidən daxil olun."
+      }
+    },
+    "invite": {
+      "title": "İstifadəçi dəvət et",
+      "description": "E-poçt ünvanını və dəvət etmək istədiyiniz istifadəçinin adını göstərin.",
+      "info": "İstifadəçi əlavə təlimatları olan bir e-poçt alacaq.",
+      "notAllowed": "Parametrləriniz istifadəçiləri dəvət etməyə icazə vermir.",
+      "submit": "Davam et",
+      "success": {
+        "title": "İstifadəçi dəvət olunub",
+        "description": "E-poçt uğurla göndərildi.",
+        "verified": "İstifadəçi dəvət olunub və artıq e-poçt ünvanını təsdiqləyib.",
+        "notVerifiedYet": "İstifadəçi dəvət olunub. Onlar əlavə təlimatlar olan bir e-poçt alacaqlar.",
+        "submit": "Başqa istifadəçi dəvət edin"
+      }
+    },
+    "signedin": {
+      "title": "{user} xoş gəlmisiniz!",
+      "description": "Siz daxil olmusunuz.",
+      "continue": "Davam et",
+      "error": {
+        "title": "Xəta",
+        "description": "Daxil olmağa çalışarkən xəta baş verdi."
+      }
+    },
+    "verify": {
+      "userIdMissing": "İstifadəçi identifikatoru təqdim edilməyib!",
+      "successTitle": "İstifadəçi təsdiqləndi",
+      "successDescription": "İstifadəçi uğurla təsdiqləndi.",
+      "successContinue": "Davam et",
+      "setupAuthenticator": "Autentifikatoru quraşdırın",
+      "verify": {
+        "title": "İstifadəçini doğrulayın",
+        "description": "Doğrulama e-poçtunda göstərilən Kodu daxil edin.",
+        "noCodeReceived": "Kod almadınız?",
+        "resendCode": "Kodu yenidən göndərin",
+        "codeSent": "E-poçt ünvanınıza yeni kod göndərildi.",
+        "submit": "Davam et",
+        "labels": {
+          "code": "Kod"
+        },
+        "required": {
+          "code": "Bu sahə tələb olunur"
+        }
+      },
+      "errors": {
+        "couldNotResendEmail": "E-poçtu yenidən göndərmək mümkün olmadı",
+        "couldNotVerifyUser": "İstifadəçini doğrulamaq mümkün olmadı",
+        "couldNotVerifyInvite": "Dəvəti doğrulamaq mümkün olmadı",
+        "couldNotVerifyEmail": "E-poçtu doğrulamaq mümkün olmadı",
+        "couldNotVerify": "Doğrulamaq mümkün olmadı",
+        "couldNotLoadUser": "İstifadəçini yükləmək mümkün olmadı",
+        "couldNotLoadAuthenticators": "Mümkün autentifikatorları yükləmək mümkün olmadı",
+        "couldNotCreateSession": "Sessiya yaratmaq mümkün olmadı",
+        "noHostFound": "Heç bir host tapılmadı",
+        "inviteSendFailed": "Dəvət e-poçtunu göndərmək alınmadı",
+        "emailSendFailed": "Doğrulama e-poçtunu göndərmək alınmadı",
+        "contextMissing": "Xəta baş verdi. Yenidən cəhd edin."
+      }
+    },
+    "authenticator": {
+      "title": "Doğrulama metodunu seçin",
+      "description": "Doğrulamaq istədiyiniz metodu seçin",
+      "noMethodsAvailable": "Doğrulama metodları mövcud deyil",
+      "allSetup": "Siz artıq autentifikator quraşdırmısınız!",
+      "linkWithIDP": "və ya Şəxsiyyət Provayderi ilə əlaqə saxlayın",
+      "methods": {
+        "totp": "Authenticator Tətbiqi",
+        "u2f": "Universal İkinci Faktor",
+        "otpEmail": "E-poçt vasitəsilə kod",
+        "otpSms": "SMS vasitəsilə kod",
+        "passkey": "Keçid açarları",
+        "password": "Şifrə"
+      }
+    },
+    "device": {
+      "usercode": {
+        "title": "Cihaz kodu",
+        "description": "Tətbiqinizdə və ya cihazınızda göstərilən kodu daxil edin.",
+        "submit": "Davam et",
+        "labels": {
+          "code": "Kod"
+        },
+        "required": {
+          "code": "Bu sahə tələb olunur"
+        }
+      },
+      "request": {
+        "title": "{appName} qoşulmaq istəyir",
+        "description": "{appName} aşağıdakılara çıxış əldə edəcək:",
+        "disclaimer": "İcazə Ver seçiminə klikləməklə, {appName} və Zitadel-ə məlumatlarınızı müvafiq xidmət şərtləri və məxfilik siyasətlərinə uyğun istifadə etməyə icazə verirsiniz. İstənilən vaxt bu girişi ləğv edə bilərsiniz.",
+        "usercode": "Cihazınızda göstərilən kod:",
+        "submit": "İcazə verin",
+        "deny": "İnkar et"
+      },
+      "scope": {
+        "openid": "Şəxsiyyətinizi təsdiqləyin.",
+        "email": "E-poçt ünvanınıza baxın.",
+        "profile": "Tam profil məlumatınıza baxın.",
+        "offline_access": "Hesabınıza oflayn girişə icazə verin."
+      }
+    },
+    "error": {
+      "noUserCode": "İstifadəçi kodu verilmir!",
+      "noDeviceRequest": "Heç bir cihaz sorğusu tapılmadı.",
+      "unknownContext": "İstifadəçinin kontekstini əldə etmək mümkün olmadı. Əvvəlcə istifadəçi adını daxil etdiyinizə və ya searchParam olaraq loginName təqdim etdiyinizə əmin olun.",
+      "sessionExpired": "Sessiyanızın vaxtı bitib və ya yenidən autentifikasiya tələb olunur. Lütfən, yenidən daxil olun.",
+      "sessionResolution": {
+        "cookieMissing": "Davam etmək üçün tələb olunan brauzer sessiyasını tapmaq mümkün olmadı. Zəhmət olmasa, daxil olma prosesini yenidən başladın.",
+        "cookieInvalid": "Brauzer sessiyanız artıq etibarlı deyil. Zəhmət olmasa, daxil olma prosesini yenidən başladın.",
+        "entryNotFound": "Bu hesab üçün giriş sessiyası artıq mövcud deyil. Lütfən, yenidən daxil olun.",
+        "sessionNotFound": "Bu giriş sessiyası başa çatıb və ya müddəti başa çatıb. Lütfən, yenidən daxil olun.",
+        "lookupFailed": "Giriş sessiyanızı doğrulaya bilmədik. Yenidən cəhd edin.",
+        "restart": "Girişi yenidən başladın"
+      },
+      "failedLoading": "Datanı yükləmək alınmadı. Yenidən cəhd edin.",
+      "tryagain": "Yenidən cəhd edin",
+      "couldNotContinueSession": "Sessiyaya davam etmək mümkün olmadı - istifadəçi məlumatı çatışmır",
+      "couldNotClearSession": "Sessiyanı bitirmək mümkün olmadı. Yenidən cəhd edin.",
+      "secondFactorRequired": "Yeni autentifikasiya metodu qurmaq üçün əvvəlcə ikinci faktorunuzu yoxlayın.",
+      "authenticatorNotAllowed": "Bu autentifikasiya metoduna təşkilatınız üçün icazə verilmir."
+    }
   }
 }

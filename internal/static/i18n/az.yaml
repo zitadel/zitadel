@@ -1,0 +1,1428 @@
+Errors:
+  Internal: Daxili xəta baş verdi
+  NoChangesFound: Dəyişiklik yoxdur
+  OriginNotAllowed: Bu "Mənşəyə" icazə verilmir
+  IDMissing: ID yoxdur
+  ResourceOwnerMissing: Resurs Sahibi Təşkilatı yoxdur
+  RemoveFailed: Silmək mümkün olmadı
+  PermissionDenied: İcazə rədd edildi
+  ProjectionName:
+    Invalid: Yanlış proyeksiya adı
+  Assets:
+    EmptyKey: Aktiv açarı boşdur
+    Store:
+      NotInitialized: Aktiv yaddaşı işə salınmayıb
+      NotConfigured: Aktiv yaddaşı konfiqurasiya olunmayıb
+    Bucket:
+      Internal: Yaratma qutusunda daxili xəta
+      AlreadyExists: Kova artıq mövcuddur
+      CreateFailed: Kova yaradılmayıb
+      ListFailed: Vedrələri oxumaq olmurdu
+      RemoveFailed: Buket silinməyib
+      SetPublicFailed: Kütləni ictimailəşdirmək mümkün olmadı
+    Object:
+      PutFailed: Obyekt yaradılmayıb
+      GetFailed: Obyekt oxuna bilmədi
+      NotFound: Obyekt tapmaq mümkün olmadı
+      PresignedTokenFailed: İmzalanmış nişanı yaratmaq mümkün olmadı
+      ListFailed: Obyekt siyahısını oxumaq mümkün olmadı
+      RemoveFailed: Obyekt silinə bilmədi
+  Limit:
+    ExceedsDefault: Limit defolt limiti keçir
+  Limits:
+    NotFound: Limitlər tapılmadı
+    NoneSpecified: Heç bir məhdudiyyət göstərilməyib
+    Instance:
+      Blocked: İnstansiya bloklanıb
+  Restrictions:
+    NoneSpecified: Heç bir məhdudiyyət göstərilməyib
+    DefaultLanguageMustBeAllowed: Standart dilə icazə verilməlidir
+  Language:
+    NotParsed: Dili təhlil etmək mümkün olmadı
+    NotSupported: Dil dəstəklənmir
+    NotAllowed: Dilə icazə verilmir
+    Undefined: Dil müəyyən edilməmişdir
+    Duplicate: Dillərin dublikatları var
+  OIDCSettings:
+    NotFound: OIDC Konfiqurasiya tapılmadı
+    AlreadyExists: OIDC konfiqurasiyası artıq mövcuddur
+  SecretGenerator:
+    AlreadyExists: Gizli generator artıq mövcuddur
+    TypeMissing: Gizli generator növü yoxdur
+    NotFound: Gizli generator tapılmadı
+  SMSConfig:
+    NotFound: SMS konfiqurasiyası tapılmadı
+    AlreadyActive: SMS konfiqurasiyası artıq aktivdir
+    AlreadyDeactivated: SMS konfiqurasiyası artıq deaktiv edilib
+    NotExternalVerification: SMS konfiqurasiyası kod doğrulamasını dəstəkləmir
+  SMTP:
+    NotEmailMessage: mesaj EmailMessage deyil
+    RequiredAttributes: mövzu, alıcılar və məzmun təyin edilməlidir, lakin onların bəziləri və ya hamısı boşdur
+    CouldNotSplit: smtp-ə qoşulmaq üçün host və portu ayıra bilmədi
+    CouldNotDial: SMTP serveri ilə əlaqə saxlaya bilmədim, portu yoxlayın, firewall problemləri...
+    CouldNotDialTLS: TLS istifadə edərək SMTP serveri ilə əlaqə saxlaya bilmədi, portu yoxlayın, firewall problemləri...
+    CouldNotCreateClient: smtp müştəri yarada bilmədi
+    CouldNotStartTLS: tls başlaya bilmədi
+    CouldNotAuth: smtp auth əlavə edə bilmədi, həm istifadəçinin, həm də parolunuzun düzgün olub olmadığını yoxlayın, əgər onlar doğrudursa, ola bilsin ki, provayderiniz Zitadel tərəfindən dəstəklənməyən auth metodunu tələb edir
+    CouldNotSetSender: göndərəni təyin edə bilmədi
+    CouldNotSetRecipient: alıcı təyin edə bilmədi
+  SMTPConfig:
+    TestPassword: Test üçün parol tapılmadı
+    NotFound: SMTP konfiqurasiyası tapılmadı
+    AlreadyExists: SMTP konfiqurasiyası artıq mövcuddur
+    AlreadyDeactivated: SMTP konfiqurasiyası artıq deaktiv edilib
+    SenderAdressNotCustomDomain: Göndərən ünvanı misalda Xüsusi Domen kimi konfiqurasiya edilməlidir.
+    TestEmailNotFound: Test üçün e-poçt ünvanı tapılmadı
+  Notification:
+    NoDomain: Mesaj üçün heç bir Domain tapılmadı
+  User:
+    NotFound: İstifadəçi tapmaq mümkün olmadı
+    AlreadyExists: İstifadəçi artıq mövcuddur
+    NotFoundOnOrg: İstifadəçini seçilmiş təşkilatda tapmaq mümkün olmadı
+    IDAmbiguous: İstifadəçi ID bir dəfədən çox yaradılıb. Bu təmizlənməyincə heç bir yeni etimadnamə verilə bilməz
+    NotAllowedOrg: İstifadəçi tələb olunan təşkilatın üzvü deyil
+    UserIDMissing: İstifadəçi ID-si yoxdur
+    UserIDWrong: Tələb istifadəçisi təsdiqlənmiş istifadəçiyə bərabər deyil
+    DomainPolicyNil: Təşkilat Siyasəti boşdur
+    EmailAsUsernameNotAllowed: İstifadəçi adı olaraq e-poçta icazə verilmir
+    Invalid: İstifadəçi məlumatları etibarsızdır
+    DomainNotAllowedAsUsername: Domen artıq qorunub və istifadə edilə bilməz
+    AlreadyInactive: İstifadəçi artıq aktiv deyil
+    NotInactive: İstifadəçi aktiv deyil
+    CantDeactivateInitial: Başlanğıc vəziyyəti olan istifadəçi yalnız silinə bilər, deaktiv edilmir
+    ShouldBeActiveOrInitial: İstifadəçi aktiv və ya başlanğıc deyil
+    AlreadyInitialised: İstifadəçi artıq işə salınıb
+    NotInitialised: İstifadəçi hələ işə salınmayıb
+    NotLocked: İstifadəçi kilidli deyil
+    NoChanges: Heç bir dəyişiklik tapılmadı
+    InitCodeNotFound: İnisiallaşdırma kodu tapılmadı
+    UsernameNotChanged: İstifadəçi adı dəyişdirilməyib
+    InvalidURLTemplate: URL Şablon yanlışdır
+    Locked: İstifadəçi kilidlənib
+    Profile:
+      NotFound: Profil tapılmadı
+      NotChanged: Profil dəyişdirilməyib
+      Empty: Profil boşdur
+      FirstNameEmpty: Profildəki ad boşdur
+      LastNameEmpty: Profildəki soyad boşdur
+      IDMissing: Profil ID-si yoxdur
+    Email:
+      NotFound: E-poçt tapılmadı
+      Invalid: E-poçt yanlışdır
+      AlreadyVerified: E-poçt artıq təsdiqlənib
+      NotChanged: E-poçt dəyişdirilməyib
+      Empty: E-poçt boşdur
+      IDMissing: E-poçt ID-si yoxdur
+    Phone:
+      NotFound: Telefon tapılmadı
+      Invalid: Telefon etibarsızdır
+      AlreadyVerified: Telefon artıq təsdiqlənib
+      Empty: Telefon boşdur
+      NotChanged: Telefon dəyişdirilməyib
+      VerifyingRemovalIsNotSupported: Telefonun silinməsini təsdiqləmək dəstəklənmir
+    Address:
+      NotFound: Ünvan tapılmadı
+      NotChanged: Ünvan dəyişdirilməyib
+    Machine:
+      Key:
+        NotFound: Maşın açarı tapılmadı
+        AlreadyExisting: Maşın açarı artıq mövcuddur
+        Invalid: Açıq açar PEM kodlaşdırması ilə PKIX formatında etibarlı RSA açıq açarı deyil
+      Secret:
+        NotExisting: Sirr mövcud deyil
+        Invalid: Sirr etibarsızdır
+        CouldNotGenerate: Sirri yaratmaq mümkün olmadı
+    PAT:
+      NotFound: Şəxsi Giriş Tokeni tapılmadı
+    Metadata:
+      Conflicting: Metadata həm istifadəçi, həm də insan sahələrində təyin edilməməlidir
+    NotHuman: İstifadəçi şəxsi olmalıdır
+    NotMachine: İstifadəçi texniki olmalıdır
+    WrongType: Bu istifadəçi növü üçün icazə verilmir
+    NotAllowedToLink: İstifadəçiyə xarici giriş provayderi ilə əlaqə yaratmağa icazə verilmir
+    Username:
+      AlreadyExists: İstifadəçi adı artıq götürülüb
+      Reserved: İstifadəçi adı artıq götürülüb
+      Empty: İstifadəçi adı boşdur
+    Code:
+      Empty: Kod boşdur
+      NotFound: Kod tapılmadı
+      Expired: Kodun müddəti bitib
+      GeneratorAlgNotSupported: Dəstəklənməyən generator alqoritmi
+      Invalid: Kod etibarsızdır
+    Password:
+      NotFound: Parol tapılmadı
+      Empty: Parol boşdur
+      Invalid: Parol etibarsızdır
+      NotSet: İstifadəçi parol təyin etməyib
+      NotChanged: Yeni parol cari parolunuzla eyni ola bilməz
+      NotSupported: Parol heş kodlaması dəstəklənmir. Ətraflı məlumat üçün https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets səhifəsinə baxın.
+    PasswordComplexityPolicy:
+      NotFound: Parol siyasəti tapılmadı
+      MinLength: Parol çox qısadır
+      MinLengthNotAllowed: Verilən minimum uzunluğa icazə verilmir
+      HasLower: Parol kiçik hərfdən ibarət olmalıdır
+      HasUpper: Parolda böyük hərf olmalıdır
+      HasNumber: Parolda nömrə olmalıdır
+      HasSymbol: Parolda simvol olmalıdır
+    ExternalIDP:
+      Invalid: Xarici IDP etibarsızdır
+      IDPConfigNotExisting: IDP provayderi bu təşkilat üçün etibarsızdır
+      NotAllowed: Xarici IDP icazə verilmir
+      MinimumExternalIDPNeeded: Ən azı bir IDP əlavə edilməlidir
+      AlreadyExists: Xarici IDP artıq götürülüb
+      NotFound: Xarici IDP tapılmadı
+      LoginFailed: Xarici IDP-də giriş uğursuz oldu
+    MFA:
+      OTP:
+        AlreadyReady: Multifaktorlu OTP (OneTimePassword) artıq qurulub
+        NotExisting: Multifaktor OTP (OneTimePassword) mövcud deyil
+        NotReady: Çoxfaktorlu OTP (OneTimePassword) hazır deyil
+        InvalidCode: Yanlış kod
+        Reused: Bu kod artıq istifadə olunub. Zəhmət olmasa yeni kodu gözləyin
+      U2F:
+        NotExisting: U2F mövcud deyil
+      Passwordless:
+        NotExisting: Keçid açarı mövcud deyil
+      RecoveryCodes:
+        Empty: Bərpa kodu boşdur
+        InvalidCode: Yanlış bərpa kodu təqdim edilib
+        MaxCountExceeded: Bərpa kodlarının maksimum sayı keçildi
+        NotReady: Bərpa kodları istifadəyə hazır deyil
+        ConfigInvalid: Bərpa kodlarının konfiqurasiyası yanlışdır
+    WebAuthN:
+      NotFound: WebAuthN Tokeni tapılmadı
+      BeginRegisterFailed: WebAuthN başlanğıc qeydiyyatı alınmadı
+      MarshalError: Marşal məlumatlarında xəta
+      ErrorOnParseCredential: Etibarnamə məlumatlarını təhlil edərkən xəta
+      CreateCredentialFailed: Etibarnamə yaratmaq xətası
+      BeginLoginFailed: WebAuthN başlanğıc girişi uğursuz oldu
+      ValidateLoginFailed: Giriş etimadnaməsini təsdiq edərkən xəta
+      CloneWarning: Etibarnamələr klonlaşdırıla bilər
+    RefreshToken:
+      Invalid: Yeniləmə Tokeni yanlışdır
+      NotFound: Yeniləmə Tokeni tapılmadı
+  Org:
+    AlreadyExists: Təşkilatın adı və ya id artıq götürülüb
+    Invalid: Təşkilat etibarsızdır
+    AlreadyDeactivated: Təşkilat artıq deaktiv edilib
+    AlreadyActive: Təşkilat artıq aktivdir
+    Empty: Təşkilat boşdur
+    NotFound: Təşkilat tapılmadı
+    NotActive: Təşkilat aktiv deyil
+    NotChanged: Təşkilat dəyişdirilməyib
+    DefaultOrgNotDeletable: Defolt Təşkilat silinməməlidir
+    ZitadelOrgNotDeletable: Zitadel layihəsi olan təşkilat silinməməlidir
+    InvalidDomain: Yanlış domen
+    DomainMissing: Domen yoxdur
+    DomainNotOnOrg: Domen təşkilatda mövcud deyil
+    DomainNotVerified: Domen təsdiqlənməyib
+    DomainAlreadyVerified: Domen artıq təsdiqlənib
+    DomainVerificationTypeInvalid: Domen doğrulama növü yanlışdır
+    DomainVerificationMissing: Domenin doğrulanması hələ başlamamışdır
+    DomainVerificationFailed: Domenin doğrulanması uğursuz oldu
+    DomainVerificationTXTNotFound: _zitadel-challenge TXT qeydi domeniniz üçün tapılmadı. Onu DNS serverinizə əlavə etdiyinizi yoxlayın və ya yeni qeyd yayılana qədər gözləyin
+    DomainVerificationTXTNoMatch: _zitadel-challenge TXT qeydi domeniniz üçün tapıldı, lakin onda düzgün işarə mətni yoxdur. DNS serverinizə düzgün nişanı əlavə etdiyinizi yoxlayın və ya yeni qeyd yayılana qədər gözləyin
+    DomainVerificationHTTPNotFound: Çağırışı ehtiva edən fayl gözlənilən URL-də tapılmadı. Faylı oxumaq icazələri ilə düzgün yerə yüklədiyinizi yoxlayın
+    DomainVerificationHTTPNoMatch: Çağırışdan ibarət fayl gözlənilən URL-də tapıldı, lakin o, düzgün işarə mətnini ehtiva etmir. Onun məzmununu yoxlayın
+    DomainVerificationTimeout: DNS serverini sorğulayan zaman aşımı baş verdi
+    PrimaryDomainNotDeletable: Təşkilatın Domeni silinməməlidir
+    DomainNotFound: Domen tapılmadı
+    MemberIDMissing: Üzv ID-si yoxdur
+    MemberNotFound: Təşkilat üzvü tapılmadı
+    InvalidMember: Təşkilat üzvü etibarsızdır
+    UserIDMissing: İstifadəçi ID-si yoxdur
+    PolicyAlreadyExists: Siyasət artıq mövcuddur
+    PolicyNotExisting: Siyasət mövcud deyil
+    IdpInvalid: IDP konfiqurasiyası yanlışdır
+    IdpNotExisting: IDP konfiqurasiyası mövcud deyil
+    OIDCConfigInvalid: OIDC IDP konfiqurasiyası yanlışdır
+    IdpIsNotOIDC: IDP konfiqurasiyası oidc tipində deyil
+    Domain:
+      AlreadyExists: Domen artıq mövcuddur
+      InvalidCharacter: Yalnız hərf-rəqəm simvolları, . və - domen üçün icazə verilir
+      EmptyString: Etibarsız qeyri-rəqəm və əlifba simvolları boş boşluqlarla əvəz olundu və nəticədə domen boş sətirdir
+    LoginPolicy:
+      NotFound: Giriş Siyasəti tapılmadı
+      Invalid: Giriş Siyasəti etibarsızdır
+      RedirectURIInvalid: Defolt Yönləndirmə URI etibarsızdır
+      NotExisting: Giriş Siyasəti mövcud deyil
+      AlreadyExists: Giriş Siyasəti artıq mövcuddur
+      IdpProviderAlreadyExisting: Kimlik Provayderi artıq mövcuddur
+      IdpProviderNotExisting: Şəxsiyyət Provayderi mövcud deyil
+      RegistrationNotAllowed: Qeydiyyata icazə verilmir
+      UsernamePasswordNotAllowed: İstifadəçi adı / Şifrə ilə daxil olmaq qadağandır
+      MFA:
+        AlreadyExists: Multifaktor artıq mövcuddur
+        NotExisting: Multifaktor mövcud deyil
+        Unspecified: Multifaktor etibarsızdır
+    MailTemplate:
+      NotFound: Defolt Poçt Şablonu tapılmadı
+      NotChanged: Defolt Poçt Şablonu dəyişdirilməyib
+      AlreadyExists: Defolt Poçt Şablonu artıq mövcuddur
+      Invalid: Defolt Poçt Şablonu yanlışdır
+    CustomMessageText:
+      NotFound: Defolt Mesaj Mətni tapılmadı
+      NotChanged: Defolt Mesaj Mətni dəyişdirilməyib
+      AlreadyExists: Defolt Mesaj Mətni artıq mövcuddur
+      Invalid: Defolt Mesaj Mətni etibarsızdır
+    PasswordComplexityPolicy:
+      NotFound: Parol Mürəkkəbliyi Siyasəti tapılmadı
+      Empty: Parol Mürəkkəbliyi Siyasəti boşdur
+      NotExisting: Parol Mürəkkəbliyi Siyasəti mövcud deyil
+      AlreadyExists: Parol Mürəkkəbliyi Siyasəti artıq mövcuddur
+    PasswordLockoutPolicy:
+      NotFound: Parol Lokavt Siyasəti tapılmadı
+      Empty: Parol Lokavt Siyasəti boşdur
+      NotExisting: Parol Lokavt Siyasəti mövcud deyil
+      AlreadyExists: Parol Kilidi Siyasəti artıq mövcuddur
+    PasswordAgePolicy:
+      NotFound: Parol Yaş Siyasəti tapılmadı
+      Empty: Parol Yaş Siyasəti boşdur
+      NotExisting: Parol Yaş Siyasəti mövcud deyil
+      AlreadyExists: Parol Yaş Siyasəti artıq mövcuddur
+    NotificationPolicy:
+      NotFound: Bildiriş Siyasəti tapılmadı
+      NotChanged: Bildiriş Siyasəti dəyişdirilməyib
+      AlreadyExists: Bildiriş Siyasəti artıq mövcuddur
+    LabelPolicy:
+      NotFound: Şəxsi Etiket Siyasəti tapılmadı
+      NotChanged: Şəxsi Etiket Siyasəti dəyişdirilməyib
+    IDPConfig:
+      NotExisting: İdentifikasiya Provayderi Konfiqurasiyası mövcud deyil
+  Project:
+    ProjectIDMissing: Layihə ID-si yoxdur
+    AlreadyExists: Təşkilat üzrə layihə artıq mövcuddur
+    OrgNotExisting: Təşkilat mövcud deyil
+    UserNotExisting: İstifadəçi mövcud deyil
+    CouldNotGenerateClientSecret: Müştəri sirri yaratmaq mümkün olmadı
+    Invalid: Layihə etibarsızdır
+    NotActive: Layihə aktiv deyil
+    NotInactive: Layihə deaktiv edilməyib
+    NotFound: Layihə tapılmadı
+    UserIDMissing: İstifadəçi ID-si yoxdur
+    Member:
+      NotFound: Layihə üzvü tapılmadı
+      Invalid: Layihə üzvü etibarsızdır
+      AlreadyExists: Layihə üzvü artıq mövcuddur
+      NotExisting: Layihə üzvü mövcud deyil
+    MinimumOneRoleNeeded: Ən azı bir rol əlavə edilməlidir
+    Role:
+      AlreadyExists: Rol artıq mövcuddur
+      Invalid: Rol etibarsızdır
+      NotExisting: Rol mövcud deyil
+    IDMissing: ID yoxdur
+    App:
+      AlreadyExists: Tətbiq artıq mövcuddur
+      NotFound: Tətbiq tapılmadı
+      Invalid: Tətbiq etibarsızdır
+      NotExisting: Tətbiq mövcud deyil
+      NotActive: Tətbiq aktiv deyil
+      NotInactive: Tətbiq aktiv deyil
+      OIDCConfigInvalid: OIDC konfiqurasiyası yanlışdır
+      APIConfigInvalid: API konfiqurasiyası yanlışdır
+      SAMLConfigInvalid: SAML konfiqurasiyası yanlışdır
+      IsNotOIDC: Tətbiq OIDC növü deyil
+      IsNotAPI: Tətbiq API növü deyil
+      IsNotSAML: Tətbiq SAML növü deyil
+      SAMLMetadataMissing: SAML metadata çatışmır
+      SAMLMetadataFormat: SAML Metadata formatı xətası
+      SAMLEntityIDAlreadyExisting: SAML EntityID artıq mövcuddur
+      OIDCAuthMethodNoSecret: Seçilmiş OIDC Doğrulama Metodu sirr tələb etmir
+      APIAuthMethodNoSecret: Seçilmiş API Doğrulama Metodu sirr tələb etmir
+      AuthMethodNoPrivateKeyJWT: Seçilmiş Doğrulama Metodu açar tələb etmir
+      ClientSecretInvalid: Müştəri sirri etibarsızdır
+      Key:
+        AlreadyExisting: Tətbiq açarı artıq mövcuddur
+        NotFound: Tətbiq açarı tapılmadı
+    RequiredFieldsMissing: Bəzi tələb olunan sahələr yoxdur
+    Grant:
+      AlreadyExists: Layihə Qrantı artıq mövcuddur
+      NotFound: Layihə Qrantı tapılmadı
+      Invalid: Layihə Qrantı etibarsızdır
+      NotExisting: Layihə Qrantı mövcud deyil
+      HasNotExistingRole: Layihədə bir rol yoxdur
+      NotActive: Layihə Qrantı aktiv deyil
+      NotInactive: Layihə Qrantı aktiv deyil
+  Instance:
+    AlreadyExists: Instansiya artıq mövcuddur
+    NotChanged: İnstansiya dəyişdirilmədi
+    NotFound: İnstansiya tapılmadı. Domeni düzgün əldə etdiyinizə əmin olun. Ətraflı məlumat üçün https://zitadel.com/docs/apis/introduction#domains səhifəsinə baxın.
+    Member:
+      RolesNotChanged: Rollar dəyişdirilməyib
+    MemberInvalid: Üzv etibarsızdır
+    MemberAlreadyExisting: Üzv artıq mövcuddur
+    MemberNotExisting: Üzv yoxdur
+    IDMissing: İd yoxdur
+    IdpInvalid: IDP konfiqurasiyası yanlışdır
+    IdpNotExisting: IDP konfiqurasiyası mövcud deyil
+    OIDCConfigInvalid: OIDC IDP konfiqurasiyası yanlışdır
+    IdpIsNotOIDC: IDP konfiqurasiyası oidc tipində deyil
+    LoginPolicyInvalid: Giriş Siyasəti etibarsızdır
+    LoginPolicyNotExisting: Giriş Siyasəti mövcud deyil
+    IdpProviderInvalid: Şəxsiyyət Provayderi yanlışdır
+    LoginPolicy:
+      NotFound: Defolt Giriş Siyasəti tapılmadı
+      NotChanged: Defolt Giriş Siyasəti dəyişdirilməyib
+      NotExisting: Defolt Giriş Siyasəti mövcud deyil
+      AlreadyExists: Defolt Giriş Siyasəti artıq mövcuddur
+      RedirectURIInvalid: Defolt Yönləndirmə URI etibarsızdır
+      MFA:
+        AlreadyExists: Multifaktor artıq mövcuddur
+        NotExisting: Multifaktor mövcud deyil
+        Unspecified: Multifaktor etibarsızdır
+      IDP:
+        AlreadyExists: Şəxsiyyət provayderi artıq mövcuddur
+        NotExisting: İdentifikasiya təminatçısı mövcud deyil
+        Invalid: Şəxsiyyət Provayderi etibarsızdır
+      IDPConfig:
+        AlreadyExists: İdentifikasiya Provayderi Konfiqurasiyası artıq mövcuddur
+        NotInactive: Şəxsiyyət Provayderi Konfiqurasiyası qeyri-aktiv deyil
+        NotActive: Şəxsiyyət Provayderi Konfiqurasiyası aktiv deyil
+    LabelPolicy:
+      NotFound: Defolt Şəxsi Etiket Siyasəti tapılmadı
+      NotChanged: Defolt Şəxsi Etiket Siyasəti dəyişdirilməyib
+    MailTemplate:
+      NotFound: Defolt Poçt Şablonu tapılmadı
+      NotChanged: Defolt Poçt Şablonu dəyişdirilməyib
+      AlreadyExists: Defolt Poçt Şablonu artıq mövcuddur
+      Invalid: Defolt Poçt Şablonu yanlışdır
+    CustomMessageText:
+      NotFound: Defolt Mesaj Mətni tapılmadı
+      NotChanged: Defolt Mesaj Mətni dəyişdirilməyib
+      AlreadyExists: Defolt Mesaj Mətni artıq mövcuddur
+      Invalid: Defolt Mesaj Mətni etibarsızdır
+    PasswordComplexityPolicy:
+      NotFound: Defolt Parol Mürəkkəblik Siyasəti tapılmadı
+      NotExisting: Defolt Parol Mürəkkəbliyi Siyasəti mövcud deyil
+      AlreadyExists: Defolt Parol Mürəkkəbliyi Siyasəti artıq mövcuddur
+      Empty: Defolt Parol Mürəkkəblik Siyasəti boşdur
+      NotChanged: Defolt Parol Mürəkkəblik Siyasəti dəyişdirilməyib
+    PasswordAgePolicy:
+      NotFound: Defolt Parol Yaş Siyasəti tapılmadı
+      NotExisting: Defolt Parol Yaş Siyasəti mövcud deyil
+      AlreadyExists: Defolt Parol Yaş Siyasəti artıq mövcuddur
+      Empty: Defolt Parol Yaş Siyasəti boş
+      NotChanged: Defolt Parol Yaş Siyasəti dəyişdirilməyib
+    PasswordLockoutPolicy:
+      NotFound: Defolt Parol Lokavt Siyasəti tapılmadı
+      NotExisting: Defolt Parol Lokavt Siyasəti mövcud deyil
+      AlreadyExists: Defolt Parol Lokavt Siyasəti artıq mövcuddur
+      Empty: Defolt Parol Lokavt Siyasəti boş
+      NotChanged: Defolt Parol Lokavt Siyasəti dəyişdirilməyib
+    DomainPolicy:
+      NotFound: Təşkilatın Domain Siyasəti tapılmadı
+      Empty: Təşkilatın Domen Siyasəti boşdur
+      NotExisting: Təşkilatın Domain Siyasəti mövcud deyil
+      AlreadyExists: Təşkilatın Domen Siyasəti artıq mövcuddur
+      NotChanged: Təşkilatın Domen Siyasəti dəyişdirilməyib
+    NotificationPolicy:
+      NotFound: Defolt Bildiriş Siyasəti tapılmadı
+      NotChanged: Defolt Bildiriş Siyasəti dəyişdirilməyib
+      AlreadyExists: Defolt Bildiriş Siyasəti artıq mövcuddur
+  Policy:
+    AlreadyExists: Siyasət artıq mövcuddur
+    Label:
+      Invalid:
+        PrimaryColor: Əsas rəng etibarlı Hex rəng dəyəri deyil
+        BackgroundColor: Fon rəngi etibarlı Hex rəng dəyəri deyil
+        WarnColor: Xəbərdarlıq rəngi etibarlı Hex rəng dəyəri deyil
+        FontColor: Şrift rəngi etibarlı Hex rəng dəyəri deyil
+        PrimaryColorDark: Əsas rəng (qaranlıq rejim) etibarlı Hex rəng dəyəri deyil
+        BackgroundColorDark: Fon rəngi (qaranlıq rejim) etibarlı Hex rəng dəyəri deyil
+        WarnColorDark: Xəbərdarlıq rəngi (tünd rejim) etibarlı Hex rəng dəyəri deyil
+        FontColorDark: Şrift rəngi (tünd rejim) etibarlı Hex rəng dəyəri deyil
+  UserGrant:
+    AlreadyExists: İstifadəçi qrantı artıq mövcuddur
+    NotFound: İstifadəçi qrantı tapılmadı
+    Invalid: İstifadəçi qrantı etibarsızdır
+    NotChanged: İstifadəçi qrantı dəyişdirilməyib
+    IDMissing: İd yoxdur
+    NoPermissionForProject: İstifadəçinin bu layihəyə icazəsi yoxdur
+    RoleKeyNotFound: Rol tapılmadı
+  Member:
+    AlreadyExists: Üzv artıq mövcuddur
+  IDPConfig:
+    AlreadyExists: IDP Bu adla konfiqurasiya artıq mövcuddur
+    NotExisting: İdentifikasiya Provayderi Konfiqurasiyası mövcud deyil
+  Changes:
+    NotFound: Heç bir tarix tapılmadı
+    AuditRetention: Tarixçə Audit Qeydinin Saxlanmasından kənardır
+  Token:
+    NotFound: Token tapılmadı
+    Invalid: Token etibarsızdır
+  UserSession:
+    NotFound: UserSession tapılmadı
+  Key:
+    NotFound: Açar tapılmadı
+    ExpireBeforeNow: İstifadə müddəti keçmişdir
+  Login:
+    LoginPolicy:
+      MFA:
+        ForceAndNotConfigured: Multifaktor tələb olunduğu kimi konfiqurasiya edilir, lakin heç bir mümkün provayder konfiqurasiya edilmir. Sistem administratorunuzla əlaqə saxlayın.
+  Step:
+    Started:
+      AlreadyExists: Başlanmış addım artıq mövcuddur
+    Done:
+      AlreadyExists: Görülən addım artıq mövcuddur
+  CustomText:
+    AlreadyExists: Fərdi mətn artıq mövcuddur
+    Invalid: Fərdi mətn etibarsızdır
+    NotFound: Fərdi mətn tapılmadı
+  TranslationFile:
+    ReadError: Tərcümə faylını oxumaqda xəta
+    MergeError: Tərcümə faylı fərdi tərcümələrlə birləşdirilə bilmədi
+    NotFound: Tərcümə faylı mövcud deyil
+  Metadata:
+    NotFound: Metadata tapılmadı
+    NoData: Metadata siyahısı boşdur
+    Invalid: Metadata etibarsızdır
+    KeyNotExisting: Bir və ya bir neçə düymə mövcud deyil
+  Action:
+    Invalid: Fəaliyyət etibarsızdır
+    NotFound: Fəaliyyət tapılmadı
+    NotActive: Fəaliyyət aktiv deyil
+    NotInactive: Fəaliyyət qeyri-aktiv deyil
+    MaxAllowed: Əlavə aktiv Fəaliyyətlərə icazə verilmir
+    NotEnabled: '"Fəaliyyət" funksiyası aktiv deyil'
+  Flow:
+    FlowTypeMissing: FlowType yoxdur
+    Empty: Axın artıq boşdur
+    WrongTriggerType: TriggerType yanlışdır
+    NoChanges: Dəyişiklik yoxdur
+    ActionIDsNotExist: ActionID-lər mövcud deyil
+  Query:
+    CloseRows: SQL bəyanatını tamamlamaq mümkün olmadı
+    SQLStatement: SQL bəyanatı yaratmaq mümkün olmadı
+    InvalidRequest: Sorğu etibarsızdır
+    TooManyNestingLevels: Həddindən artıq sorğu yerləşdirmə səviyyələri (Maks. 20)
+    LimitExceeded: Limit keçdi
+  Quota:
+    AlreadyExists: Bu vahid üçün kvota artıq mövcuddur
+    NotFound: Bu vahid üçün kvota tapılmadı
+    Invalid:
+      CallURL: Kvota zəngi URL etibarsızdır
+      Percent: Kvota faizi 1-dən aşağıdır
+      Unimplemented: Bu vahid üçün kvota tətbiq edilmir
+      Amount: Kvota məbləği 1-dən aşağıdır
+      ResetInterval: Kvota sıfırlama intervalı bir dəqiqədən qısadır
+      Noop: Bildirişlər olmadan limitsiz kvotanın heç bir təsiri yoxdur
+    Access:
+      Exhausted: Doğrulanmış sorğular üçün kvota tükəndi
+    Execution:
+      Exhausted: İcra saniyələri üçün kvota tükəndi
+  LogStore:
+    Access:
+      StorageFailed: Giriş jurnalını verilənlər bazasında saxlamaq uğursuz oldu
+      ScanFailed: Doğrulanmış sorğular üçün istifadə sorğusu alınmadı
+    Execution:
+      StorageFailed: Fəaliyyətin icrası jurnalını verilənlər bazasında saxlamaq uğursuz oldu
+      ScanFailed: Əməliyyatın icra saniyələri üçün istifadə sorğusu alınmadı
+  Session:
+    IDMissing: Sessiya ID-si yoxdur
+    NotFound: Sessiya tapılmadı
+    NotExisting: Sessiya mövcud deyil
+    Terminated: Sessiya artıq dayandırılıb
+    Expired: Sessiyanın vaxtı bitdi
+    PositiveLifetime: Sessiyanın ömrü 0-dan az olmamalıdır
+    Token:
+      Invalid: Sessiya Tokeni etibarsızdır
+    WebAuthN:
+      NoChallenge: WebAuthN problemi olmadan sessiya
+  Intent:
+    IDPMissing: Sorğuda IDP ID yoxdur
+    IDPInvalid: IDP sorğu üçün etibarsızdır
+    ResponseInvalid: IDP cavabı yanlışdır
+    MissingSingleMappingAttribute: IDP cavabında xəritəçəkmə atributu yoxdur və ya birdən çox dəyər var
+    SuccessURLMissing: Uğur URL sorğuda yoxdur
+    FailureURLMissing: Xəta URL sorğuda yoxdur
+    StateMissing: Sorğuda state parametri yoxdur
+    NotStarted: Niyyət başlamayıb və ya artıq dayandırılıb
+    NotSucceeded: Niyyəti baş tutmadı
+    Expired: Niyyət müddəti bitdi
+    TokenCreationFailed: Token yaradılması uğursuz oldu
+    InvalidToken: Niyyət Tokeni etibarsızdır
+    OtherUser: Niyyət başqa istifadəçi üçün nəzərdə tutulub
+  AuthRequest:
+    AlreadyExists: Auth Sorğusu artıq mövcuddur
+    NotExisting: Doğrulama sorğusu mövcud deyil
+    WrongLoginClient: Digər giriş tətbiqi tərəfindən yaradılmış Auth Sorğu
+    AlreadyHandled: Auth Sorğusu artıq icra olunub
+    NotAuthenticated: İstifadəçinin autentifikasiyası yoxdur
+  OIDCSession:
+    RefreshTokenInvalid: Yeniləmə Tokeni yanlışdır
+    Token:
+      Invalid: Token etibarsızdır
+      Expired: Tokenin müddəti bitib
+    InvalidClient: Bu proqram üçün token verilmədi
+  SAMLRequest:
+    AlreadyExists: SAMLRequest artıq mövcuddur
+    NotExisting: SAMLRequest mövcud deyil
+    WrongLoginClient: SAMLRequest digər giriş proqramı tərəfindən yaradılmışdır
+    AlreadyHandled: SAMLRequest artıq idarə olunub
+  SAMLSession:
+    InvalidClient: Bu tətbiq üçün SAMLResponse verilmədi
+  DeviceAuth:
+    NotFound: Cihazın avtorizasiya sorğusu mövcud deyil
+    AlreadyHandled: Cihazın Avtorizasiya sorğusu artıq icra olunub
+  Feature:
+    NotExisting: Xüsusiyyət mövcud deyil
+    TypeNotSupported: Xüsusiyyət növü dəstəklənmir
+    InvalidValue: Bu xüsusiyyət üçün yanlış dəyər
+  Target:
+    Invalid: Hədəf etibarsızdır
+    NoTimeout: Hədəfin vaxt aşımı yoxdur
+    InvalidURL: Hədəfdə yanlış URL var
+    NotFound: Hədəf tapılmadı
+    InvalidExpirationDate: Əsas son istifadə tarixi gələcəkdə olmalıdır
+    PublicKeyExpired: Hədəf açıq açarının vaxtı keçib
+    PublicKeyActive: Aktiv hədəf ictimai açarı silmək mümkün deyil
+    InvalidPublicKey: Açıq açar etibarsızdır. Must be a PEM encoded RSA or ECDSA public key in PKCS#8 format
+  Execution:
+    ConditionInvalid: İcra şərti etibarsızdır
+    Invalid: İcra etibarsızdır
+    NotFound: İcra tapılmadı
+    IncludeNotFound: Daxil tapılmadı
+    NoTargets: Heç bir hədəf müəyyən edilməyib
+    Failed: İcra uğursuz oldu
+    ResponseIsNotValidJSON: Cavab etibarlı deyil JSON
+    MissingEncryptionKey: Hədəf üçün heç bir şifrələmə açarı tapılmadı
+  UserSchema:
+    NotEnabled: '"İstifadəçi sxemi" funksiyası aktiv deyil'
+    Type:
+      Missing: İstifadəçi Sxem Növü yoxdur
+      AlreadyExists: İstifadəçi Sxem Növü artıq mövcuddur
+    Authenticator:
+      Invalid: Yanlış autentifikator növü
+    NotActive: İstifadəçi sxemi aktiv deyil
+    NotInactive: İstifadəçi sxemi aktiv deyil
+    NotExists: İstifadəçi sxemi mövcud deyil
+    ID:
+      Missing: İstifadəçi Sxem ID-si yoxdur
+    Invalid: İstifadəçi sxemi etibarsızdır
+    Data:
+      Invalid: İstifadəçi Sxemi üçün məlumat etibarsızdır
+  TokenExchange:
+    Token:
+      Missing: Token yoxdur
+      Invalid: Token etibarsızdır
+      TypeMissing: Token növü yoxdur
+      TypeNotAllowed: Token növünə icazə verilmir
+      TypeNotSupported: Token növü dəstəklənmir
+      NotForAPI: API üçün təqlid edilmiş tokenlərə icazə verilmir
+    Impersonation:
+      PolicyDisabled: Instansiya təhlükəsizlik siyasətində kimliyi deaktiv edib
+  WebKey:
+    ActiveDelete: Aktiv veb açarı silmək mümkün deyil
+    Config: Yanlış veb açar konfiqurasiyası
+    Duplicate: Veb açar identifikatoru unikal deyil
+    NoActive: Aktiv veb açar tapılmadı
+    NotFound: Veb açarı tapılmadı
+  IDP:
+    InvalidSearchQuery: Yanlış axtarış sorğusu
+    ClientIDMissing: ClientID yoxdur
+    TeamIDMissing: TeamID yoxdur
+    KeyIDMissing: Açar ID-si yoxdur
+    PrivateKeyMissing: Şəxsi Açar yoxdur
+    InvalidPrivateKey: Yanlış Şəxsi Açar formatı
+AggregateTypes:
+  action: Fəaliyyət
+  instance: İnstansiya
+  key_pair: Açar Cüt
+  org: Təşkilat
+  project: Layihə
+  user: İstifadəçi
+  usergrant: İstifadəçi qrantı
+  quota: Kvota
+  feature: Xüsusiyyət
+  target: Hədəf
+  execution: İcra
+  user_schema: İstifadəçi sxemi
+  auth_request: Doğrulama sorğusu
+  device_auth: Cihaz Auth
+  idpintent: IDP Niyyət
+  limits: Limitlər
+  milestone: Mərhələ
+  oidc_session: OIDC Sessiya
+  restrictions: Məhdudiyyətlər
+  system: Sistem
+  session: Sessiya
+  web_key: Veb açarı
+  saml_request: SAML Sorğu
+  saml_session: SAML Sessiya
+EventTypes:
+  execution:
+    set: İcra dəsti
+    removed: İcra silindi
+  target:
+    added: Hədəf yaradıldı
+    changed: Hədəf dəyişdi
+    removed: Hədəf silindi
+  user:
+    added: İstifadəçi əlavə edildi
+    notification:
+      rejected: Bildiriş rədd edildi
+    selfregistered: İstifadəçi özü qeydiyyatdan keçib
+    initialization:
+      code:
+        added: İnisiallaşdırma kodu yaradıldı
+        sent: İlkinləşdirmə kodu göndərildi
+      check:
+        succeeded: Başlama yoxlanışı uğurla keçdi
+        failed: Başlama yoxlanışı alınmadı
+    token:
+      added: Access Token yaradıldı
+      v2.added: Access Token yaradıldı
+      removed: Access Token silindi
+    impersonated: İstifadəçi təqlid edildi
+    username:
+      reserved: İstifadəçi adı qorunur
+      released: İstifadəçi adı buraxıldı
+      changed: İstifadəçi adı dəyişdirildi
+    email:
+      reserved: E-poçt ünvanı qorunur
+      released: E-poçt ünvanı buraxıldı
+      changed: E-poçt ünvanı dəyişdirildi
+      verified: E-poçt ünvanı təsdiqləndi
+      verification:
+        failed: E-poçt ünvanının doğrulanması uğursuz oldu
+      code:
+        added: E-poçt ünvanı doğrulama kodu yaradıldı
+        sent: E-poçt ünvanı doğrulama kodu göndərildi
+    machine:
+      added: Texniki istifadəçi əlavə edildi
+      changed: Texniki istifadəçi dəyişdi
+      key:
+        added: Açar əlavə edildi
+        removed: Açar çıxarıldı
+      secret:
+        set: Gizli dəst
+        updated: Gizli hash yeniləndi
+        removed: Gizli silindi
+        check:
+          succeeded: Gizli yoxlama uğurlu oldu
+          failed: Gizli yoxlama alınmadı
+    human:
+      added: Şəxs əlavə etdi
+      selfregistered: Adam özü qeydiyyatdan keçib
+      avatar:
+        added: Avatar əlavə edildi
+        removed: Avatar silindi
+      initialization:
+        code:
+          added: İnisiallaşdırma kodu yaradıldı
+          sent: İlkinləşdirmə kodu göndərildi
+        check:
+          succeeded: Başlama yoxlanışı uğurla keçdi
+          failed: Başlama yoxlanışı alınmadı
+      invite:
+        code:
+          added: Dəvət kodu yaradıldı
+          sent: Dəvət kodu göndərildi
+        check:
+          succeeded: Dəvət yoxlanıldı
+          failed: Dəvət yoxlanışı alınmadı
+      username:
+        reserved: İstifadəçi adı qorunur
+        released: İstifadəçi adı buraxıldı
+      email:
+        changed: E-poçt ünvanı dəyişdirildi
+        verified: E-poçt ünvanı təsdiqləndi
+        verification:
+          failed: E-poçt ünvanının doğrulanması uğursuz oldu
+        code:
+          added: E-poçt ünvanı doğrulama kodu yaradıldı
+          sent: E-poçt ünvanı doğrulama kodu göndərildi
+      password:
+        changed: Parol dəyişdirildi
+        code:
+          added: Parol kodu yaradıldı
+          sent: Parol kodu göndərildi
+        check:
+          succeeded: Parolun yoxlanılması uğurlu oldu
+          failed: Parol yoxlanışı alınmadı
+        change:
+          sent: Parol dəyişikliyi göndərildi
+        hash:
+          updated: Parol hash yeniləndi
+      externallogin:
+        check:
+          succeeded: Xarici giriş uğurlu oldu
+      externalidp:
+        added: Xarici IDP əlavə edildi
+        removed: Xarici IDP silindi
+        cascade:
+          removed: Xarici IDP kaskadı silindi
+        id:
+          migrated: IDP xarici İstifadəçi ID-si köçürüldü
+      phone:
+        changed: Telefon nömrəsi dəyişdirilib
+        verified: Telefon nömrəsi təsdiqləndi
+        verification:
+          failed: Telefon nömrəsinin doğrulanması uğursuz oldu
+        code:
+          added: Telefon nömrəsi kodu yaradıldı
+          sent: Telefon nömrəsi kodu göndərildi
+        removed: Telefon nömrəsi silindi
+      profile:
+        changed: İstifadəçi profili dəyişdirildi
+      address:
+        changed: İstifadəçi ünvanı dəyişdirildi
+      mfa:
+        otp:
+          added: Multifaktor OTP əlavə edildi
+          verified: Multifaktor OTP təsdiqləndi
+          removed: Multifaktor OTP silindi
+          check:
+            succeeded: Multifaktorlu OTP yoxlaması uğurla başa çatdı
+            failed: Multifaktorlu OTP yoxlanışı alınmadı
+            reused: Multifaktorlu OTP kodu təkrar istifadə edildi
+          sms:
+            added: Multifaktor OTP SMS əlavə edildi
+            removed: Multifaktor OTP SMS silindi
+            code:
+              added: Multifaktorlu OTP SMS kodu əlavə edildi
+              sent: Multifaktorlu OTP SMS kodu göndərildi
+            check:
+              succeeded: Multifaktorlu OTP SMS yoxlaması uğurla başa çatdı
+              failed: Multifaktorlu OTP SMS yoxlanışı alınmadı
+          email:
+            added: Multifaktorlu OTP E-poçt əlavə edildi
+            removed: Multifaktorlu OTP E-poçt silindi
+            code:
+              added: Multifaktorlu OTP E-poçt kodu əlavə edildi
+              sent: Multifaktor OTP E-poçt kodu göndərildi
+            check:
+              succeeded: Multifaktorlu OTP E-poçt yoxlanışı uğurlu oldu
+              failed: Multifaktorlu OTP E-poçt yoxlanışı alınmadı
+        u2f:
+          token:
+            added: Multifaktorlu U2F Token əlavə edildi
+            verified: Multifaktorlu U2F Token təsdiqləndi
+            removed: Multifaktorlu U2F Token silindi
+            begin:
+              login: Multifaktorlu U2F yoxlanışı başladı
+            check:
+              succeeded: Multifaktorlu U2F yoxlaması uğurla başa çatdı
+              failed: Multifaktorlu U2F yoxlanışı alınmadı
+            signcount:
+              changed: Multifaktorlu U2F Tokeninin yoxlama məbləği dəyişdirildi
+        init:
+          skipped: Çox faktorlu işə salınma atıldı
+      passwordless:
+        token:
+          added: Keçid açarı ilə giriş tokeni əlavə edildi
+          verified: Keçid açarı ilə giriş tokeni təsdiqləndi
+          removed: Keçid açarı ilə giriş tokeni silindi
+          begin:
+            login: Keçid açarı ilə giriş yoxlaması başladı
+          check:
+            succeeded: Keçid açarı ilə giriş yoxlaması uğurlu oldu
+            failed: Keçid açarı ilə giriş yoxlaması uğursuz oldu
+          signcount:
+            changed: Keçid açarı ilə giriş tokeninin yoxlama məbləği dəyişdirildi
+        initialization:
+          code:
+            added: Keçid açarının işə salınma kodu əlavə edildi
+            sent: Keçid açarının işə salınma kodu göndərildi
+            requested: Keçid açarının işə salınma kodu tələb edildi
+            check:
+              succeeded: Keçid açarının işə salınma kodu uğurla yoxlanıldı
+              failed: Keçid açarının işə salınma kodu yoxlaması uğursuz oldu
+      signed:
+        out: İstifadəçi hesabdan çıxdı
+      refresh:
+        token:
+          added: Yeniləmə Tokeni yaradıldı
+          renewed: Yeniləmə Tokeni yeniləndi
+          removed: Yeniləmə Tokeni silindi
+    locked: İstifadəçi kilidlənib
+    unlocked: İstifadəçi kilidi açıldı
+    deactivated: İstifadəçi deaktiv edilib
+    reactivated: İstifadəçi yenidən aktivləşdirildi
+    removed: İstifadəçi silindi
+    password:
+      changed: Parol dəyişdirildi
+      code:
+        added: Parol kodu yaradıldı
+        sent: Parol kodu göndərildi
+      check:
+        succeeded: Parolun yoxlanılması uğurlu oldu
+        failed: Parol yoxlanışı alınmadı
+    phone:
+      changed: Telefon nömrəsi dəyişdirilib
+      verified: Telefon nömrəsi təsdiqləndi
+      verification:
+        failed: Telefon nömrəsinin doğrulanması uğursuz oldu
+      code:
+        added: Telefon nömrəsi kodu yaradıldı
+        sent: Telefon nömrəsi kodu göndərildi
+    profile:
+      changed: İstifadəçi profili dəyişdirildi
+    address:
+      changed: İstifadəçi ünvanı dəyişdirildi
+    mfa:
+      otp:
+        added: Multifaktor OTP əlavə edildi
+        verified: Multifaktor OTP təsdiqləndi
+        removed: Multifaktor OTP silindi
+        check:
+          succeeded: Multifaktorlu OTP yoxlaması uğurla başa çatdı
+          failed: Multifaktorlu OTP yoxlanışı alınmadı
+        init:
+          skipped: Multifaktorlu OTP işə salınması atlandı
+      init:
+        skipped: Çox faktorlu işə salınma atıldı
+    signed:
+      out: İstifadəçi hesabdan çıxdı
+    grant:
+      added: Avtorizasiya əlavə edildi
+      changed: Səlahiyyət dəyişdirildi
+      removed: Avtorizasiya silindi
+      deactivated: Avtorizasiya deaktiv edilib
+      reactivated: Avtorizasiya yenidən aktivləşdirildi
+      reserved: Avtorizasiya qorunur
+      released: Avtorizasiya buraxıldı
+      cascade:
+        removed: Avtorizasiya silindi
+        changed: Səlahiyyət dəyişdirildi
+    metadata:
+      set: İstifadəçi metadata dəsti
+      removed: İstifadəçi metadatası silindi
+      removed.all: Bütün istifadəçi metadatası silindi
+    domain:
+      claimed: Domen iddia edildi
+      claimed.sent: Domen iddiası bildirişi göndərildi
+    pat:
+      added: Şəxsi Giriş Tokeni əlavə edildi
+      removed: Şəxsi Giriş Tokeni silindi
+  org:
+    added: Təşkilat əlavə edildi
+    changed: Təşkilat dəyişdi
+    deactivated: Təşkilat deaktiv edilib
+    reactivated: Təşkilat yenidən aktivləşdirildi
+    removed: Təşkilat silindi
+    domain:
+      added: Domen əlavə edildi
+      verification:
+        added: Domen doğrulaması əlavə edildi
+        failed: Domenin doğrulanması uğursuz oldu
+      verified: Domen təsdiqləndi
+      removed: Domen silindi
+      primary:
+        set: Təşkilat Domeni dəsti
+      reserved: Domen qorunur
+      released: Domen buraxıldı
+    name:
+      reserved: Təşkilatın adı qorunur
+      released: Təşkilatın adı açıqlandı
+    member:
+      added: Təşkilat üzvü əlavə etdi
+      changed: Təşkilatın üzvü dəyişdi
+      removed: Təşkilat üzvü silindi
+      cascade:
+        removed: Təşkilat üzvü kaskadı silindi
+    iam:
+      policy:
+        added: Sistem siyasəti əlavə edildi
+        changed: Sistem siyasəti dəyişdirildi
+        removed: Sistem siyasəti silindi
+    idp:
+      config:
+        added: IDP konfiqurasiyası əlavə edildi
+        changed: IDP konfiqurasiyası dəyişdirildi
+        removed: IDP konfiqurasiyası silindi
+        deactivated: IDP konfiqurasiyası deaktiv edilib
+        reactivated: IDP konfiqurasiyası yenidən aktivləşdirildi
+      oidc:
+        config:
+          added: OIDC IDP konfiqurasiyası əlavə edildi
+          changed: OIDC IDP konfiqurasiyası dəyişdirildi
+      saml:
+        config:
+          added: SAML IDP konfiqurasiyası əlavə edildi
+          changed: SAML IDP konfiqurasiyası dəyişdirildi
+      jwt:
+        config:
+          added: JWT IDP konfiqurasiyası əlavə edildi
+          changed: JWT IDP konfiqurasiyası dəyişdirildi
+    customtext:
+      set: Fərdi mətn dəsti
+      removed: Fərdi mətn silindi
+      template:
+        removed: Fərdi mətn şablonu silindi
+    policy:
+      login:
+        added: Giriş Siyasəti əlavə edildi
+        changed: Giriş Siyasəti dəyişdirildi
+        removed: Giriş Siyasəti silindi
+        idpprovider:
+          added: Şəxsiyyət Provayderi Giriş Siyasətinə əlavə edildi
+          removed: Şəxsiyyət Provayderi Giriş Siyasətindən silindi
+          cascade:
+            removed: Şəxsiyyət Provayderi kaskadı Giriş Siyasətindən silindi
+        secondfactor:
+          added: Giriş Siyasətinə ikinci amil əlavə edildi
+          removed: İkinci amil Giriş Siyasətindən silindi
+        multifactor:
+          added: Giriş Siyasətinə multifaktor əlavə edildi
+          removed: Çox faktorlu Giriş Siyasətindən silindi
+      password:
+        complexity:
+          added: Parol mürəkkəbliyi siyasəti əlavə edildi
+          changed: Parol mürəkkəbliyi siyasəti dəyişdirildi
+          removed: Parol mürəkkəbliyi siyasəti silindi
+        age:
+          added: Parol yaşı siyasəti əlavə edildi
+          changed: Parolun yaş siyasəti dəyişdirildi
+          removed: Parol yaş siyasəti silindi
+        lockout:
+          added: Parol kilidləmə siyasəti əlavə edildi
+          changed: Parol kilidləmə siyasəti dəyişdirildi
+          removed: Parol kilidləmə siyasəti silindi
+      label:
+        added: Etiket Siyasəti əlavə edildi
+        changed: Etiket Siyasəti dəyişdirildi
+        activated: Etiket Siyasəti aktivləşdirildi
+        removed: Etiket Siyasəti silindi
+        logo:
+          added: Logo Etiket Siyasətinə əlavə edildi
+          removed: Loqo Etiket Siyasətindən silindi
+          dark:
+            added: Logo (qaranlıq rejim) Etiket Siyasətinə əlavə edildi
+            removed: Loqo (qaranlıq rejim) Etiket Siyasətindən silindi
+        icon:
+          added: İşarə Etiket Siyasətinə əlavə edildi
+          removed: İşarə Etiket Siyasətindən silindi
+          dark:
+            added: Nişan (qaranlıq rejim) Etiket Siyasətinə əlavə edildi
+            removed: İkon (qaranlıq rejim) Etiket Siyasətindən silindi
+        font:
+          added: Şrift Etiket Siyasətinə əlavə edildi
+          removed: Şrift Etiket Siyasətindən silindi
+        assets:
+          removed: Aktivlər Etiket Siyasətindən silindi
+      privacy:
+        added: Məxfilik siyasəti və TOS əlavə edildi
+        changed: Məxfilik siyasəti və TOS dəyişdirildi
+        removed: Məxfilik siyasəti və TOS silindi
+      domain:
+        added: Domen siyasəti əlavə edildi
+        changed: Domen siyasəti dəyişdirildi
+        removed: Domen siyasəti silindi
+      lockout:
+        added: Lokaut siyasəti əlavə edildi
+        changed: Lokaut siyasəti dəyişdirildi
+        removed: Lokaut siyasəti silindi
+      notification:
+        added: Bildiriş siyasəti əlavə edildi
+        changed: Bildiriş siyasəti dəyişdirildi
+        removed: Bildiriş siyasəti silindi
+    flow:
+      trigger_actions:
+        set: Fəaliyyət dəsti
+        cascade:
+          removed: Fəaliyyətlər kaskadı silindi
+        removed: Hərəkətlər silindi
+      cleared: Axın təmizləndi
+    mail:
+      template:
+        added: E-poçt şablonu əlavə edildi
+        changed: E-poçt şablonu dəyişdirildi
+        removed: E-poçt şablonu silindi
+      text:
+        added: E-poçt mətni əlavə edildi
+        changed: E-poçt mətni dəyişdirildi
+        removed: E-poçt mətni silindi
+    metadata:
+      removed: Metadata silindi
+      removed.all: Bütün metadata silindi
+      set: Metadata dəsti
+  project:
+    added: Layihə əlavə edildi
+    changed: Layihə dəyişdirildi
+    deactivated: Layihə deaktiv edilib
+    reactivated: Layihə yenidən aktivləşdirildi
+    removed: Layihə silindi
+    member:
+      added: Layihə üzvü əlavə edildi
+      changed: Layihə üzvü dəyişdi
+      removed: Layihə üzvü silindi
+      cascade:
+        removed: Layihə üzvü kaskadı silindi
+    role:
+      added: Layihə rolu əlavə edildi
+      changed: Layihənin rolu dəyişdi
+      removed: Layihə rolu silindi
+    grant:
+      added: İdarəetmə girişi əlavə edildi
+      changed: İdarəetmə girişi dəyişdirildi
+      removed: İdarəetmə girişi silindi
+      deactivated: İdarəetmə girişi deaktiv edilib
+      reactivated: İdarəetmə girişi yenidən aktivləşdirildi
+      cascade:
+        changed: İdarəetmə girişi dəyişdirildi
+      member:
+        added: İdarəetmə giriş üzvü əlavə edildi
+        changed: İdarəetmə giriş üzvü dəyişdirildi
+        removed: İdarəetmə giriş üzvü silindi
+        cascade:
+          removed: İdarəetmə giriş kaskadı silindi
+    application:
+      added: Tətbiq əlavə edildi
+      changed: Tətbiq dəyişdirildi
+      removed: Tətbiq silindi
+      deactivated: Tətbiq deaktiv edilib
+      reactivated: Tətbiq yenidən aktivləşdirildi
+      oidc:
+        secret:
+          check:
+            succeeded: OIDC Müştəri Sirri yoxlanışı uğurla başa çatdı
+            failed: OIDC Müştəri Sirri yoxlanışı alınmadı
+        key:
+          added: OIDC Tətbiq Açarı əlavə edildi
+          removed: OIDC Tətbiq Açarı silindi
+      api:
+        secret:
+          check:
+            succeeded: API gizli yoxlama uğurlu oldu
+            failed: API gizli yoxlama uğursuz oldu
+        key:
+          added: Tətbiq açarı əlavə edildi
+          removed: Tətbiq açarı silindi
+      config:
+        saml:
+          added: SAML Konfiqurasiyası əlavə edildi
+          changed: SAML Konfiqurasiya dəyişdirildi
+        oidc:
+          added: OIDC Konfiqurasiyası əlavə edildi
+          changed: OIDC Konfiqurasiya dəyişdirildi
+          secret:
+            changed: OIDC sirri dəyişdirildi
+            updated: OIDC gizli hash yeniləndi
+        api:
+          added: API Konfiqurasiyası əlavə edildi
+          changed: API Konfiqurasiya dəyişdirildi
+          secret:
+            changed: API sirri dəyişdirildi
+            updated: API gizli hash yeniləndi
+  policy:
+    password:
+      complexity:
+        added: Parol mürəkkəbliyi siyasəti əlavə edildi
+        changed: Parol mürəkkəbliyi siyasəti dəyişdirildi
+      age:
+        added: Parol yaşı siyasəti əlavə edildi
+        changed: Parolun yaş siyasəti dəyişdirildi
+      lockout:
+        added: Parol kilidləmə siyasəti əlavə edildi
+        changed: Parol kilidləmə siyasəti dəyişdirildi
+  iam:
+    setup:
+      started: Zitadel quraşdırma başladı
+      done: Zitadel quraşdırma tamamlandı
+    global:
+      org:
+        set: Qlobal təşkilat dəsti
+    project:
+      iam:
+        set: Zitadel layihə dəsti
+    member:
+      added: Zitadel üzvü əlavə edildi
+      changed: Zitadel üzvü dəyişdirildi
+      removed: Zitadel üzvü silindi
+      cascade:
+        removed: Zitadel üzv kaskadı silindi
+    idp:
+      config:
+        added: IDP konfiqurasiyası əlavə edildi
+        changed: IDP konfiqurasiyası dəyişdirildi
+        removed: IDP konfiqurasiyası silindi
+        deactivated: IDP konfiqurasiyası deaktiv edilib
+        reactivated: IDP konfiqurasiyası yenidən aktivləşdirildi
+      oidc:
+        config:
+          added: OIDC IDP konfiqurasiyası əlavə edildi
+          changed: OIDC IDP konfiqurasiyası dəyişdirildi
+      saml:
+        config:
+          added: SAML IDP konfiqurasiyası əlavə edildi
+          changed: SAML IDP konfiqurasiyası dəyişdirildi
+      jwt:
+        config:
+          added: Şəxsiyyət provayderinə JWT konfiqurasiyası əlavə edildi
+          changed: İdentifikasiya provayderindən JWT konfiqurasiyası silindi
+    customtext:
+      set: Mətn təyin olundu
+      removed: Mətn silindi
+    policy:
+      login:
+        added: Defolt Giriş Siyasəti əlavə edildi
+        changed: Defolt Giriş Siyasəti dəyişdirildi
+        idpprovider:
+          added: Şəxsiyyət Provayderi Defolt Giriş Siyasətinə əlavə edildi
+          removed: Şəxsiyyət Provayderi Defolt Giriş Siyasətindən silindi
+      label:
+        added: Etiket Siyasəti əlavə edildi
+        changed: Etiket Siyasəti dəyişdirildi
+        activated: Etiket Siyasəti aktivləşdirildi
+        logo:
+          added: Logo Etiket Siyasətinə əlavə edildi
+          removed: Loqo Etiket Siyasətindən silindi
+          dark:
+            added: Logo (qaranlıq rejim) Etiket Siyasətinə əlavə edildi
+            removed: Loqo (qaranlıq rejim) Etiket Siyasətindən silindi
+        icon:
+          added: İşarə Etiket Siyasətinə əlavə edildi
+          removed: İşarə Etiket Siyasətindən silindi
+          dark:
+            added: Nişan (qaranlıq rejim) Etiket Siyasətinə əlavə edildi
+            removed: İkon (qaranlıq rejim) Etiket Siyasətindən silindi
+        font:
+          added: Şrift Etiket Siyasətinə əlavə edildi
+          removed: Şrift Etiket Siyasətindən silindi
+        assets:
+          removed: Aktivlər Etiket Siyasətindən silindi
+    default:
+      language:
+        set: Defolt dil dəsti
+    oidc:
+      settings:
+        added: OIDC konfiqurasiyası əlavə edildi
+        changed: OIDC konfiqurasiyası dəyişdirildi
+        removed: OIDC konfiqurasiyası silindi
+    secret:
+      generator:
+        added: Gizli generator əlavə edildi
+        changed: Gizli generator dəyişdirildi
+        removed: Gizli generator silindi
+    smtp:
+      config:
+        added: SMTP konfiqurasiyası əlavə edildi
+        changed: SMTP konfiqurasiyası dəyişdirildi
+        activated: SMTP konfiqurasiyası aktivləşdirildi
+        deactivated: SMTP konfiqurasiyası deaktiv edilib
+        removed: SMTP konfiqurasiyası silindi
+        password:
+          changed: SMTP konfiqurasiya sirri dəyişdirildi
+    sms:
+      config:
+        twilio:
+          added: Twilio SMS provayderi əlavə edildi
+          changed: Twilio SMS provayderi dəyişdirildi
+          token:
+            changed: Twilio SMS provayder nişanı dəyişdirildi
+          removed: Twilio SMS provayderi silindi
+          activated: Twilio SMS provayderi aktivləşdirildi
+          deactivated: Twilio SMS provayderi deaktiv edilib
+  key_pair:
+    added: Açar cütü əlavə edildi
+    certificate:
+      added: Sertifikat əlavə edildi
+  action:
+    added: Fəaliyyət əlavə edildi
+    changed: Fəaliyyət dəyişdirildi
+    deactivated: Fəaliyyət deaktiv edilib
+    reactivated: Fəaliyyət yenidən aktivləşdirildi
+    removed: Fəaliyyət silindi
+  instance:
+    added: İnstansiya əlavə edildi
+    changed: İnstansiya dəyişdirildi
+    customtext:
+      removed: Fərdi mətn silindi
+      set: Fərdi mətn dəsti
+      template:
+        removed: Fərdi mətn şablonu silindi
+    default:
+      language:
+        set: Defolt dil dəsti
+      org:
+        set: Defolt təşkilat dəsti
+    domain:
+      added: Domen əlavə edildi
+      primary:
+        set: Əsas domen dəsti
+      removed: Domen silindi
+    iam:
+      console:
+        set: Zitadel İdarəetmə Konsolu proqram dəsti
+      project:
+        set: Zitadel layihə dəsti
+    mail:
+      template:
+        added: E-poçt şablonu əlavə edildi
+        changed: E-poçt şablonu dəyişdirildi
+      text:
+        added: E-poçt mətni əlavə edildi
+        changed: E-poçt mətni dəyişdirildi
+    member:
+      added: İnstansiya üzvü əlavə edildi
+      changed: Instansiya üzvü dəyişdirildi
+      removed: Instansiya üzvü silindi
+      cascade:
+        removed: İnstansiya üzvünün kaskad silinməsi
+    notification:
+      provider:
+        debug:
+          fileadded: Fayl sazlama bildiriş provayderi əlavə edildi
+          filechanged: Fayl sazlama bildiriş provayderi dəyişdirildi
+          fileremoved: Fayl sazlama bildiriş provayderi silindi
+          logadded: Sazlama bildiriş provayderi əlavə edildi
+          logchanged: Qeydiyyatın sazlanması bildiriş provayderi dəyişdirildi
+          logremoved: Sazlama bildiriş provayderi silindi
+    oidc:
+      settings:
+        added: OIDC parametrləri əlavə edildi
+        changed: OIDC parametrləri dəyişdirildi
+    policy:
+      domain:
+        added: Domen siyasəti əlavə edildi
+        changed: Domen siyasəti dəyişdirildi
+      label:
+        activated: Etiket siyasəti aktivləşdirildi
+        added: Etiket siyasəti əlavə edildi
+        assets:
+          removed: Aktiv etiket siyasətindən silindi
+        changed: Etiket siyasəti dəyişdirildi
+        font:
+          added: Şrift etiket siyasətinə əlavə edildi
+          removed: Şrift etiket siyasətindən silindi
+        icon:
+          added: İkon etiket siyasətinə əlavə edildi
+          removed: İkon etiket siyasətindən silindi
+          dark:
+            added: İkon qaranlıq etiket siyasətinə əlavə edildi
+            removed: İkon qaranlıq etiket siyasətindən silindi
+        logo:
+          added: Logo etiket siyasətinə əlavə edildi
+          removed: Loqo etiket siyasətindən silindi
+          dark:
+            added: Loqo qaranlıq etiket siyasətinə əlavə edildi
+            removed: Loqo qaranlıq etiket siyasətindən silindi
+      lockout:
+        added: Lokaut siyasəti əlavə edildi
+        changed: Lokaut siyasəti dəyişdirildi
+      login:
+        added: Giriş siyasəti əlavə edildi
+        changed: Giriş siyasəti dəyişdirildi
+        idpprovider:
+          added: Şəxsiyyət Provayderi giriş siyasətinə əlavə edildi
+          cascade:
+            removed: Identity Provider kaskadı giriş siyasətindən silindi
+          removed: Şəxsiyyət Provayderi giriş siyasətindən silindi
+        multifactor:
+          added: Giriş siyasətinə multifaktor əlavə edildi
+          removed: Multifaktor giriş siyasətindən silindi
+        secondfactor:
+          added: Giriş siyasətinə ikinci amil əlavə edildi
+          removed: İkinci amil giriş siyasətindən silindi
+      password:
+        age:
+          added: Parol yaşı siyasəti əlavə edildi
+          changed: Parolun yaş siyasəti dəyişdirildi
+        complexity:
+          added: Parol mürəkkəbliyi siyasəti əlavə edildi
+          changed: Parol mürəkkəbliyi siyasəti silindi
+      privacy:
+        added: Məxfilik siyasəti əlavə edildi
+        changed: Məxfilik siyasəti dəyişdirildi
+      security:
+        set: Təhlükəsizlik siyasəti dəsti
+    removed: Instansiya silindi
+    secret:
+      generator:
+        added: Gizli generator əlavə edildi
+        changed: Gizli generator dəyişdirildi
+        removed: Gizli generator silindi
+    sms:
+      configtwilio:
+        activated: Twilio SMS konfiqurasiyası aktivləşdirildi
+        added: Twilio SMS konfiqurasiyası əlavə edildi
+        changed: Twilio SMS konfiqurasiyası dəyişdirildi
+        deactivated: Twilio SMS konfiqurasiyası deaktiv edilib
+        removed: Twilio SMS konfiqurasiyası silindi
+        token:
+          changed: Twilio SMS nişanı konfiqurasiyası dəyişdirildi
+    smtp:
+      config:
+        added: SMTP konfiqurasiyası əlavə edildi
+        changed: SMTP konfiqurasiyası dəyişdirildi
+        activated: SMTP konfiqurasiyası aktivləşdirildi
+        deactivated: SMTP konfiqurasiyası deaktiv edilib
+        password:
+          changed: SMTP konfiqurasiyasının parolu dəyişdirildi
+        removed: SMTP konfiqurasiyası silindi
+  user_schema:
+    created: İstifadəçi sxemi yaradıldı
+    updated: İstifadəçi sxemi yeniləndi
+    deactivated: İstifadəçi sxemi deaktiv edilib
+    reactivated: İstifadəçi sxemi yenidən aktivləşdirildi
+    deleted: İstifadəçi Sxemi silindi
+    user:
+      created: İstifadəçi yaradılmışdır
+      updated: İstifadəçi yeniləndi
+      deleted: İstifadəçi silindi
+      email:
+        updated: E-poçt ünvanı dəyişdirildi
+        verified: E-poçt ünvanı təsdiqləndi
+        verification:
+          failed: E-poçt ünvanının doğrulanması uğursuz oldu
+        code:
+          added: E-poçt ünvanı doğrulama kodu yaradıldı
+          sent: E-poçt ünvanı doğrulama kodu göndərildi
+      phone:
+        updated: Telefon nömrəsi dəyişdirilib
+        verified: Telefon nömrəsi təsdiqləndi
+        verification:
+          failed: Telefon nömrəsinin doğrulanması uğursuz oldu
+        code:
+          added: Telefon nömrəsi doğrulama kodu yaradıldı
+          sent: Telefon nömrəsinin doğrulama kodu göndərildi
+  web_key:
+    added: Veb Açarı əlavə edildi
+    activated: Veb Açarı aktivləşdirildi
+    deactivated: Veb Açarı deaktiv edilib
+    removed: Veb Açarı silindi
+Application:
+  OIDC:
+    UnsupportedVersion: OIDC versiyanız dəstəklənmir
+    V1:
+      NotCompliant: Konfiqurasiyanız uyğun deyil və OIDC 1.0 standartından fərqlənir.
+      NoRedirectUris: Ən azı bir yönləndirmə uri qeydiyyatdan keçməlidir.
+      NotAllCombinationsAreAllowed: Konfiqurasiya uyğundur, lakin bütün mümkün birləşmələrə icazə verilmir.
+      Code:
+        RedirectUris:
+          HttpOnlyForWeb: Qrant növü "kod" yalnız "web" tətbiq növü üçün http yönləndirmə məlumatlarına icazə verir.
+          CustomOnlyForNative: Qrant növü "kod" yalnız "doğma" tətbiq növü (məsələn, appname:// ) üçün fərdi yönləndirmə urislərinə icazə verir
+      Implicit:
+        RedirectUris:
+          CustomNotAllowed: Qrant növü qeyri-müəyyəndir, fərdi yönləndirmə urisinə icazə vermir
+          HttpNotAllowed: Qrant növü dolayısı ilə http redirect uris icazə vermir
+          HttpLocalhostOnlyForNative: Http://localhost redirect uri yalnız yerli proqramlar üçün icazə verilir.
+      Native:
+        AuthMethodType:
+          NotNone: Doğma tətbiqlərdə authmethodtype heç biri olmamalıdır.
+        RedirectUris:
+          MustBeHttpLocalhost: Yönləndirmə URIs öz protokolunuzla başlamalıdır, http://127.0.0.1, http://[::1] və ya http://localhost.
+      UserAgent:
+        AuthMethodType:
+          NotNone: İstifadəçi agent proqramında authmethodtype heç biri olmamalıdır.
+      GrantType:
+        Refresh:
+          NoAuthCode: Yeniləmə Tokeni yalnız Avtorizasiya Kodu ilə birlikdə icazə verilir.
+Action:
+  Flow:
+    Type:
+      Unspecified: Müəyyən edilməmiş
+      ExternalAuthentication: Xarici Doğrulama
+      CustomiseToken: Tamamlayıcı Token
+      InternalAuthentication: Daxili Doğrulama
+      CustomizeSAMLResponse: SAMLResponse-u tamamlayın
+  TriggerType:
+    Unspecified: Müəyyən edilməmiş
+    PostAuthentication: Autentifikasiyadan sonra
+    PreCreation: Əvvəlcədən Yaradılma
+    PostCreation: Post yaradılması
+    PreUserinfoCreation: Əvvəlcədən İstifadəçi məlumatının yaradılması
+    PreAccessTokenCreation: Əvvəlcədən giriş tokeninin yaradılması
+    PreSAMLResponseCreation: Əvvəlcədən SAMLResponse yaradılması
