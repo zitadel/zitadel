@@ -121,6 +121,7 @@ type orgViewProvider interface {
 type userGrantProvider interface {
 	ProjectByClientID(context.Context, string) (*query.Project, error)
 	UserGrantsByProjectAndUserID(context.Context, string, string) ([]*query.UserGrant, error)
+	UserHasGroupGrantForProject(ctx context.Context, projectID, userID string) (bool, error)
 }
 
 type projectProvider interface {
@@ -1855,7 +1856,15 @@ func userGrantRequired(ctx context.Context, request *domain.AuthRequest, user *u
 	if err != nil {
 		return false, err
 	}
-	return len(grants) == 0, nil
+	if len(grants) > 0 {
+		return false, nil
+	}
+	// group grants authorize every member of the group for the project
+	hasGroupGrant, err := userGrantProvider.UserHasGroupGrantForProject(ctx, project.ID, user.ID)
+	if err != nil {
+		return false, err
+	}
+	return !hasGroupGrant, nil
 }
 
 func projectRequired(ctx context.Context, request *domain.AuthRequest, projectProvider projectProvider) (missingGrant bool, err error) {

@@ -17,7 +17,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/zitadel/zitadel/internal/integration"
+	filter_v2 "github.com/zitadel/zitadel/pkg/grpc/filter/v2"
 	filter "github.com/zitadel/zitadel/pkg/grpc/filter/v2beta"
+	group_v2 "github.com/zitadel/zitadel/pkg/grpc/group/v2"
 	mgmt "github.com/zitadel/zitadel/pkg/grpc/management"
 	"github.com/zitadel/zitadel/pkg/grpc/object/v2"
 	project_v2beta "github.com/zitadel/zitadel/pkg/grpc/project/v2beta"
@@ -505,6 +507,51 @@ func TestServer_CreateResponse_Permission(t *testing.T) {
 			},
 		},
 		{
+			name: "projectRoleCheck, group grant and same resourceowner",
+			dep: func(ctx context.Context, t *testing.T) *saml_pb.CreateResponseRequest {
+				projectID, _, sp := createSAMLApplication(ctx, t, idpMetadata, saml.HTTPRedirectBinding, true, false)
+
+				user := Instance.CreateHumanUserVerified(ctx, Instance.DefaultOrg.GetId(), integration.Email(), integration.Phone())
+				createProjectGroupGrant(ctx, t, Instance.DefaultOrg.GetId(), projectID, user.GetUserId())
+
+				return createSessionAndSmlRequestForCallback(ctx, t, sp, Instance.Users[integration.UserTypeLogin].ID, acsRedirect, user.GetUserId(), saml.HTTPRedirectBinding)
+			},
+			want: &saml_pb.CreateResponseResponse{
+				Url:     `https:\/\/(.*)\/saml\/acs\?RelayState=(.*)&SAMLResponse=(.*)&SigAlg=(.*)&Signature=(.*)`,
+				Binding: &saml_pb.CreateResponseResponse_Redirect{Redirect: &saml_pb.RedirectResponse{}},
+				Details: &object.Details{
+					ChangeDate:    timestamppb.Now(),
+					ResourceOwner: Instance.ID(),
+				},
+			},
+		},
+		{
+			name: "projectRoleCheck, group grant of a group the user was removed from",
+			dep: func(ctx context.Context, t *testing.T) *saml_pb.CreateResponseRequest {
+				projectID, _, sp := createSAMLApplication(ctx, t, idpMetadata, saml.HTTPRedirectBinding, true, false)
+
+				user := Instance.CreateHumanUserVerified(ctx, Instance.DefaultOrg.GetId(), integration.Email(), integration.Phone())
+				groupID := createProjectGroupGrant(ctx, t, Instance.DefaultOrg.GetId(), projectID, user.GetUserId())
+				removeUserFromGroup(ctx, t, groupID, user.GetUserId())
+
+				return createSessionAndSmlRequestForCallback(ctx, t, sp, Instance.Users[integration.UserTypeLogin].ID, acsRedirect, user.GetUserId(), saml.HTTPRedirectBinding)
+			},
+			wantErr: true,
+		},
+		{
+			name: "projectRoleCheck, deleted group grant",
+			dep: func(ctx context.Context, t *testing.T) *saml_pb.CreateResponseRequest {
+				projectID, _, sp := createSAMLApplication(ctx, t, idpMetadata, saml.HTTPRedirectBinding, true, false)
+
+				user := Instance.CreateHumanUserVerified(ctx, Instance.DefaultOrg.GetId(), integration.Email(), integration.Phone())
+				groupID := createProjectGroupGrant(ctx, t, Instance.DefaultOrg.GetId(), projectID, user.GetUserId())
+				deleteGroupGrants(ctx, t, groupID)
+
+				return createSessionAndSmlRequestForCallback(ctx, t, sp, Instance.Users[integration.UserTypeLogin].ID, acsRedirect, user.GetUserId(), saml.HTTPRedirectBinding)
+			},
+			wantErr: true,
+		},
+		{
 			name: "projectRoleCheck, no usergrant and same resourceowner",
 			dep: func(ctx context.Context, t *testing.T) *saml_pb.CreateResponseRequest {
 				_, _, sp := createSAMLApplication(ctx, t, idpMetadata, saml.HTTPRedirectBinding, true, false)
@@ -713,6 +760,80 @@ func createProjectGrant(ctx context.Context, t *testing.T, projectID, grantedOrg
 		assert.NoError(collect, err)
 		assert.Len(collect, resp.GetProjectGrants(), 1)
 	}, retryDuration, tick)
+}
+
+// createProjectGroupGrant authorizes the user for the project through a group grant.
+func createProjectGroupGrant(ctx context.Context, t *testing.T, organizationID, projectID, userID string) string {
+	roleKey := integration.RoleKey()
+	Instance.AddProjectRole(ctx, t, projectID, roleKey, roleKey, "")
+	group := Instance.CreateGroup(ctx, t, organizationID, integration.GroupName())
+	Instance.AddUsersToGroup(ctx, t, group.GetId(), []string{userID})
+	_, err := Instance.Client.GroupV2.CreateGroupGrant(ctx, &group_v2.CreateGroupGrantRequest{
+		GroupId:   group.GetId(),
+		ProjectId: projectID,
+		RoleKeys:  []string{roleKey},
+	})
+	require.NoError(t, err)
+
+	retryDuration, tick := integration.WaitForAndTickWithMaxDuration(ctx, time.Minute)
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		grants, err := Instance.Client.GroupV2.ListGroupGrants(ctx, &group_v2.ListGroupGrantsRequest{
+			Filters: []*group_v2.GroupGrantsSearchFilter{{
+				Filter: &group_v2.GroupGrantsSearchFilter_GroupIds{GroupIds: &filter_v2.InIDsFilter{Ids: []string{group.GetId()}}},
+			}},
+		})
+		require.NoError(collect, err)
+		assert.Len(collect, grants.GetGroupGrants(), 1)
+		assert.Equal(collect, 1, countGroupUsers(ctx, collect, group.GetId(), userID))
+	}, retryDuration, tick)
+	return group.GetId()
+}
+
+// deleteGroupGrants deletes the grants of the group and waits until they are gone.
+func deleteGroupGrants(ctx context.Context, t *testing.T, groupID string) {
+	listGrants := func() ([]*group_v2.GroupGrant, error) {
+		resp, err := Instance.Client.GroupV2.ListGroupGrants(ctx, &group_v2.ListGroupGrantsRequest{
+			Filters: []*group_v2.GroupGrantsSearchFilter{{
+				Filter: &group_v2.GroupGrantsSearchFilter_GroupIds{GroupIds: &filter_v2.InIDsFilter{Ids: []string{groupID}}},
+			}},
+		})
+		return resp.GetGroupGrants(), err
+	}
+	grants, err := listGrants()
+	require.NoError(t, err)
+	require.NotEmpty(t, grants)
+	for _, grant := range grants {
+		_, err := Instance.Client.GroupV2.DeleteGroupGrant(ctx, &group_v2.DeleteGroupGrantRequest{Id: grant.GetId()})
+		require.NoError(t, err)
+	}
+
+	retryDuration, tick := integration.WaitForAndTickWithMaxDuration(ctx, time.Minute)
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		grants, err := listGrants()
+		require.NoError(collect, err)
+		assert.Empty(collect, grants)
+	}, retryDuration, tick)
+}
+
+// removeUserFromGroup removes the user from the group and waits until the membership is gone.
+func removeUserFromGroup(ctx context.Context, t *testing.T, groupID, userID string) {
+	Instance.RemoveUsersFromGroup(ctx, t, groupID, []string{userID})
+
+	retryDuration, tick := integration.WaitForAndTickWithMaxDuration(ctx, time.Minute)
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		assert.Equal(collect, 0, countGroupUsers(ctx, collect, groupID, userID))
+	}, retryDuration, tick)
+}
+
+func countGroupUsers(ctx context.Context, collect *assert.CollectT, groupID, userID string) int {
+	users, err := Instance.Client.GroupV2.ListGroupUsers(ctx, &group_v2.ListGroupUsersRequest{
+		Filters: []*group_v2.GroupUsersSearchFilter{
+			{Filter: &group_v2.GroupUsersSearchFilter_GroupIds{GroupIds: &filter_v2.InIDsFilter{Ids: []string{groupID}}}},
+			{Filter: &group_v2.GroupUsersSearchFilter_UserIds{UserIds: &filter_v2.InIDsFilter{Ids: []string{userID}}}},
+		},
+	})
+	require.NoError(collect, err)
+	return len(users.GetGroupUsers())
 }
 
 func createProjectUserGrant(ctx context.Context, t *testing.T, organizationID, projectID, userID string) {
