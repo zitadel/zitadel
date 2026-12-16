@@ -229,14 +229,14 @@
       "noResults": "Ingen yderligere faktorer tilgængelige."
     },
     "set": {
-      "title": "Konfigurer totrinsbekræftelse",
+      "title": "Konfigurer tofaktorgodkendelse",
       "description": "Vælg en af følgende faktorer.",
       "skip": "Spring over"
     }
   },
   "otp": {
     "verify": {
-      "title": "Totrinsbekræftelse",
+      "title": "Bekræft med tofaktorgodkendelse",
       "totpDescription": "Indtast koden fra din authenticator-app.",
       "smsDescription": "Indtast koden, du har modtaget via SMS.",
       "emailDescription": "Indtast koden, du har modtaget via e-mail.",
@@ -252,7 +252,7 @@
       }
     },
     "set": {
-      "title": "Konfigurer totrinsbekræftelse",
+      "title": "Konfigurer tofaktorgodkendelse",
       "totpDescription": "Scan QR-koden med din authenticator-app.",
       "smsDescription": "Indtast dit telefonnummer for at modtage en kode via SMS.",
       "emailDescription": "Indtast din e-mailadresse for at modtage en kode via e-mail.",
@@ -322,11 +322,11 @@
   },
   "u2f": {
     "verify": {
-      "title": "Totrinsbekræftelse",
+      "title": "Bekræft med tofaktorgodkendelse",
       "description": "Bekræft din konto med din enhed."
     },
     "set": {
-      "title": "Konfigurer totrinsbekræftelse",
+      "title": "Konfigurer tofaktorgodkendelse",
       "description": "Konfigurer en enhed som anden faktor.",
       "submit": "Fortsæt"
     }

@@ -96,8 +96,8 @@ InviteUser:
   ResendButtonText: Send kode igen
 
 InitMFAPrompt:
-  Title: Konfigurer totrinsbekræftelse
-  Description: Totrinsbekræftelse giver dig ekstra sikkerhed for din brugerkonto. Det sikrer, at kun du har adgang til din konto.
+  Title: Konfigurer tofaktorgodkendelse
+  Description: Tofaktorgodkendelse giver dig ekstra sikkerhed for din brugerkonto. Det sikrer, at kun du har adgang til din konto.
   Provider0: Authenticator-app (f.eks. Google/Microsoft Authenticator, Authy)
   Provider1: Enhedsbaseret (f.eks. Face ID, Windows Hello eller fingeraftryk)
   Provider3: OTP via SMS
@@ -106,8 +106,8 @@ InitMFAPrompt:
   SkipButtonText: Spring over
 
 InitMFAOTP:
-  Title: Totrinsbekræftelse
-  Description: Konfigurer din anden faktor. Download en authenticator-app, hvis du ikke allerede har en.
+  Title: Tofaktorgodkendelse
+  Description: Konfigurer tofaktorgodkendelse. Download en authenticator-app, hvis du ikke allerede har en.
   OTPDescription: Scan koden med din authenticator-app (f.eks. Google/Microsoft Authenticator, Authy), eller kopiér nøglen og indtast den genererede kode nedenfor.
   SecretLabel: Nøgle
   CodeLabel: Kode
@@ -115,9 +115,9 @@ InitMFAOTP:
   CancelButtonText: Annuller
 
 InitMFAOTPSMS:
-  Title: Totrinsbekræftelse
-  DescriptionPhone: Konfigurer din anden faktor. Indtast dit telefonnummer for at bekræfte det.
-  DescriptionCode: Konfigurer din anden faktor. Indtast den modtagne kode for at bekræfte dit telefonnummer.
+  Title: Tofaktorgodkendelse
+  DescriptionPhone: Konfigurer tofaktorgodkendelse. Indtast dit telefonnummer for at bekræfte det.
+  DescriptionCode: Konfigurer tofaktorgodkendelse. Indtast den modtagne kode for at bekræfte dit telefonnummer.
   CountryCodeLabel: Land
   PhoneLabel: Telefon
   CodeLabel: Kode
@@ -134,8 +134,8 @@ InitMFAU2F:
   ErrorRetry: Prøv igen, start en ny anmodning, eller vælg en anden metode.
 
 InitMFADone:
-  Title: Totrinsbekræftet
-  Description: Fantastisk! Du har netop konfigureret totrinsbekræftelse og gjort din konto langt mere sikker. Totrinsnøglen skal indtastes ved hvert login.
+  Title: Tofaktorgodkendelse bekræftet
+  Description: Fantastisk! Du har netop konfigureret tofaktorgodkendelse og gjort din konto langt mere sikker. Den anden faktor skal indtastes ved hvert login.
   NextButtonText: Næste
   CancelButtonText: Annuller
 
@@ -147,24 +147,24 @@ MFAProvider:
   ChooseOther: eller vælg en anden mulighed
 
 VerifyMFAOTP:
-  Title: Bekræft med anden faktor
+  Title: Bekræft med tofaktorgodkendelse
   Description: Bekræft din anden faktor
   CodeLabel: Kode
   NextButtonText: Næste
 
 VerifyOTP:
-  Title: Bekræft med anden faktor
+  Title: Bekræft med tofaktorgodkendelse
   Description: Bekræft din anden faktor
   CodeLabel: Kode
   ResendButtonText: Send kode igen
   NextButtonText: Næste
 
 VerifyMFAU2F:
-  Title: Verificering af anden faktor
+  Title: Tofaktorgodkendelse
   Description: Bekræft din anden faktor med den registrerede enhed (f.eks. Face ID, Windows Hello, fingeraftryk)
   NotSupported: WebAuthN understøttes ikke af din browser. Sørg for, at du bruger den nyeste version, eller skift til en understøttet browser (Chrome, Safari, Firefox)
   ErrorRetry: Prøv igen, opret en ny anmodning, eller vælg en anden metode.
-  ValidateTokenButtonText: Bekræft med anden faktor
+  ValidateTokenButtonText: Bekræft med tofaktorgodkendelse
 
 Passwordless:
   Title: Log ind med adgangsnøgle

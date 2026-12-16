@@ -79,7 +79,7 @@ Errors:
     NotFound: "Brugeren kunne ikke findes"
     AlreadyExists: "Brugeren findes allerede"
     NotFoundOnOrg: "Brugeren kunne ikke findes i den valgte organisation"
-    IDAmbiguous: "Bruger-ID'et er oprettet mere end én gang. Der kan ikke udstedes nye legitimationsoplysninger, før dette er ryddet op"
+    IDAmbiguous: "Bruger-ID'et er oprettet mere end én gang. Der kan ikke udstedes nye legitimationsoplysninger, før der er ryddet op i dette"
     NotAllowedOrg: "Brugeren er ikke medlem af den påkrævede organisation"
     UserIDMissing: "Bruger-ID mangler"
     UserIDWrong: "Brugeren i anmodningen er ikke den samme som den autentificerede bruger"
