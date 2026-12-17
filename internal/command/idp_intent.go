@@ -273,14 +273,29 @@ func (c *Commands) SucceedLDAPIDPIntent(ctx context.Context, writeModel *IDPInte
 	return token, nil
 }
 
+// FailIDPIntent marks the intent as failed, but only if it is still in the started state.
+//
+// The intent passed by the caller might be outdated: some clients (e.g. an iOS in-app browser (WKWebView))
+// deliver the IdP callback twice within a few milliseconds. Both requests pass [Commands.GetActiveIntent],
+// the first one succeeds the intent and the second one fails (e.g. because the IdP refuses to redeem
+// the same authorization code twice). Without checking the current state, the failed event of the second
+// request would overwrite the already succeeded intent.
+// Therefore, the current state is loaded again and no event is pushed if the intent is no longer started.
+// No error is returned in that case, so callers can still redirect to the failure URL as before.
 func (c *Commands) FailIDPIntent(ctx context.Context, writeModel *IDPIntentWriteModel, reason string) error {
+	current, err := c.GetIntentWriteModel(ctx, writeModel.AggregateID, writeModel.ResourceOwner)
+	if err != nil {
+		return err
+	}
+	if current.State != domain.IDPIntentStateStarted {
+		return nil
+	}
 	cmd := idpintent.NewFailedEvent(
 		ctx,
 		IDPIntentAggregateFromWriteModel(&writeModel.WriteModel),
 		reason,
 	)
-	_, err := c.eventstore.Push(ctx, cmd)
-	return err
+	return c.pushAppendAndReduce(ctx, writeModel, cmd)
 }
 
 func (c *Commands) GetIntentWriteModel(ctx context.Context, id, resourceOwner string) (*IDPIntentWriteModel, error) {

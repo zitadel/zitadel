@@ -1460,6 +1460,19 @@ func TestCommands_SucceedLDAPIDPIntent(t *testing.T) {
 }
 
 func TestCommands_FailIDPIntent(t *testing.T) {
+	startedEvent := func() eventstore.Command {
+		success, _ := url.Parse("https://success.url")
+		failure, _ := url.Parse("https://failure.url")
+		return idpintent.NewStartedEvent(
+			context.Background(),
+			&idpintent.NewAggregate("id", "instance").Aggregate,
+			success,
+			failure,
+			"idp",
+			"",
+			nil,
+		)
+	}
 	type fields struct {
 		eventstore func(t *testing.T) *eventstore.Eventstore
 	}
@@ -1469,7 +1482,8 @@ func TestCommands_FailIDPIntent(t *testing.T) {
 		reason     string
 	}
 	type res struct {
-		err error
+		err   error
+		state domain.IDPIntentState
 	}
 	tests := []struct {
 		name   string
@@ -1478,9 +1492,29 @@ func TestCommands_FailIDPIntent(t *testing.T) {
 		res    res
 	}{
 		{
-			"push",
+			"filter error",
 			fields{
 				eventstore: expectEventstore(
+					expectFilterError(zerrors.ThrowInternal(nil, "id", "filter failed")),
+				),
+			},
+			args{
+				ctx:        context.Background(),
+				writeModel: NewIDPIntentWriteModel("id", "instance", 0),
+				reason:     "reason",
+			},
+			res{
+				err:   zerrors.ThrowInternal(nil, "id", "filter failed"),
+				state: domain.IDPIntentStateUnspecified,
+			},
+		},
+		{
+			"started, push",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(startedEvent()),
+					),
 					expectPush(
 						idpintent.NewFailedEvent(
 							context.Background(),
@@ -1496,7 +1530,68 @@ func TestCommands_FailIDPIntent(t *testing.T) {
 				reason:     "reason",
 			},
 			res{
-				err: nil,
+				err:   nil,
+				state: domain.IDPIntentStateFailed,
+			},
+		},
+		{
+			// e.g. a duplicate callback, where the other request already succeeded the intent
+			"already succeeded, no push",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(startedEvent()),
+						eventFromEventPusher(
+							idpintent.NewSucceededEvent(
+								context.Background(),
+								&idpintent.NewAggregate("id", "instance").Aggregate,
+								[]byte(`{"id":"idpUserID"}`),
+								"idpUserID",
+								"username",
+								"userID",
+								nil,
+								nil,
+								"",
+								time.Time{},
+							),
+						),
+					),
+				),
+			},
+			args{
+				ctx:        context.Background(),
+				writeModel: NewIDPIntentWriteModel("id", "instance", 0),
+				reason:     "reason",
+			},
+			res{
+				err:   nil,
+				state: domain.IDPIntentStateUnspecified,
+			},
+		},
+		{
+			"already failed, no push",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(startedEvent()),
+						eventFromEventPusher(
+							idpintent.NewFailedEvent(
+								context.Background(),
+								&idpintent.NewAggregate("id", "instance").Aggregate,
+								"first reason",
+							),
+						),
+					),
+				),
+			},
+			args{
+				ctx:        context.Background(),
+				writeModel: NewIDPIntentWriteModel("id", "instance", 0),
+				reason:     "reason",
+			},
+			res{
+				err:   nil,
+				state: domain.IDPIntentStateUnspecified,
 			},
 		},
 	}
@@ -1507,6 +1602,7 @@ func TestCommands_FailIDPIntent(t *testing.T) {
 			}
 			err := c.FailIDPIntent(tt.args.ctx, tt.args.writeModel, tt.args.reason)
 			require.ErrorIs(t, err, tt.res.err)
+			assert.Equal(t, tt.res.state, tt.args.writeModel.State)
 		})
 	}
 }
