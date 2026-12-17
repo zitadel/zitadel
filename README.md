@@ -87,6 +87,10 @@ Full deployment guides:
 - [Docker Compose](https://zitadel.com/docs/self-hosting/deploy/compose) 
 - [Kubernetes](https://zitadel.com/docs/self-hosting/deploy/kubernetes)
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/zitadel)
+
 > Need professional support for your self-hosted deployment? [Contact us](https://zitadel.com/contact).
 
 ### ZITADEL Cloud (SaaS)
