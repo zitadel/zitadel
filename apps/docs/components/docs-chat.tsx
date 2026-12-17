@@ -23,6 +23,7 @@ export function DocsChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const latestRequestIdRef = useRef(0);
 
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -77,16 +78,19 @@ export function DocsChat() {
   }, [isOpen]);
 
   const handleClearChat = () => {
+    latestRequestIdRef.current += 1;
     setMessages([getIntroMessage()]);
     setTranscriptRating(null);
     setIsFeedbackSubmitted(false);
     setLastExecutionId(null);
+    setIsLoading(false);
   };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputValue.trim() || isLoading) return;
 
+    const requestId = ++latestRequestIdRef.current;
     const newMessages: ChatMessage[] = [...messages, { role: 'user', content: inputValue.trim() }];
     setMessages(newMessages);
     setInputValue('');
@@ -101,6 +105,8 @@ export function DocsChat() {
 
       const data = await response.json();
 
+      if (requestId !== latestRequestIdRef.current) return;
+
       if (data.success && data.reply) {
         setMessages([...newMessages, { role: 'assistant', content: data.reply }]);
         if (data.executionId) {
@@ -113,9 +119,13 @@ export function DocsChat() {
         ]);
       }
     } catch {
-      setMessages([...newMessages, { role: 'system', content: '⚠️ An unexpected error occurred.' }]);
+      if (requestId === latestRequestIdRef.current) {
+        setMessages([...newMessages, { role: 'system', content: '⚠️ An unexpected error occurred.' }]);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
