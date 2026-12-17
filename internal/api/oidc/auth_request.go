@@ -39,6 +39,7 @@ const (
 	LoginLogoutTokenParam        = "logout_token"
 	LoginPath                    = "/login"
 	LogoutPath                   = "/logout"
+	DevicePath                   = "/device"
 	LogoutDonePath               = "/logout/done"
 )
 

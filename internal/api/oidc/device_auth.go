@@ -2,7 +2,10 @@ package oidc
 
 import (
 	"context"
+	"net/url"
+	"path"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/zitadel/logging"
@@ -10,6 +13,7 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/op"
 
 	"github.com/zitadel/zitadel/internal/api/ui/login"
+	"github.com/zitadel/zitadel/internal/feature"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
 )
 
@@ -90,4 +94,35 @@ func (o *OPStorage) StoreDeviceAuthorization(ctx context.Context, clientID, devi
 
 func (o *OPStorage) GetDeviceAuthorizatonState(context.Context, string, string) (*op.DeviceAuthorizationState, error) {
 	panic(o.panicErr("GetDeviceAuthorizatonState"))
+}
+
+// deviceVerificationURIs returns the device page of the login v2 and the same page with the user code,
+// if the instance requires the login v2. The device page is next to the login page of the login v2:
+// in the base URI of the feature, else in the directory of the default login v2 URL.
+// If the default login v2 URL does not end with the login page (for example a custom login UI),
+// both are empty and the response keeps the device page of the login v1.
+func deviceVerificationURIs(issuer string, loginV2 feature.LoginV2, defaultLoginURLV2, userCode string) (uri, complete string) {
+	if !loginV2.Required {
+		return "", ""
+	}
+	issuerURL, err := url.Parse(issuer)
+	if err != nil {
+		return "", ""
+	}
+	var page *url.URL
+	if loginV2.BaseURI != nil && loginV2.BaseURI.String() != "" {
+		page = loginV2.BaseURI.JoinPath(DevicePath)
+	} else {
+		login, err := url.Parse(defaultLoginURLV2)
+		if err != nil || !strings.HasSuffix(login.Path, LoginPath) {
+			return "", ""
+		}
+		page = &url.URL{Scheme: login.Scheme, Host: login.Host, Path: path.Join(path.Dir(login.Path), DevicePath)}
+	}
+	verification := issuerURL.ResolveReference(page)
+	uri = verification.String()
+	query := verification.Query()
+	query.Set("user_code", userCode)
+	verification.RawQuery = query.Encode()
+	return uri, verification.String()
 }
