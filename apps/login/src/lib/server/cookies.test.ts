@@ -253,6 +253,14 @@ describe("cookies", () => {
       );
     });
 
+    it("should keep the sessions cookie for a year so the accounts survive a browser restart", async () => {
+      mockCookies.get.mockReturnValue(undefined);
+
+      await addSessionToCookie({ session: mockSession });
+
+      expect(mockCookies.set).toHaveBeenCalledWith(expect.objectContaining({ name: "sessions", maxAge: 31536000 }));
+    });
+
     it("should set sameSite to 'lax' when iFrameEnabled is false or undefined", async () => {
       mockCookies.get.mockReturnValue(undefined);
 
