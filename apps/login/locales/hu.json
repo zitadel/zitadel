@@ -309,7 +309,15 @@
         "link": "Jelkulcsos hitelesítés"
       },
       "skip": "Kihagyás",
-      "submit": "Tovább"
+      "submit": "Tovább",
+      "errors": {
+        "couldNotRegister": "Nem sikerült elindítani a jelkulcs regisztrációját",
+        "linkInvalid": "Ezt a linket már felhasználták, vagy lejárt. Kérj újat.",
+        "registrationCancelled": "A jelkulcs regisztrációja megszakadt vagy nem engedélyezett. Nyomd meg a Folytatás gombot az újrapróbálkozáshoz.",
+        "alreadyRegistered": "Ezen az eszközön már van jelkulcs ehhez a fiókhoz.",
+        "registrationFailed": "Hiba történt a jelkulcs regisztrációja során",
+        "couldNotVerify": "Nem sikerült ellenőrizni a jelkulcsot"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Nem sikerült betölteni a lehetséges hitelesítőket",
       "couldNotCreateSession": "Nem sikerült létrehozni a munkamenetet",
       "noHostFound": "Nem található kiszolgáló (host)",
-      "userAlreadyVerified": "A felhasználót már ellenőriztük!",
-      "couldNotResendInvite": "Nem sikerült újraküldeni a meghívást",
       "inviteSendFailed": "Nem sikerült elküldeni a meghívó e-mailt",
       "emailSendFailed": "Nem sikerült elküldeni az ellenőrző e-mailt",
       "contextMissing": "Hiba történt. Kérjük, próbáld újra."
