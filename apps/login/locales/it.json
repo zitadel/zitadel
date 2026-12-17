@@ -309,7 +309,15 @@
         "link": "Autenticazione con Passkey"
       },
       "skip": "Salta",
-      "submit": "Continua"
+      "submit": "Continua",
+      "errors": {
+        "couldNotRegister": "Impossibile avviare la registrazione della passkey",
+        "linkInvalid": "Questo link è già stato utilizzato o è scaduto. Richiedine uno nuovo.",
+        "registrationCancelled": "La registrazione della passkey è stata annullata o non è stata consentita. Premi Continua per riprovare.",
+        "alreadyRegistered": "Questo dispositivo ha già una passkey per questo account.",
+        "registrationFailed": "Si è verificato un errore durante la registrazione della passkey",
+        "couldNotVerify": "Impossibile verificare la passkey"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Impossibile caricare gli autenticatori possibili",
       "couldNotCreateSession": "Impossibile creare la sessione",
       "noHostFound": "Nessun host trovato",
-      "userAlreadyVerified": "L'utente è già verificato!",
-      "couldNotResendInvite": "Impossibile reinviare l'invito",
       "inviteSendFailed": "Impossibile inviare l'email di invito",
       "emailSendFailed": "Impossibile inviare l'email di verifica",
       "contextMissing": "Si è verificato un errore. Riprova."

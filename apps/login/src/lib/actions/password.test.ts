@@ -65,6 +65,12 @@ vi.mock("@/lib/actions/flow", () => ({
   completeFlowOrGetUrl: vi.fn(),
 }));
 
+// keep the policy lookup, skip the padding of the response time
+vi.mock("@/lib/server/enumeration-protection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/enumeration-protection")>()),
+  waitUntilElapsed: vi.fn(),
+}));
+
 describe("checkSessionAndSetPassword", () => {
   let mockHeaders: any;
   let mockGetServiceConfig: any;
@@ -756,13 +762,12 @@ describe("sendPassword", () => {
       expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
     });
 
-    test("should apply the enumeration protection of the request context, not of the user's organization", async () => {
+    test("should apply the enumeration protection of the request, not of the user's or the default organization", async () => {
       // an unknown user never has a session, so the settings of the user's organization must not change the message
-      mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) =>
-        organization === "org123"
-          ? { ignoreUnknownUsernames: false, allowLocalAuthentication: true }
-          : { ignoreUnknownUsernames: true, allowLocalAuthentication: true },
-      );
+      mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) => ({
+        ignoreUnknownUsernames: organization === undefined,
+        allowLocalAuthentication: true,
+      }));
       mockSetSessionAndUpdateCookie.mockRejectedValue({ failedAttempts: 1 });
 
       const result = await sendPassword({
@@ -772,7 +777,7 @@ describe("sendPassword", () => {
       });
 
       expect(result).toEqual({ error: "errors.failedToAuthenticateNoLimit" });
-      expect(mockGetLoginSettings).toHaveBeenCalledWith(expect.objectContaining({ organization: "org-default" }));
+      expect(mockGetLockoutSettings).not.toHaveBeenCalled();
       expect(mockCreateSessionAndUpdateCookie).not.toHaveBeenCalled();
     });
 
@@ -982,6 +987,126 @@ describe("resetPassword", () => {
     expect(mockPasswordReset).not.toHaveBeenCalled();
   });
 
+  describe("answers the same for every outcome when ignoreUnknownUsernames is true", () => {
+    const knownUser = {
+      userId: "user123",
+      preferredLoginName: "user@example.com",
+      details: { resourceOwner: "org123" },
+      type: { case: "human", value: {} },
+    };
+
+    beforeEach(() => {
+      mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [knownUser] });
+    });
+
+    test("without passing on the API response when the link was sent", async () => {
+      mockPasswordReset.mockResolvedValue({ details: { resourceOwner: "org123" } });
+
+      expect(await resetPassword({ loginName: "user@example.com" })).toEqual({});
+      expect(mockPasswordReset).toHaveBeenCalledTimes(1);
+    });
+
+    test("when sending the link fails", async () => {
+      mockPasswordReset.mockRejectedValue(new Error("user has no email"));
+
+      expect(await resetPassword({ loginName: "user@example.com" })).toEqual({});
+    });
+
+    test("after the same minimum time", async () => {
+      const { waitUntilElapsed } = await import("@/lib/server/enumeration-protection");
+      mockPasswordReset.mockResolvedValue({});
+
+      await resetPassword({ loginName: "user@example.com" });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      await resetPassword({ loginName: "unknown@example.com" });
+
+      const calls = vi.mocked(waitUntilElapsed).mock.calls;
+      expect(calls).toHaveLength(2);
+      expect(calls[0][1]).toBe(calls[1][1]);
+    });
+  });
+
+  describe("the organization of the user hides the password reset", () => {
+    const userInOrgD = {
+      userId: "user123",
+      preferredLoginName: "DEC1234",
+      details: { resourceOwner: "orgD" },
+      type: { case: "human", value: {} },
+    };
+
+    const settingsWith = (ignoreUnknownUsernames: boolean) => {
+      mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) =>
+        organization === "orgD" ? { hidePasswordReset: true } : { ignoreUnknownUsernames, hidePasswordReset: false },
+      );
+      mockSearchUsers.mockResolvedValue({ result: [userInOrgD] });
+    };
+
+    test("sends nothing and answers like for an unknown user when ignoreUnknownUsernames is true", async () => {
+      settingsWith(true);
+
+      const known = await resetPassword({ loginName: "DEC1234", defaultOrganization: "orgA" });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      const unknown = await resetPassword({ loginName: "unknown", defaultOrganization: "orgA" });
+
+      expect(known).toEqual({});
+      expect(known).toEqual(unknown);
+      expect(mockPasswordReset).not.toHaveBeenCalled();
+    });
+
+    test("sends nothing and returns the not allowed error when ignoreUnknownUsernames is false", async () => {
+      settingsWith(false);
+
+      const result = await resetPassword({ loginName: "DEC1234", defaultOrganization: "orgA" });
+
+      expect(result).toEqual({ error: "errors.passwordResetNotAllowed" });
+      expect(mockPasswordReset).not.toHaveBeenCalled();
+    });
+
+    test("still sends the link for a user of an organization that offers the reset", async () => {
+      settingsWith(true);
+      mockSearchUsers.mockResolvedValue({ result: [{ ...userInOrgD, details: { resourceOwner: "orgE" } }] });
+      mockPasswordReset.mockResolvedValue({});
+
+      expect(await resetPassword({ loginName: "ENT1234", defaultOrganization: "orgA" })).toEqual({});
+      expect(mockPasswordReset).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test("should read the login settings of an organization only once", async () => {
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false });
+    mockSearchUsers.mockResolvedValue({
+      result: [
+        {
+          userId: "user123",
+          preferredLoginName: "user@example.com",
+          details: { resourceOwner: "org123" },
+          type: { case: "human", value: {} },
+        },
+      ],
+    });
+    mockPasswordReset.mockResolvedValue({});
+
+    // request, enumeration protection and the user all point to the same organization
+    await resetPassword({ loginName: "user@example.com", organization: "org123" });
+    expect(mockGetLoginSettings).toHaveBeenCalledTimes(1);
+
+    // without an organization in the request: the instance settings and the ones of the user's organization
+    mockGetLoginSettings.mockClear();
+    await resetPassword({ loginName: "user@example.com" });
+    expect(mockGetLoginSettings).toHaveBeenCalledTimes(2);
+  });
+
+  test("should return an error when sending the link fails and ignoreUnknownUsernames is false", async () => {
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false });
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockPasswordReset.mockRejectedValue(new Error("user has no email"));
+
+    expect(await resetPassword({ loginName: "user@example.com" })).toEqual({ error: "errors.couldNotSendResetLink" });
+  });
+
   test("should return specific error when user not found and ignoreUnknownUsernames is false", async () => {
     mockSearchUsers.mockResolvedValue({ result: [] });
     mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false });
@@ -1101,5 +1226,56 @@ describe("changePassword", () => {
 
     expect(result).toEqual({ error: "errors.couldNotSendResetLink" });
     expect(mockSetUserPassword).not.toHaveBeenCalled();
+  });
+
+  describe("by login name", () => {
+    let mockSearchUsers: any;
+    const generic = { error: "set.errors.couldNotSetPassword" };
+
+    beforeEach(async () => {
+      const { searchUsers } = await import("@/lib/server/zitadel");
+      mockSearchUsers = vi.mocked(searchUsers);
+      mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [{ userId: "user123", preferredLoginName: "user@example.com" }] });
+    });
+
+    test("sets the password of the user the login name resolves to", async () => {
+      mockSetUserPassword.mockResolvedValue({});
+
+      const result = await changePassword({ loginName: "user@example.com", code: "123456", password: "newpassword" });
+
+      expect(result).toEqual({});
+      expect(mockGetUserByID).not.toHaveBeenCalled();
+      expect(mockSetUserPassword).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user123", code: "123456", password: "newpassword" }),
+      );
+    });
+
+    test("answers the same for an unknown user, a wrong code and a rejected password", async () => {
+      mockSetUserPassword.mockRejectedValue(new Error("invalid code"));
+      const wrongCode = await changePassword({ loginName: "user@example.com", code: "000000", password: "newpassword" });
+
+      mockSetUserPassword.mockResolvedValue({ error: "Errors.User.NotInitialised" });
+      const rejected = await changePassword({ loginName: "user@example.com", code: "123456", password: "newpassword" });
+
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      const unknown = await changePassword({ loginName: "unknown@example.com", code: "000000", password: "newpassword" });
+
+      expect(wrongCode).toEqual(generic);
+      expect(rejected).toEqual(generic);
+      expect(unknown).toEqual(generic);
+    });
+
+    test("does not set a password without a code for a user who has an authentication method", async () => {
+      const { listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+      vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD],
+      } as any);
+
+      const result = await changePassword({ loginName: "user@example.com", password: "newpassword" });
+
+      expect(result).toEqual(generic);
+      expect(mockSetUserPassword).not.toHaveBeenCalled();
+    });
   });
 });

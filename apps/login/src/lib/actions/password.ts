@@ -1,8 +1,9 @@
 "use server";
 
 import { completeFlowOrGetUrl } from "@/lib/actions/flow";
-import { equalsIgnoreCase } from "@/lib/server/auth-utils";
+import { isAllowedLoginName } from "@/lib/server/auth-utils";
 import { getSessionCookieById, getSessionCookieByLoginName } from "@/lib/server/cookies";
+import { isEnumerationProtected, loginSettingsLoader, waitUntilElapsed } from "@/lib/server/enumeration-protection";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
@@ -45,7 +46,13 @@ type ResetPasswordCommand = {
   requestId?: string;
 };
 
-export async function resetPassword(command: ResetPasswordCommand) {
+// Long enough to cover sending the reset link, so a protected request takes the same time whether or not a link was sent.
+const PROTECTED_RESET_DURATION_MS = 2000;
+// Covers a failed attempt to set a password by login name.
+const PROTECTED_SET_DURATION_MS = 1000;
+
+export async function resetPassword(command: ResetPasswordCommand): Promise<{ error?: string }> {
+  const start = Date.now();
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
@@ -54,10 +61,8 @@ export async function resetPassword(command: ResetPasswordCommand) {
   // Get the original host that the user sees with protocol
   const hostWithProtocol = await getPublicHostWithProtocol(_headers);
 
-  const loginSettings = await getLoginSettings({
-    serviceConfig,
-    organization: command.organization ?? command.defaultOrganization,
-  });
+  const loadLoginSettings = loginSettingsLoader(serviceConfig);
+  const loginSettings = await loadLoginSettings(command.organization ?? command.defaultOrganization);
 
   if (!loginSettings) {
     return { error: t("errors.couldNotSendResetLink") };
@@ -66,6 +71,22 @@ export async function resetPassword(command: ResetPasswordCommand) {
   if (loginSettings.hidePasswordReset) {
     return { error: t("errors.passwordResetNotAllowed") };
   }
+
+  const ignoreUnknownUsernames = await isEnumerationProtected({
+    serviceConfig,
+    organization: command.organization,
+    loadLoginSettings,
+  });
+
+  // While enumeration protection applies, the caller gets the same empty answer after the same
+  // time, whether a link was sent, the user is unknown or sending failed.
+  const done = async (sent: boolean) => {
+    if (ignoreUnknownUsernames) {
+      await waitUntilElapsed(start, PROTECTED_RESET_DURATION_MS);
+      return {};
+    }
+    return sent ? {} : { error: t("errors.couldNotSendResetLink") };
+  };
 
   const searchResult = await searchUsers({
     serviceConfig,
@@ -81,59 +102,39 @@ export async function resetPassword(command: ResetPasswordCommand) {
     searchResult.result.length !== 1 ||
     !searchResult.result[0].userId
   ) {
-    if (loginSettings?.ignoreUnknownUsernames) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      return {};
-    }
-    return { error: t("errors.couldNotSendResetLink") };
+    return done(false);
   }
   const user = searchResult.result[0];
-  const humanUser = user.type.case === "human" ? user.type.value : undefined;
 
-  const userLoginSettings = await getLoginSettings({ serviceConfig, organization: user.details?.resourceOwner });
+  const userLoginSettings = await loadLoginSettings(user.details?.resourceOwner);
 
-  if (userLoginSettings?.disableLoginWithEmail && userLoginSettings?.disableLoginWithPhone) {
-    if (!equalsIgnoreCase(user.preferredLoginName, command.loginName)) {
-      if (userLoginSettings?.ignoreUnknownUsernames) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        return {};
-      }
-      return { error: t("errors.couldNotSendResetLink") };
-    }
-  } else if (userLoginSettings?.disableLoginWithEmail) {
-    if (
-      !equalsIgnoreCase(user.preferredLoginName, command.loginName) &&
-      !equalsIgnoreCase(humanUser?.phone?.phone, command.loginName)
-    ) {
-      if (userLoginSettings?.ignoreUnknownUsernames) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        return {};
-      }
-      return { error: t("errors.couldNotSendResetLink") };
-    }
-  } else if (userLoginSettings?.disableLoginWithPhone) {
-    if (
-      !equalsIgnoreCase(user.preferredLoginName, command.loginName) &&
-      !equalsIgnoreCase(humanUser?.email?.email, command.loginName)
-    ) {
-      if (userLoginSettings?.ignoreUnknownUsernames) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        return {};
-      }
-      return { error: t("errors.couldNotSendResetLink") };
-    }
+  if (!isAllowedLoginName({ user, loginName: command.loginName, loginSettings: userLoginSettings })) {
+    return done(false);
+  }
+
+  // The request may come without the organization of the user (e.g. a bare username), so the reset
+  // can be offered by the settings checked above although the user's organization does not allow it.
+  if (userLoginSettings?.hidePasswordReset) {
+    return ignoreUnknownUsernames ? done(false) : { error: t("errors.passwordResetNotAllowed") };
   }
 
   const userId = user.userId;
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-  return passwordReset({
+  const sent = await passwordReset({
     serviceConfig,
     userId,
     urlTemplate:
       `${hostWithProtocol}${basePath}/password/set?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}` +
       (command.requestId ? `&requestId=${command.requestId}` : ""),
-  });
+  })
+    .then(() => true)
+    .catch((error) => {
+      logger.warn("Could not send password reset link", { error });
+      return false;
+    });
+
+  return done(sent);
 }
 
 export type UpdateSessionCommand = {
@@ -156,53 +157,6 @@ function isCredentialsRejection(error: unknown): boolean {
     return false;
   }
   return "failedAttempts" in error || (isClassifiedError(error) && error.code === Code.InvalidArgument);
-}
-
-/**
- * Maps a failed password check to the error shown to the user. With `ignoreUnknownUsernames`
- * the message is the same as for an unknown user, the settings of the request context decide
- * (an unknown user has no organization the settings could be taken from).
- */
-async function passwordCheckFailure({
-  serviceConfig,
-  t,
-  error,
-  organization,
-  loginSettingsByContext,
-}: {
-  serviceConfig: ServiceConfig;
-  t: Awaited<ReturnType<typeof getTranslations>>;
-  error: unknown;
-  organization?: string;
-  loginSettingsByContext?: LoginSettings;
-}): Promise<{ error: string }> {
-  const failedAttempts =
-    error && typeof error === "object" && "failedAttempts" in error ? Number(error.failedAttempts) : undefined;
-
-  if (failedAttempts) {
-    recordAuthFailure("password", "invalid_password", organization);
-    if (loginSettingsByContext?.ignoreUnknownUsernames) {
-      return { error: t("errors.failedToAuthenticateNoLimit") };
-    }
-    const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId: organization });
-
-    const hasLimit = lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
-    const locked = hasLimit && failedAttempts >= lockoutSettings?.maxPasswordAttempts;
-    const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
-
-    return {
-      error: t(messageKey, {
-        failedAttempts,
-        maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
-        lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
-      }),
-    };
-  }
-  recordAuthFailure("password", "session_creation_failed", organization);
-  if (loginSettingsByContext?.ignoreUnknownUsernames) {
-    return { error: t("errors.failedToAuthenticateNoLimit") };
-  }
-  return { error: t("errors.couldNotCreateSessionForUser") };
 }
 
 /**
@@ -245,6 +199,48 @@ export async function sendPassword(
 
   recordAuthAttempt("password", command.organization);
 
+  // same source as sendLoginname, which decided whether this step is shown for an unknown user
+  const loadLoginSettings = loginSettingsLoader(serviceConfig);
+  const ignoreUnknownUsernames = await isEnumerationProtected({
+    serviceConfig,
+    organization: command.organization,
+    loadLoginSettings,
+  });
+
+  // A failed check. While enumeration protection applies, the caller only ever learns that the
+  // login failed, as for an unknown user with a wrong password.
+  const fail = (reason: string, messageKey: string) => {
+    recordAuthFailure("password", reason, command.organization);
+    return { error: t(ignoreUnknownUsernames ? "errors.failedToAuthenticateNoLimit" : messageKey) };
+  };
+
+  // A password check that failed, on the existing or on a new session.
+  const failPasswordCheck = async (error: unknown) => {
+    const failedAttempts =
+      error && typeof error === "object" && "failedAttempts" in error ? Number(error.failedAttempts) : undefined;
+
+    if (!failedAttempts) {
+      return fail("session_creation_failed", "errors.couldNotCreateSessionForUser");
+    }
+    if (ignoreUnknownUsernames) {
+      return fail("invalid_password", "errors.failedToAuthenticateNoLimit");
+    }
+    recordAuthFailure("password", "invalid_password", command.organization);
+    const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId: command.organization });
+
+    const hasLimit = lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
+    const locked = hasLimit && failedAttempts >= lockoutSettings?.maxPasswordAttempts;
+    const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
+
+    return {
+      error: t(messageKey, {
+        failedAttempts,
+        maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
+        lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
+      }),
+    };
+  };
+
   let sessionCookie = await getSessionCookieByLoginName({
     loginName: command.loginName,
     organization: command.organization,
@@ -263,10 +259,7 @@ export async function sendPassword(
   // Perform policy check on context settings first if available, or fetch them if needed
   if (!sessionCookie) {
     if (!loginSettingsByContext) {
-      loginSettingsByContext = await getLoginSettings({
-        serviceConfig,
-        organization: command.organization ?? command.defaultOrganization,
-      });
+      loginSettingsByContext = await loadLoginSettings(command.organization ?? command.defaultOrganization);
     }
 
     if (loginSettingsByContext && !loginSettingsByContext.allowLocalAuthentication) {
@@ -277,7 +270,7 @@ export async function sendPassword(
 
   if (sessionCookie) {
     try {
-      loginSettingsByUser = await getLoginSettings({ serviceConfig, organization: sessionCookie.organization });
+      loginSettingsByUser = await loadLoginSettings(sessionCookie.organization);
 
       if (loginSettingsByUser) {
         if (!loginSettingsByUser.allowLocalAuthentication) {
@@ -312,18 +305,13 @@ export async function sendPassword(
       // Every password check counts towards the lockout policy, so a password the API rejected
       // on the existing session must not be checked a second time on a new session.
       if (isCredentialsRejection(error)) {
-        loginSettingsByContext = await getLoginSettings({
-          serviceConfig,
-          organization: command.organization ?? command.defaultOrganization,
-        });
-
-        if (!loginSettingsByContext) {
-          // this is a fake error message to hide that the user does not even exist
+        // same answer as on a new session, where the password is not checked without these settings
+        if (!(await loadLoginSettings(command.organization ?? command.defaultOrganization))) {
           recordAuthFailure("password", "settings_unavailable", command.organization);
           return { error: t("errors.couldNotVerifyPassword") };
         }
 
-        return passwordCheckFailure({ serviceConfig, t, error, organization: command.organization, loginSettingsByContext });
+        return failPasswordCheck(error);
       }
 
       logger.warn("[Password] Could not update session");
@@ -336,15 +324,11 @@ export async function sendPassword(
 
   if (!sessionCookie) {
     if (!loginSettingsByContext) {
-      loginSettingsByContext = await getLoginSettings({
-        serviceConfig,
-        organization: command.organization ?? command.defaultOrganization,
-      });
+      loginSettingsByContext = await loadLoginSettings(command.organization ?? command.defaultOrganization);
     }
 
     // Force fallback if settings can't be loaded
     if (!loginSettingsByContext) {
-      // this is a fake error message to hide that the user does not even exist
       recordAuthFailure("password", "settings_unavailable", command.organization);
       return { error: t("errors.couldNotVerifyPassword") };
     }
@@ -364,61 +348,20 @@ export async function sendPassword(
       searchResult.result[0].userId
     ) {
       user = searchResult.result[0];
-      const humanUser = user.type.case === "human" ? user.type.value : undefined;
 
-      const userLoginSettings = await getLoginSettings({ serviceConfig, organization: user.details?.resourceOwner });
+      const userLoginSettings = await loadLoginSettings(user.details?.resourceOwner);
 
       if (!userLoginSettings) {
-        recordAuthFailure("password", "settings_unavailable", command.organization);
-        return {
-          error: t(
-            loginSettingsByContext.ignoreUnknownUsernames
-              ? "errors.failedToAuthenticateNoLimit"
-              : "errors.couldNotVerifyPassword",
-          ),
-        };
+        return fail("settings_unavailable", "errors.couldNotVerifyPassword");
       }
       if (!userLoginSettings.allowLocalAuthentication) {
-        recordAuthFailure("password", "local_auth_not_allowed", command.organization);
-        if (loginSettingsByContext?.ignoreUnknownUsernames) {
-          return { error: t("errors.failedToAuthenticateNoLimit") };
-        }
-        return { error: t("errors.localAuthenticationNotAllowed") };
+        return fail("local_auth_not_allowed", "errors.localAuthenticationNotAllowed");
       }
       loginSettingsByUser = userLoginSettings;
 
       // recheck login settings after user discovery, as the search might have been done without org scope
-      if (userLoginSettings.disableLoginWithEmail && userLoginSettings.disableLoginWithPhone) {
-        if (!equalsIgnoreCase(user.preferredLoginName, command.loginName)) {
-          // emulate user not found to prevent enumeration (use context settings not user settings)
-          recordAuthFailure("password", "login_name_mismatch", command.organization);
-          if (loginSettingsByContext?.ignoreUnknownUsernames) {
-            return { error: t("errors.failedToAuthenticateNoLimit") };
-          }
-          return { error: t("errors.couldNotVerifyPassword") };
-        }
-      } else if (userLoginSettings.disableLoginWithEmail) {
-        if (
-          !equalsIgnoreCase(user.preferredLoginName, command.loginName) &&
-          !equalsIgnoreCase(humanUser?.phone?.phone, command.loginName)
-        ) {
-          recordAuthFailure("password", "login_name_mismatch", command.organization);
-          if (loginSettingsByContext?.ignoreUnknownUsernames) {
-            return { error: t("errors.failedToAuthenticateNoLimit") };
-          }
-          return { error: t("errors.couldNotVerifyPassword") };
-        }
-      } else if (userLoginSettings.disableLoginWithPhone) {
-        if (
-          !equalsIgnoreCase(user.preferredLoginName, command.loginName) &&
-          !equalsIgnoreCase(humanUser?.email?.email, command.loginName)
-        ) {
-          recordAuthFailure("password", "login_name_mismatch", command.organization);
-          if (loginSettingsByContext?.ignoreUnknownUsernames) {
-            return { error: t("errors.failedToAuthenticateNoLimit") };
-          }
-          return { error: t("errors.couldNotVerifyPassword") };
-        }
+      if (!isAllowedLoginName({ user, loginName: command.loginName, loginSettings: userLoginSettings })) {
+        return fail("login_name_mismatch", "errors.couldNotVerifyPassword");
       }
 
       const checks = create(ChecksSchema, {
@@ -435,24 +378,15 @@ export async function sendPassword(
         session = result.session;
         sessionCookie = result.sessionCookie;
       } catch (error) {
-        return passwordCheckFailure({ serviceConfig, t, error, organization: command.organization, loginSettingsByContext });
+        return failPasswordCheck(error);
       }
     } else {
-      // this is a fake error message to hide that the user does not even exist
-      recordAuthFailure("password", "user_not_found", command.organization);
-      if (loginSettingsByContext?.ignoreUnknownUsernames) {
-        return { error: t("errors.failedToAuthenticateNoLimit") };
-      }
-      return { error: t("errors.couldNotVerifyPassword") };
+      return fail("user_not_found", "errors.couldNotVerifyPassword");
     }
   }
 
   if (!session?.factors?.user?.id) {
-    recordAuthFailure("password", "session_invalid", command.organization);
-    if (loginSettingsByContext?.ignoreUnknownUsernames) {
-      return { error: t("errors.failedToAuthenticateNoLimit") };
-    }
-    return { error: t("errors.couldNotCreateSessionForUser") };
+    return fail("session_invalid", "errors.couldNotCreateSessionForUser");
   }
 
   if (!user) {
@@ -465,18 +399,13 @@ export async function sendPassword(
   }
 
   if (!session?.factors?.user?.id || !sessionCookie) {
-    recordAuthFailure("password", "session_invalid", command.organization);
-    if (loginSettingsByContext?.ignoreUnknownUsernames) {
-      return { error: t("errors.failedToAuthenticateNoLimit") };
-    }
-    return { error: t("errors.couldNotCreateSessionForUser") };
+    return fail("session_invalid", "errors.couldNotCreateSessionForUser");
   }
 
   if (!loginSettingsByUser) {
-    loginSettingsByUser = await getLoginSettings({
-      serviceConfig,
-      organization: command.organization ?? session.factors?.user?.organizationId ?? command.defaultOrganization,
-    });
+    loginSettingsByUser = await loadLoginSettings(
+      command.organization ?? session.factors?.user?.organizationId ?? command.defaultOrganization,
+    );
   }
 
   const humanUser = user.type.case === "human" ? user.type.value : undefined;
@@ -577,26 +506,70 @@ export async function sendPassword(
   return { error: "Authentication completed but navigation failed" };
 }
 
+type ChangePasswordCommand = {
+  code?: string;
+  /** from the link of the reset mail or the caller's own session */
+  userId?: string;
+  /** used without a userId: the user is looked up here, so the page never has to tell who it is */
+  loginName?: string;
+  password: string;
+  organization?: string;
+  defaultOrganization?: string;
+};
+
 // this function lets users with code set a password or users with valid User Verification Check
-export async function changePassword(command: { code?: string; userId: string; password: string; organization?: string }) {
+export async function changePassword(command: ChangePasswordCommand) {
+  const start = Date.now();
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
   const t = await getTranslations("password");
 
-  // check for init state
-  const { user } = await getUserByID({ serviceConfig, userId: command.userId });
+  // Without a userId the caller only knows a login name: every failure then looks the same and
+  // takes the same time, whether the user is unknown or the code is wrong.
+  const byLoginName = !command.userId;
+  const failByLoginName = async () => {
+    await waitUntilElapsed(start, PROTECTED_SET_DURATION_MS);
+    return { error: t("set.errors.couldNotSetPassword") };
+  };
 
-  if (!user || user.userId !== command.userId) {
-    const loginSettings = await getLoginSettings({ serviceConfig, organization: command.organization });
-    if (loginSettings?.ignoreUnknownUsernames) {
-      return { error: t("set.errors.couldNotSetPassword") };
+  let user: User | undefined;
+  if (command.userId) {
+    user = (await getUserByID({ serviceConfig, userId: command.userId })).user;
+
+    if (!user || user.userId !== command.userId) {
+      if (await isEnumerationProtected({ serviceConfig, organization: command.organization })) {
+        return { error: t("set.errors.couldNotSetPassword") };
+      }
+      return { error: t("errors.couldNotSendResetLink") };
     }
-    return { error: t("errors.couldNotSendResetLink") };
+  } else {
+    // same lookup as resetPassword, which sent the code
+    const loginSettings = await getLoginSettings({
+      serviceConfig,
+      organization: command.organization ?? command.defaultOrganization,
+    });
+    const searchResult =
+      loginSettings && command.loginName
+        ? await searchUsers({
+            serviceConfig,
+            searchValue: command.loginName,
+            organizationId: command.organization,
+            loginSettings,
+          })
+        : undefined;
+
+    if (searchResult && "result" in searchResult && searchResult.result?.length === 1) {
+      user = searchResult.result[0];
+    }
+
+    if (!user?.userId) {
+      return failByLoginName();
+    }
   }
   const userId = user.userId;
 
   if (user.state === UserState.INITIAL) {
-    return { error: t("errors.userInitialStateNotSupported") };
+    return byLoginName ? failByLoginName() : { error: t("errors.userInitialStateNotSupported") };
   }
 
   // check if the user has no password set in order to set a password
@@ -605,20 +578,29 @@ export async function changePassword(command: { code?: string; userId: string; p
 
     // if the user has no authmethods set, we need to check if the user was verified
     if (authmethods.authMethodTypes.length !== 0) {
-      return {
-        error: t("errors.codeOrVerificationRequired"),
-      };
+      return byLoginName ? failByLoginName() : { error: t("errors.codeOrVerificationRequired") };
     }
 
     // check if a verification was done earlier
     const hasValidUserVerificationCheck = await checkUserVerification(user.userId);
 
     if (!hasValidUserVerificationCheck) {
-      return { error: t("errors.verificationRequired") };
+      return byLoginName ? failByLoginName() : { error: t("errors.verificationRequired") };
     }
   }
 
-  return setUserPassword({ serviceConfig, userId, password: command.password, code: command.code });
+  if (!byLoginName) {
+    return setUserPassword({ serviceConfig, userId, password: command.password, code: command.code });
+  }
+
+  const result = await setUserPassword({ serviceConfig, userId, password: command.password, code: command.code }).catch(
+    (error) => {
+      logger.warn("Could not set password", { error });
+      return { error };
+    },
+  );
+
+  return "error" in result ? failByLoginName() : result;
 }
 
 type CheckSessionAndSetPasswordCommand = {

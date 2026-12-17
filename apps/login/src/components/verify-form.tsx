@@ -3,7 +3,6 @@
 import { Alert, AlertType } from "@/components/alert";
 import { resendVerification, sendVerification } from "@/lib/actions/verify";
 import { handleServerActionResponse } from "@/lib/client-utils";
-import { UNKNOWN_USER_ID } from "@/lib/constants";
 import { useSettledAction } from "@/lib/settled-action";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -53,13 +52,6 @@ export function VerifyForm({ userId, loginName, organization, requestId, code, i
   async function resendCode() {
     setError("");
     setLoading(true);
-
-    // do not send code for dummy userid that is set to prevent user enumeration
-    if (userId === UNKNOWN_USER_ID) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      setLoading(false);
-      return;
-    }
 
     const response = await resendVerification({
       userId,

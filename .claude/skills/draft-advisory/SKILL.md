@@ -32,7 +32,10 @@ GitHub assigns at most one CVE per advisory and, as a CNA, follows the CVE Progr
 ### Workarounds
 ### Questions
 ### Credits
+### Investigation   (optional)
 ```
+
+Add **Investigation** only when the rules below call for it; every other section is required.
 
 ## Section rules
 
@@ -79,6 +82,19 @@ Release-line policy:
 Drop “from \<Company\>” when the reporter gave no affiliation, and drop the linked handle when they gave none — never fill either in yourself.
 Credit a reporter only when their report included a PoC **and** they asked to be credited; if either is unclear, use `<PLACEHOLDER>` and flag it. Link only a GitHub handle the reporter gave (in the report or in a past advisory’s credits) — never guess a handle from a name.
 Multiple reporters are joined with “and”, each with their own affiliation and linked handle. For a returning reporter, look up the exact name, affiliation, and handle in past advisories (`gh api "/repos/zitadel/zitadel/security-advisories?per_page=100"`, grep the credit lines) instead of asking. The body’s Credits section names reporters only — maintainers belong in the credits metadata.
+
+**Investigation** (optional) — add it only when upgrading does not undo what an attacker may already have gained (e.g. credentials, memberships or users created through the flaw stay valid after the upgrade), so operators must check and clean up themselves. Do not use it for workarounds, and do not repeat it under Workarounds or Patches. Wrap the whole content in a collapsed block (a blank line after `<summary>` and before `</details>`, so markdown and code blocks render):
+
+```markdown
+<details>
+<summary>To check whether the flaw was used against your instance and clean up, follow these instructions.</summary>
+
+…
+
+</details>
+```
+
+Inside: why checking is needed after the upgrade; a read-only detection query (SQL against the ZITADEL database is fine here, as it is the only way to detect misuse); how to read its result; numbered cleanup steps using public APIs (e.g. `DELETE /v2/users/{userId}`); and any side effect of the patched version on records not yet cleaned up. Verify the query against the schema of the affected versions. Examples: GHSA-6c5p-6www-pcmr, GHSA-68mv-8rxc-2rrr.
 
 ## Typography & voice
 

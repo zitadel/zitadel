@@ -32,7 +32,8 @@ type Props = {
   code?: string;
   passwordComplexitySettings: PasswordComplexitySettings;
   loginName: string;
-  userId: string;
+  /** only known from the reset link or the user's own session, otherwise the server resolves the user from the loginName */
+  userId?: string;
   organization?: string;
   defaultOrganization?: string;
   requestId?: string;
@@ -94,10 +95,12 @@ export function SetPasswordForm({
   async function submitPassword(values: Inputs) {
     setLoading(true);
 
-    let payload: { userId: string; password: string; code?: string; organization?: string } = {
-      userId: userId,
+    let payload: Parameters<typeof changePassword>[0] = {
+      userId,
+      loginName,
       password: values.password,
       organization,
+      defaultOrganization,
     };
 
     // this is not required for initial password setup

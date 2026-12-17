@@ -53,9 +53,12 @@ type UserV2WriteModel struct {
 	PasswordCheckFailedCount   uint64
 	PasswordCodeGeneratorID    string
 	PasswordCodeVerificationID string
-	// passwordChecksAfterSequence limits the loaded password checks to the ones after this aggregate sequence
-	// (see [lastPasswordCheckResetSequence]); 0 loads all password checks.
+	// passwordChecksAfterSequence limits the password checks to the ones after the last reset of the failed count
+	// (see [lastHumanPasswordLoadBounds]); 0 loads all of them.
 	passwordChecksAfterSequence uint64
+	// passwordHashEventsAfterSequence limits the password hash events to the ones from the last password change on
+	// (see [lastHumanPasswordLoadBounds]); 0 loads all of them.
+	passwordHashEventsAfterSequence uint64
 
 	EmailWriteModel       bool
 	Email                 domain.EmailAddress
@@ -496,11 +499,8 @@ func (wm *UserV2WriteModel) Query() *eventstore.SearchQueryBuilder {
 		)
 	}
 	if wm.PasswordWriteModel {
+		// the password hash events and checks are loaded by separate (bounded) sub queries below
 		eventTypes = append(eventTypes,
-			user.HumanPasswordHashUpdatedType,
-
-			user.HumanPasswordChangedType,
-			user.UserV1PasswordChangedType,
 			user.HumanPasswordCodeAddedType,
 			user.UserV1PasswordCodeAddedType,
 		)
@@ -527,9 +527,16 @@ func (wm *UserV2WriteModel) Query() *eventstore.SearchQueryBuilder {
 		EventTypes(eventTypes...).
 		Builder()
 	if wm.PasswordWriteModel {
-		// Only the password checks after the last reset of the failed count are relevant.
-		// This prevents loading the whole (constantly growing) login history of the user.
+		// Only the password hash events from the last password change on
+		// and the password checks after the last reset of the failed count are relevant.
+		// This prevents loading the whole (constantly growing) login and password history of the user.
 		query = query.AddQuery().
+			AggregateTypes(user.AggregateType).
+			AggregateIDs(wm.AggregateID).
+			EventTypes(humanPasswordHashEventTypes...).
+			SequenceGreater(wm.passwordHashEventsAfterSequence).
+			Builder().
+			AddQuery().
 			AggregateTypes(user.AggregateType).
 			AggregateIDs(wm.AggregateID).
 			EventTypes(humanPasswordCheckEventTypes...).

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { LANGS } from "@/lib/i18n";
+import { LoginSettings } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
+import { User } from "@zitadel/proto/zitadel/user/v2/user_pb";
 
 /**
  * Authentication utility functions that don't require server actions
@@ -19,6 +21,37 @@ export function equalsIgnoreCase(a: string | undefined, b: string | undefined): 
     return false;
   }
   return a.toLowerCase() === b.toLowerCase();
+}
+
+/**
+ * Whether the found user may log in with the entered login name.
+ *
+ * The user search also matches email and phone. The login settings of the user's organization
+ * decide which of them count, so a user found by a disabled identifier is treated as not found.
+ * `preferredLoginName` is the entered name including an organization suffix, if there is one.
+ */
+export function isAllowedLoginName({
+  user,
+  loginName,
+  preferredLoginName = loginName,
+  loginSettings,
+}: {
+  user: User;
+  loginName: string;
+  preferredLoginName?: string;
+  loginSettings?: LoginSettings;
+}): boolean {
+  if (!loginSettings?.disableLoginWithEmail && !loginSettings?.disableLoginWithPhone) {
+    return true;
+  }
+
+  const human = user.type.case === "human" ? user.type.value : undefined;
+
+  return (
+    equalsIgnoreCase(user.preferredLoginName, preferredLoginName) ||
+    (!loginSettings.disableLoginWithPhone && equalsIgnoreCase(human?.phone?.phone, loginName)) ||
+    (!loginSettings.disableLoginWithEmail && equalsIgnoreCase(human?.email?.email, loginName))
+  );
 }
 
 /**
