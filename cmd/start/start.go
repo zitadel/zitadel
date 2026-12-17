@@ -93,6 +93,7 @@ import (
 	"github.com/zitadel/zitadel/internal/cache"
 	"github.com/zitadel/zitadel/internal/cache/connector"
 	"github.com/zitadel/zitadel/internal/command"
+	"github.com/zitadel/zitadel/internal/config/network"
 	"github.com/zitadel/zitadel/internal/crypto"
 	cryptoDB "github.com/zitadel/zitadel/internal/crypto/database"
 	"github.com/zitadel/zitadel/internal/database"
@@ -850,6 +851,11 @@ func showBasicInformation(startConfig *Config) {
 	fmt.Printf(" Machine Id Method		: %v\n", machineIdMethod)
 	fmt.Printf(" Management Console URL	: %s", color.BlueString(managementConsoleURL))
 	fmt.Printf(" Health Check URL 		: %s", color.BlueString(healthCheckURL))
+	if network.MLKEMKeyExchangeDisabled(os.Getenv("GODEBUG")) {
+		fmt.Printf("\n %s: GODEBUG=tlsmlkem=0 turns off the ML-KEM key exchanges \n", color.RedString("Warning"))
+		fmt.Printf(" (X25519MLKEM768 and others) for the TLS connections ZITADEL serves and opens.\n")
+		fmt.Printf(" Visit: %s    \n", color.CyanString("https://zitadel.com/docs/self-hosting/manage/tls-ml-kem"))
+	}
 	if insecure {
 		fmt.Printf("\n %s: you're using plain http without TLS. Be aware this is \n", color.RedString("Warning"))
 		fmt.Printf(" not a secure setup and should only be used for test systems.         \n")
