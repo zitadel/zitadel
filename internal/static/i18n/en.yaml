@@ -289,6 +289,18 @@ Errors:
       NotChanged: "Private Label Policy has not been changed"
     IDPConfig:
       NotExisting: "Identity Provider Configuration doesn't exist"
+  Group:
+    AlreadyExists: "Group already exists"
+    Invalid: "Group is invalid"
+    InvalidName: "Group name is invalid"
+    MissingOrganizationID: "Organization ID missing"
+    NotFound: "Group not found"
+    User:
+      AlreadyExists: "User is already a member of the group"
+  GroupGrant:
+    AlreadyExists: "Group role assignment already exists"
+    Invalid: "Group role assignment is invalid"
+    NotFound: "Group role assignment not found"
   Project:
     ProjectIDMissing: "Project Id missing"
     AlreadyExists: "Project already exists on organization"

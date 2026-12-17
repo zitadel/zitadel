@@ -27,6 +27,12 @@ var (
 
 	//go:embed testdata/service_provider_config_expected_user_schema.json
 	expectedUserSchemaJson []byte
+
+	//go:embed testdata/service_provider_config_expected_resource_type_group.json
+	expectedResourceTypeGroupJson []byte
+
+	//go:embed testdata/service_provider_config_expected_group_schema.json
+	expectedGroupSchemaJson []byte
 )
 
 func TestServiceProviderConfig(t *testing.T) {
@@ -52,6 +58,11 @@ func TestResourceType(t *testing.T) {
 			name:         "user",
 			resourceName: "User",
 			want:         expectedResourceTypeUserJson,
+		},
+		{
+			name:         "group",
+			resourceName: "Group",
+			want:         expectedResourceTypeGroupJson,
 		},
 		{
 			name:         "not found",
@@ -90,6 +101,11 @@ func TestSchema(t *testing.T) {
 			name: "user",
 			id:   "urn:ietf:params:scim:schemas:core:2.0:User",
 			want: expectedUserSchemaJson,
+		},
+		{
+			name: "group",
+			id:   "urn:ietf:params:scim:schemas:core:2.0:Group",
+			want: expectedGroupSchemaJson,
 		},
 		{
 			name:    "not found",

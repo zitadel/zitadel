@@ -106,6 +106,27 @@ func NewGroupUsersOrganizationIDSearchQuery(id string) (SearchQuery, error) {
 	return NewTextQuery(GroupUsersColumnResourceOwner, id, TextEquals)
 }
 
+// NewGroupMemberSearchQuery restricts a group search to the groups the user is a member of.
+func NewGroupMemberSearchQuery(userID string) (SearchQuery, error) {
+	instanceQuery, err := NewColumnComparisonQuery(GroupUsersColumnInstanceID, GroupColumnInstanceID, ColumnEquals)
+	if err != nil {
+		return nil, err
+	}
+	orgQuery, err := NewColumnComparisonQuery(GroupUsersColumnResourceOwner, GroupColumnResourceOwner, ColumnEquals)
+	if err != nil {
+		return nil, err
+	}
+	userQuery, err := NewTextQuery(GroupUsersColumnUserID, userID, TextEquals)
+	if err != nil {
+		return nil, err
+	}
+	sub, err := NewSubSelect(GroupUsersColumnGroupID, []SearchQuery{instanceQuery, orgQuery, userQuery})
+	if err != nil {
+		return nil, err
+	}
+	return NewListQuery(GroupColumnID, sub, ListIn)
+}
+
 func (q *Queries) searchGroupUsers(ctx context.Context, queries *GroupUsersSearchQuery, permissionCheckV2 bool) (groupUsers *GroupUsers, err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()

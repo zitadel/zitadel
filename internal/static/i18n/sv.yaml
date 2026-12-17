@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Privat etikettpolicy har inte ändrats"
     IDPConfig:
       NotExisting: "Identitetsleverantörskonfigurationen existerar inte"
+  Group:
+    AlreadyExists: "Gruppen finns redan"
+    Invalid: "Gruppen är ogiltig"
+    InvalidName: "Gruppnamnet är ogiltigt"
+    MissingOrganizationID: "Organisations-ID saknas"
+    NotFound: "Gruppen hittades inte"
+    User:
+      AlreadyExists: "Användaren är redan medlem i gruppen"
+  GroupGrant:
+    AlreadyExists: "Gruppens rolltilldelning finns redan"
+    Invalid: "Gruppens rolltilldelning är ogiltig"
+    NotFound: "Gruppens rolltilldelning hittades inte"
   Project:
     ProjectIDMissing: "Projekt-ID saknas"
     AlreadyExists: "Projekt finns redan på organisationen"

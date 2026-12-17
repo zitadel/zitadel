@@ -1,10 +1,12 @@
 package resources
 
 import (
+	"context"
 	"encoding/json"
 	"sort"
 	"strings"
 
+	"github.com/zitadel/zitadel/internal/api/scim/metadata"
 	"github.com/zitadel/zitadel/internal/api/scim/resources/filter"
 	"github.com/zitadel/zitadel/internal/api/scim/resources/patch"
 	"github.com/zitadel/zitadel/internal/api/scim/schemas"
@@ -13,10 +15,10 @@ import (
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
-func groupMutations(operations patch.OperationCollection) ([]command.GroupMutation, error) {
+func groupMutations(ctx context.Context, operations patch.OperationCollection) ([]command.GroupMutation, error) {
 	result := make([]command.GroupMutation, 0, len(operations))
 	for _, op := range operations {
-		mutations, err := parseGroupOperation(op)
+		mutations, err := parseGroupOperation(ctx, op)
 		if err != nil {
 			return nil, err
 		}
@@ -25,7 +27,7 @@ func groupMutations(operations patch.OperationCollection) ([]command.GroupMutati
 	return result, nil
 }
 
-func parseGroupOperation(op *patch.Operation) ([]command.GroupMutation, error) {
+func parseGroupOperation(ctx context.Context, op *patch.Operation) ([]command.GroupMutation, error) {
 	if op == nil {
 		return nil, invalidGroupPatch("Missing operation")
 	}
@@ -34,7 +36,7 @@ func parseGroupOperation(op *patch.Operation) ([]command.GroupMutation, error) {
 		return nil, invalidGroupPatch("Unsupported operation")
 	}
 	if op.Path.IsZero() {
-		return groupAttributeMutations(op, kind)
+		return groupAttributeMutations(ctx, op, kind)
 	}
 	segments, err := op.Path.Segments(schemas.IdGroup)
 	if err != nil {
@@ -69,7 +71,7 @@ func parseGroupOperation(op *patch.Operation) ([]command.GroupMutation, error) {
 		}
 		mutation.ExternalID = &command.GroupExternalID{Value: value}
 	case "members":
-		mutation, err = groupMembershipMutation(op, kind)
+		mutation, err = groupMembershipMutation(ctx, op, kind)
 		if err != nil {
 			return nil, err
 		}
@@ -79,7 +81,7 @@ func parseGroupOperation(op *patch.Operation) ([]command.GroupMutation, error) {
 	return []command.GroupMutation{mutation}, nil
 }
 
-func groupAttributeMutations(op *patch.Operation, kind string) ([]command.GroupMutation, error) {
+func groupAttributeMutations(ctx context.Context, op *patch.Operation, kind string) ([]command.GroupMutation, error) {
 	if kind == "remove" {
 		return nil, invalidGroupPatch("Remove requires a path")
 	}
@@ -103,16 +105,16 @@ func groupAttributeMutations(op *patch.Operation, kind string) ([]command.GroupM
 		}
 		operations = append(operations, &patch.Operation{Operation: op.Operation, Path: path, Value: values[key]})
 	}
-	return groupMutations(operations)
+	return groupMutations(ctx, operations)
 }
 
-func groupMembershipMutation(op *patch.Operation, kind string) (command.GroupMutation, error) {
+func groupMembershipMutation(ctx context.Context, op *patch.Operation, kind string) (command.GroupMutation, error) {
 	mutation := command.GroupMutation{}
 	if op.Path.ValuePath != nil {
 		if kind != "remove" {
 			return mutation, invalidGroupPath()
 		}
-		id, err := groupMemberFilterID(op.Path.ValuePath)
+		id, err := groupMemberFilterID(ctx, op.Path.ValuePath)
 		if err != nil {
 			return mutation, err
 		}
@@ -128,7 +130,7 @@ func groupMembershipMutation(op *patch.Operation, kind string) (command.GroupMut
 	} else if kind != "remove" {
 		return mutation, invalidGroupPatch("members value is required")
 	}
-	ids, err := groupMemberIDs(members)
+	ids, err := groupMemberIDs(ctx, members)
 	if err != nil {
 		return mutation, err
 	}
@@ -147,7 +149,7 @@ func groupMembershipMutation(op *patch.Operation, kind string) (command.GroupMut
 	return mutation, nil
 }
 
-func groupMemberFilterID(path *filter.ValuePathWithSubAttr) (string, error) {
+func groupMemberFilterID(ctx context.Context, path *filter.ValuePathWithSubAttr) (string, error) {
 	expression := path.ValuePath.ValFilter
 	atom := expression.Left.Left
 	if expression.Right != nil || expression.Left.Right != nil || atom.AttrExp == nil || atom.AttrExp.BinaryCondition == nil {
@@ -157,16 +159,22 @@ func groupMemberFilterID(path *filter.ValuePathWithSubAttr) (string, error) {
 	if !strings.EqualFold(condition.Left.AttrName, "value") || condition.Left.SubAttr != nil || condition.Left.UrnAttributePrefix != nil || !condition.Operator.Equal || condition.Right.StringValue == nil || *condition.Right.StringValue == "" {
 		return "", invalidGroupPath()
 	}
-	return *condition.Right.StringValue, nil
+	// a bulk request can reference a user created by a previous operation (RFC 7644, section 3.7.2)
+	return metadata.ResolveScimBulkIDIfNeeded(ctx, *condition.Right.StringValue)
 }
 
-func groupMemberIDs(members []*ScimGroupMember) ([]string, error) {
+func groupMemberIDs(ctx context.Context, members []*ScimGroupMember) ([]string, error) {
 	if err := validateMemberTypes(members); err != nil {
 		return nil, err
 	}
 	ids := make([]string, 0, len(members))
 	for _, member := range members {
-		ids = append(ids, member.Value)
+		// a bulk request can reference a user created by a previous operation (RFC 7644, section 3.7.2)
+		id, err := metadata.ResolveScimBulkIDIfNeeded(ctx, member.Value)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
 	}
 	return ids, nil
 }

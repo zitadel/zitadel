@@ -43,7 +43,8 @@ const (
 	SchemaResourceType  ScimResourceTypeSingular = "Schema"
 	SchemasResourceType ScimResourceTypePlural   = "Schemas"
 
-	ResourceTypesResourceType ScimResourceTypePlural = "ResourceTypes"
+	ResourceTypeResourceType  ScimResourceTypeSingular = "ResourceType"
+	ResourceTypesResourceType ScimResourceTypePlural   = "ResourceTypes"
 
 	HandlerPrefix = "/scim/v2"
 )
@@ -66,7 +67,7 @@ type ResourceType struct {
 	*Resource
 	ID          ScimResourceTypeSingular `json:"id"`
 	Name        ScimResourceTypeSingular `json:"name"`
-	Endpoint    ScimResourceTypePlural   `json:"endpoint"`
+	Endpoint    string                   `json:"endpoint"`
 	Schema      ScimSchemaType           `json:"schema"`
 	Description string                   `json:"description"`
 }
@@ -81,27 +82,30 @@ type ResourceSchema struct {
 }
 
 type SchemaAttribute struct {
-	Name          string                    `json:"name"`
-	Description   string                    `json:"description"`
-	Type          SchemaAttributeType       `json:"type"`
-	SubAttributes []*SchemaAttribute        `json:"subAttributes,omitempty"`
-	MultiValued   bool                      `json:"multiValued"`
-	Required      bool                      `json:"required"`
-	CaseExact     bool                      `json:"caseExact"`
-	Mutability    SchemaAttributeMutability `json:"mutability"`
-	Returned      SchemaAttributeReturned   `json:"returned"`
-	Uniqueness    SchemaAttributeUniqueness `json:"uniqueness"`
+	Name            string                    `json:"name"`
+	Description     string                    `json:"description"`
+	Type            SchemaAttributeType       `json:"type"`
+	SubAttributes   []*SchemaAttribute        `json:"subAttributes,omitempty"`
+	MultiValued     bool                      `json:"multiValued"`
+	Required        bool                      `json:"required"`
+	CanonicalValues []string                  `json:"canonicalValues,omitempty"`
+	CaseExact       bool                      `json:"caseExact"`
+	Mutability      SchemaAttributeMutability `json:"mutability"`
+	Returned        SchemaAttributeReturned   `json:"returned"`
+	Uniqueness      SchemaAttributeUniqueness `json:"uniqueness"`
+	ReferenceTypes  []string                  `json:"referenceTypes,omitempty"`
 }
 
 type SchemaAttributeType string
 
 const (
-	SchemaAttributeTypeString   SchemaAttributeType = "string"
-	SchemaAttributeTypeBoolean  SchemaAttributeType = "boolean"
-	SchemaAttributeTypeDecimal  SchemaAttributeType = "decimal"
-	SchemaAttributeTypeInteger  SchemaAttributeType = "integer"
-	SchemaAttributeTypeDateTime SchemaAttributeType = "dateTime"
-	SchemaAttributeTypeComplex  SchemaAttributeType = "complex"
+	SchemaAttributeTypeString    SchemaAttributeType = "string"
+	SchemaAttributeTypeBoolean   SchemaAttributeType = "boolean"
+	SchemaAttributeTypeDecimal   SchemaAttributeType = "decimal"
+	SchemaAttributeTypeInteger   SchemaAttributeType = "integer"
+	SchemaAttributeTypeDateTime  SchemaAttributeType = "dateTime"
+	SchemaAttributeTypeComplex   SchemaAttributeType = "complex"
+	SchemaAttributeTypeReference SchemaAttributeType = "reference"
 )
 
 type SchemaAttributeMutability string
@@ -115,8 +119,9 @@ const (
 type SchemaAttributeReturned string
 
 const (
-	SchemaAttributeReturnedAlways SchemaAttributeReturned = "always"
-	SchemaAttributeReturnedNever  SchemaAttributeReturned = "never"
+	SchemaAttributeReturnedAlways  SchemaAttributeReturned = "always"
+	SchemaAttributeReturnedNever   SchemaAttributeReturned = "never"
+	SchemaAttributeReturnedDefault SchemaAttributeReturned = "default"
 )
 
 type SchemaAttributeUniqueness string
@@ -142,19 +147,21 @@ func (s *ResourceSchema) GetResource() *Resource {
 	return s.Resource
 }
 
+// ToResourceType builds the resource type of the schema.
+// The endpoint is relative to the base URL, e.g. "/Users" (RFC 7643, section 6).
 func (s *ResourceSchema) ToResourceType(ctx context.Context, orgID string) *ResourceType {
 	return &ResourceType{
 		Resource: &Resource{
 			Schemas: []ScimSchemaType{IdResourceType},
 			ID:      string(s.Name),
 			Meta: &ResourceMeta{
-				ResourceType: s.Name,
+				ResourceType: ResourceTypeResourceType,
 				Location:     BuildLocationWithOrg(ctx, orgID, ResourceTypesResourceType, string(s.Name)),
 			},
 		},
 		ID:          s.Name,
 		Name:        s.Name,
-		Endpoint:    s.PluralName,
+		Endpoint:    "/" + string(s.PluralName),
 		Schema:      s.ID,
 		Description: s.Description,
 	}

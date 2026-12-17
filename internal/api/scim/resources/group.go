@@ -28,16 +28,19 @@ type GroupsHandler struct {
 type ScimGroup struct {
 	*scim_schemas.Resource `scim:"ignoreInSchema"`
 	ID                     string             `json:"id" scim:"ignoreInSchema"`
-	ExternalID             string             `json:"externalId,omitempty"`
-	DisplayName            string             `json:"displayName,omitempty" scim:"required"`
+	ExternalID             string             `json:"externalId,omitempty" scim:"unique"`
+	DisplayName            string             `json:"displayName,omitempty" scim:"required,unique,caseInsensitive"`
 	Members                []*ScimGroupMember `json:"members,omitempty"`
 }
 
+// ScimGroupMember is a member of a group as defined in RFC 7643 section 4.2.
+// Only users can be members of a group.
+// The display name and the reference are computed by the server, values sent by clients are ignored.
 type ScimGroupMember struct {
 	Value   string `json:"value"`
-	Display string `json:"display,omitempty"`
-	Ref     string `json:"$ref,omitempty" scim:"ignoreInSchema"`
-	Type    string `json:"type,omitempty"`
+	Display string `json:"display,omitempty" scim:"readOnly"`
+	Ref     string `json:"$ref,omitempty" scim:"readOnly,referenceTypes=User"`
+	Type    string `json:"type,omitempty" scim:"caseInsensitive,canonicalValues=User"`
 }
 
 func NewGroupsHandler(
@@ -84,9 +87,10 @@ func validateMemberTypes(members []*ScimGroupMember) error {
 		if member == nil || strings.TrimSpace(member.Value) == "" {
 			return invalidGroupPatch("Each member requires a user ID")
 		}
-		switch member.Type {
-		case "", "User":
-		case "Group":
+		// the canonical values of type are case-insensitive (RFC 7643, section 2.3.1)
+		switch {
+		case member.Type == "", strings.EqualFold(member.Type, "User"):
+		case strings.EqualFold(member.Type, "Group"):
 			return zerrors.ThrowInvalidArgument(nil, "SCIM-GRP6n", "Nested groups are not supported, members must be of type User")
 		default:
 			return zerrors.ThrowInvalidArgumentf(nil, "SCIM-GRP7t", "Invalid member type %q, supported values: User", member.Type)
@@ -99,7 +103,7 @@ func (h *GroupsHandler) Create(ctx context.Context, group *ScimGroup) (*ScimGrou
 	if group.DisplayName == "" {
 		return nil, zerrors.ThrowInvalidArgument(nil, "SCIM-GRP1m", "Errors.Group.Invalid")
 	}
-	ids, err := groupMemberIDs(group.Members)
+	ids, err := groupMemberIDs(ctx, group.Members)
 	if err != nil {
 		return nil, err
 	}
@@ -118,6 +122,7 @@ func (h *GroupsHandler) Create(ctx context.Context, group *ScimGroup) (*ScimGrou
 
 	group.ID = details.ID
 	group.Resource = buildResource[*ScimGroup](ctx, h, details)
+	group.Members = resolvedGroupMembers(ctx, ids)
 	return group, nil
 }
 
@@ -126,7 +131,7 @@ func (h *GroupsHandler) Replace(ctx context.Context, id string, group *ScimGroup
 		return nil, zerrors.ThrowInvalidArgument(nil, "SCIM-GRP2r", "Errors.Group.Invalid")
 	}
 
-	ids, err := groupMemberIDs(group.Members)
+	ids, err := groupMemberIDs(ctx, group.Members)
 	if err != nil {
 		return nil, err
 	}
@@ -136,11 +141,31 @@ func (h *GroupsHandler) Replace(ctx context.Context, id string, group *ScimGroup
 	}
 	group.ID = id
 	group.Resource = buildResource[*ScimGroup](ctx, h, details)
+	group.Members = resolvedGroupMembers(ctx, ids)
 	return group, nil
 }
 
+// resolvedGroupMembers returns the members as stored instead of the members as sent by the client:
+// bulk IDs are resolved, duplicates are removed, and the read-only display is not echoed (RFC 7643, section 2.2).
+func resolvedGroupMembers(ctx context.Context, userIDs []string) []*ScimGroupMember {
+	members := make([]*ScimGroupMember, 0, len(userIDs))
+	seen := make(map[string]struct{}, len(userIDs))
+	for _, userID := range userIDs {
+		if _, ok := seen[userID]; ok {
+			continue
+		}
+		seen[userID] = struct{}{}
+		members = append(members, &ScimGroupMember{
+			Value: userID,
+			Ref:   scim_schemas.BuildLocationForResource(ctx, scim_schemas.UsersResourceType, userID),
+			Type:  "User",
+		})
+	}
+	return members
+}
+
 func (h *GroupsHandler) Update(ctx context.Context, id string, operations patch.OperationCollection) error {
-	mutations, err := groupMutations(operations)
+	mutations, err := groupMutations(ctx, operations)
 	if err != nil {
 		return err
 	}
@@ -188,6 +213,8 @@ func (h *GroupsHandler) List(ctx context.Context, request *ListRequest) (*ListRe
 		"displayname": {Column: query.GroupColumnName, FieldType: filter.FieldTypeString, CaseInsensitive: true},
 		"externalid":  {FieldType: filter.FieldTypeCustom, BuildMappedQuery: buildGroupExternalIDQuery},
 		"id":          {Column: query.GroupColumnID, FieldType: filter.FieldTypeString},
+		// clients look up a user's memberships with members.value or members[value eq "id"]
+		"members.value": {FieldType: filter.FieldTypeCustom, BuildMappedQuery: buildGroupMemberQuery},
 	}
 	sr, err := request.toSearchRequest(query.GroupColumnID, mapping)
 	if err != nil {
@@ -204,6 +231,9 @@ func (h *GroupsHandler) List(ctx context.Context, request *ListRequest) (*ListRe
 			return nil, err
 		}
 		queries = append(queries, fq)
+	}
+	if request.Count == 0 {
+		return h.countGroups(ctx, sr, queries)
 	}
 	groups, err := h.query.SearchGroups(ctx, &query.GroupSearchQuery{
 		SearchRequest: sr,
@@ -227,6 +257,22 @@ func (h *GroupsHandler) List(ctx context.Context, request *ListRequest) (*ListRe
 		scimGroups[i].ExternalID = bindings[group.ID]
 	}
 	return NewListResponse(groups.Count, sr, scimGroups), nil
+}
+
+// countGroups returns only the total number of results, a count of 0 requests no resources (RFC 7644, section 3.4.2.4).
+// Without a limit the search would return all groups, so a single group is searched to read the total count.
+func (h *GroupsHandler) countGroups(ctx context.Context, sr query.SearchRequest, queries []query.SearchQuery) (*ListResponse[*ScimGroup], error) {
+	countRequest := sr
+	countRequest.Offset = 0
+	countRequest.Limit = 1
+	groups, err := h.query.SearchGroups(ctx, &query.GroupSearchQuery{
+		SearchRequest: countRequest,
+		Queries:       queries,
+	}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return NewListResponse(groups.Count, sr, make([]*ScimGroup, 0)), nil
 }
 
 func (h *GroupsHandler) getOrgGroup(ctx context.Context, id string) (*query.Group, error) {
@@ -306,6 +352,13 @@ func excludeGroupMembers(attributes Attributes) bool {
 		}
 	}
 	return false
+}
+
+func buildGroupMemberQuery(_ context.Context, value *filter.CompValue, op *filter.CompareOp) (query.SearchQuery, error) {
+	if !op.Equal || value.StringValue == nil {
+		return nil, serrors.ThrowInvalidFilter(zerrors.ThrowInvalidArgument(nil, "SCIM-GMEM1", "members.value supports equality with a string"))
+	}
+	return query.NewGroupMemberSearchQuery(*value.StringValue)
 }
 
 func buildGroupExternalIDQuery(ctx context.Context, value *filter.CompValue, op *filter.CompareOp) (query.SearchQuery, error) {

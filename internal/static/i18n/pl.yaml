@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Polityka dotycząca marek własnych nie została zmieniona"
     IDPConfig:
       NotExisting: "Konfiguracja dostawcy tożsamości nie istnieje"
+  Group:
+    AlreadyExists: "Grupa już istnieje"
+    Invalid: "Grupa jest nieprawidłowa"
+    InvalidName: "Nazwa grupy jest nieprawidłowa"
+    MissingOrganizationID: "Brak ID organizacji"
+    NotFound: "Grupa nie znaleziona"
+    User:
+      AlreadyExists: "Użytkownik jest już członkiem grupy"
+  GroupGrant:
+    AlreadyExists: "Przypisanie ról grupy już istnieje"
+    Invalid: "Przypisanie ról grupy jest nieprawidłowe"
+    NotFound: "Przypisanie ról grupy nie znalezione"
   Project:
     ProjectIDMissing: "Identyfikator projektu brak"
     AlreadyExists: "Projekt już istnieje w organizacji"

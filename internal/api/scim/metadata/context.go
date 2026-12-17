@@ -43,12 +43,12 @@ func SetScimBulkIDMapping(ctx context.Context, bulkID, zitadelID string) context
 }
 
 func ResolveScimBulkIDIfNeeded(ctx context.Context, resourceID string) (string, error) {
-	lowerResourceID := strings.ToLower(resourceID)
-	if !strings.HasPrefix(lowerResourceID, bulkIDPrefix) {
+	// only the "bulkId:" prefix is case-insensitive, the bulkId itself is matched as provided by the client
+	if len(resourceID) < len(bulkIDPrefix) || !strings.EqualFold(resourceID[:len(bulkIDPrefix)], bulkIDPrefix) {
 		return resourceID, nil
 	}
 
-	bulkID := strings.TrimPrefix(lowerResourceID, bulkIDPrefix)
+	bulkID := resourceID[len(bulkIDPrefix):]
 	data := GetScimContextData(ctx)
 	zitadelID, ok := data.bulkIDMapping[bulkID]
 	if !ok {

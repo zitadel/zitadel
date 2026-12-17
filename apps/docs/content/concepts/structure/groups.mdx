@@ -73,6 +73,7 @@ Project roles can be granted to a group: every member receives the granted roles
 personal [authorizations](/concepts/structure/granted_projects).
 Group authorizations resolve when a user authenticates, so adding or removing members — or deleting the
 group or the grant — changes the effective roles immediately, without leftover permissions.
+If a project has **Only authorized users can authenticate** enabled, roles assigned through a group satisfy the check for every member of the group.
 Listings name the supplying group, so group-sourced roles can be distinguished from personal ones.
 
 Groups can also receive **ZITADEL manager roles** for their organization (e.g. `ORG_OWNER_VIEWER`):

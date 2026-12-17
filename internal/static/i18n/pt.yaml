@@ -285,6 +285,18 @@ Errors:
       NotChanged: "Política de Rótulo Privado não foi alterada"
     IDPConfig:
       NotExisting: "A Configuração do Provedor de Identidade não existe"
+  Group:
+    AlreadyExists: "O grupo já existe"
+    Invalid: "O grupo é inválido"
+    InvalidName: "O nome do grupo é inválido"
+    MissingOrganizationID: "ID da organização ausente"
+    NotFound: "Grupo não encontrado"
+    User:
+      AlreadyExists: "O usuário já é membro do grupo"
+  GroupGrant:
+    AlreadyExists: "A atribuição de funções do grupo já existe"
+    Invalid: "A atribuição de funções do grupo é inválida"
+    NotFound: "A atribuição de funções do grupo não foi encontrada"
   Project:
     ProjectIDMissing: "ID do Projeto ausente"
     AlreadyExists: "Projeto já existe na organização"

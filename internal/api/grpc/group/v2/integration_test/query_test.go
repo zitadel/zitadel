@@ -59,7 +59,7 @@ func TestServer_GetGroup(t *testing.T) {
 				},
 			},
 			wantErrCode: codes.NotFound,
-			wantErrMsg:  "Errors.Group.NotFound (QUERY-SG4WbR)",
+			wantErrMsg:  "Group not found (QUERY-SG4WbR)",
 		},
 		{
 			name: "get group, missing permission, error",

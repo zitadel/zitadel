@@ -44,6 +44,17 @@ with application as (
      WHERE ug.instance_id = $1
        AND ug.user_id = $5
        AND ug.state = $8
+     UNION
+/* group grants authorize every member of the group; removed grants and memberships are deleted from the projections */
+     SELECT gg.instance_id,
+            gg.resource_owner,
+            gg.project_id
+     FROM projections.group_grants1 as gg
+              INNER JOIN projections.group_users1 as gu
+                         ON gu.instance_id = gg.instance_id
+                         AND gu.group_id = gg.group_id
+     WHERE gg.instance_id = $1
+       AND gu.user_id = $5
 )
 SELECT
     /* project existence does not need to be checked, or resourceowner of user and project are equal, or resourceowner of user has project granted*/

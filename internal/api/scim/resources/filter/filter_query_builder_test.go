@@ -317,6 +317,11 @@ func TestFilter_BuildQuery(t *testing.T) {
 			filter: `active eq true`,
 			want:   test.Must(query.NewTextQuery(query.UserUsernameCol, "fooBar", query.TextContains)),
 		},
+		{
+			name:   "mapped field compared with null is built by the mapping",
+			filter: `active eq null`,
+			want:   test.Must(query.NewTextQuery(query.UserUsernameCol, "fooBar", query.TextContains)),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -18,7 +18,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -29,7 +29,7 @@
       "required": true,
       "caseExact": false,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "server"
     },
     {
@@ -45,7 +45,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -56,7 +56,7 @@
           "required": true,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -67,7 +67,7 @@
           "required": true,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -78,7 +78,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -89,7 +89,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -100,7 +100,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -108,7 +108,7 @@
       "required": true,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -119,7 +119,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -130,7 +130,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -141,7 +141,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -152,7 +152,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -163,7 +163,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -174,7 +174,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -185,7 +185,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -196,7 +196,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -212,7 +212,7 @@
           "required": true,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -223,7 +223,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -234,7 +234,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -242,7 +242,7 @@
       "required": true,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -258,7 +258,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -269,7 +269,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -277,7 +277,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -304,7 +304,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -315,7 +315,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -323,7 +323,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -339,7 +339,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -350,7 +350,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -361,7 +361,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -372,7 +372,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -383,7 +383,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -394,7 +394,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -405,7 +405,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -416,7 +416,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -424,7 +424,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -440,7 +440,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -451,7 +451,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -462,7 +462,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -473,7 +473,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -481,7 +481,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -497,7 +497,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -508,7 +508,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -519,7 +519,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -530,7 +530,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -538,7 +538,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -554,7 +554,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -565,7 +565,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -576,7 +576,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -587,7 +587,7 @@
           "required": false,
           "caseExact": true,
           "mutability": "readWrite",
-          "returned": "always",
+          "returned": "default",
           "uniqueness": "none"
         }
       ],
@@ -595,7 +595,7 @@
       "required": false,
       "caseExact": true,
       "mutability": "readWrite",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     },
     {
@@ -610,8 +610,8 @@
           "multiValued": false,
           "required": false,
           "caseExact": true,
-          "mutability": "readWrite",
-          "returned": "always",
+          "mutability": "readOnly",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -621,8 +621,8 @@
           "multiValued": false,
           "required": false,
           "caseExact": true,
-          "mutability": "readWrite",
-          "returned": "always",
+          "mutability": "readOnly",
+          "returned": "default",
           "uniqueness": "none"
         },
         {
@@ -631,17 +631,34 @@
           "type": "string",
           "multiValued": false,
           "required": false,
-          "caseExact": true,
-          "mutability": "readWrite",
-          "returned": "always",
+          "canonicalValues": [
+            "direct"
+          ],
+          "caseExact": false,
+          "mutability": "readOnly",
+          "returned": "default",
           "uniqueness": "none"
+        },
+        {
+          "name": "$ref",
+          "description": "For details see RFC7643",
+          "type": "reference",
+          "multiValued": false,
+          "required": false,
+          "caseExact": true,
+          "mutability": "readOnly",
+          "returned": "default",
+          "uniqueness": "none",
+          "referenceTypes": [
+            "Group"
+          ]
         }
       ],
       "multiValued": true,
       "required": false,
       "caseExact": true,
       "mutability": "readOnly",
-      "returned": "always",
+      "returned": "default",
       "uniqueness": "none"
     }
   ]

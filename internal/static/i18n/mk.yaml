@@ -285,6 +285,18 @@ Errors:
       NotChanged: "Приватната политика за ознаките не е променета"
     IDPConfig:
       NotExisting: "Конфигурацијата на IDP не постои"
+  Group:
+    AlreadyExists: "Групата веќе постои"
+    Invalid: "Групата е невалидна"
+    InvalidName: "Името на групата е невалидно"
+    MissingOrganizationID: "Недостасува ID на организацијата"
+    NotFound: "Групата не е пронајдена"
+    User:
+      AlreadyExists: "Корисникот веќе е член на групата"
+  GroupGrant:
+    AlreadyExists: "Доделувањето улоги на групата веќе постои"
+    Invalid: "Доделувањето улоги на групата е невалидно"
+    NotFound: "Доделувањето улоги на групата не е пронајдено"
   Project:
     ProjectIDMissing: "Недостасува ID на проектот"
     AlreadyExists: "Проектот веќе постои во организацијата"

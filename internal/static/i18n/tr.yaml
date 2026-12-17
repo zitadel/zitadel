@@ -287,6 +287,18 @@ Errors:
       NotChanged: "Özel Etiket Politikası değişmedi"
     IDPConfig:
       NotExisting: "Kimlik Sağlayıcısı Yapılandırması mevcut değil"
+  Group:
+    AlreadyExists: "Grup zaten mevcut"
+    Invalid: "Grup geçersiz"
+    InvalidName: "Grup adı geçersiz"
+    MissingOrganizationID: "Organizasyon kimliği eksik"
+    NotFound: "Grup bulunamadı"
+    User:
+      AlreadyExists: "Kullanıcı zaten grubun üyesi"
+  GroupGrant:
+    AlreadyExists: "Grup rol ataması zaten mevcut"
+    Invalid: "Grup rol ataması geçersiz"
+    NotFound: "Grup rol ataması bulunamadı"
   Project:
     ProjectIDMissing: "Proje Id eksik"
     AlreadyExists: "Proje organizasyonda zaten mevcut"

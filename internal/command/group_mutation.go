@@ -38,6 +38,11 @@ func (c *Commands) mutateGroupOnce(ctx context.Context, groupID, orgID string, m
 	if orgID == "" {
 		return nil, zerrors.ThrowInvalidArgument(nil, "CMDGRP-mut2", "Errors.Group.MissingOrganizationID")
 	}
+	// the permissions are checked before the group is read,
+	// so callers without permissions cannot tell existing groups from missing ones
+	if err := c.checkGroupMutationPermissions(ctx, groupID, orgID, mutations); err != nil {
+		return nil, err
+	}
 	group, err := c.getGroupWriteModelByID(ctx, groupID, orgID, []string{})
 	if err != nil {
 		return nil, err
@@ -48,7 +53,7 @@ func (c *Commands) mutateGroupOnce(ctx context.Context, groupID, orgID string, m
 	name := group.Name
 	externalIDs := maps.Clone(group.ExternalIDs)
 	members := maps.Clone(group.existingUserIDs)
-	if err := c.validateGroupMutations(ctx, groupID, orgID, mutations); err != nil {
+	if err := c.validateGroupMutationMembers(ctx, orgID, mutations); err != nil {
 		return nil, err
 	}
 	for _, mutation := range mutations {
@@ -93,11 +98,11 @@ func (c *Commands) mutateGroupOnce(ctx context.Context, groupID, orgID string, m
 	return c.pushAppendAndReduceDetails(ctx, group, events...)
 }
 
-// validateGroupMutations runs each permission check and the user existence query
-// at most once, because they run while the instance lock is held.
-func (c *Commands) validateGroupMutations(ctx context.Context, groupID, orgID string, mutations []GroupMutation) error {
+// checkGroupMutationPermissions validates the mutations and runs each permission check at most once,
+// because they run while the instance lock is held.
+// Mutations without changes, such as a patch of read-only attributes, require the permission to update the group.
+func (c *Commands) checkGroupMutationPermissions(ctx context.Context, groupID, orgID string, mutations []GroupMutation) error {
 	var update, add, remove bool
-	var added []string
 	for _, mutation := range mutations {
 		if err := (&UpdateGroup{Name: mutation.Name}).IsValid(); err != nil {
 			return err
@@ -108,12 +113,8 @@ func (c *Commands) validateGroupMutations(ctx context.Context, groupID, orgID st
 		update = update || mutation.Name != nil || mutation.ExternalID != nil
 		add = add || mutation.Members != nil || len(mutation.AddMembers) > 0
 		remove = remove || mutation.Members != nil || len(mutation.RemoveMembers) > 0
-		added = append(added, mutation.AddMembers...)
-		if mutation.Members != nil {
-			added = append(added, (*mutation.Members)...)
-		}
 	}
-	if update {
+	if update || !add && !remove {
 		if err := c.checkPermissionUpdateGroup(ctx, orgID, groupID); err != nil {
 			return err
 		}
@@ -123,14 +124,24 @@ func (c *Commands) validateGroupMutations(ctx context.Context, groupID, orgID st
 			return err
 		}
 	}
-	if len(added) > 0 {
-		slices.Sort(added)
-		if err := c.checkUsersExist(ctx, slices.Compact(added), orgID); err != nil {
-			return err
-		}
-	}
 	if remove {
 		return c.checkPermissionRemoveUserFromGroup(ctx, orgID, groupID)
 	}
 	return nil
+}
+
+// validateGroupMutationMembers checks that the added users exist with a single query.
+func (c *Commands) validateGroupMutationMembers(ctx context.Context, orgID string, mutations []GroupMutation) error {
+	var added []string
+	for _, mutation := range mutations {
+		added = append(added, mutation.AddMembers...)
+		if mutation.Members != nil {
+			added = append(added, (*mutation.Members)...)
+		}
+	}
+	if len(added) == 0 {
+		return nil
+	}
+	slices.Sort(added)
+	return c.checkUsersExist(ctx, slices.Compact(added), orgID)
 }

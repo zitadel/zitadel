@@ -1,12 +1,14 @@
 package resources
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
 	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/require"
 
+	"github.com/zitadel/zitadel/internal/api/scim/metadata"
 	"github.com/zitadel/zitadel/internal/api/scim/resources/patch"
 	"github.com/zitadel/zitadel/internal/command"
 )
@@ -31,6 +33,8 @@ func TestGroupMutations(t *testing.T) {
 		{name: "null member", payload: `[{"op":"add","path":"members","value":[null]}]`, invalid: true},
 		{name: "missing member ID", payload: `[{"op":"add","path":"members","value":[{"display":"Alice"}]}]`, invalid: true},
 		{name: "nested group", payload: `[{"op":"add","path":"members","value":[{"value":"g","type":"Group"}]}]`, invalid: true},
+		{name: "nested group with lowercase type", payload: `[{"op":"add","path":"members","value":[{"value":"g","type":"group"}]}]`, invalid: true},
+		{name: "member type is case-insensitive", payload: `[{"op":"add","path":"members","value":[{"value":"alice","type":"user"}]}]`, want: []command.GroupMutation{{AddMembers: []string{"alice"}}}},
 		{name: "null members", payload: `[{"op":"remove","path":"members","value":null}]`, invalid: true},
 		{name: "member object instead of array", payload: `[{"op":"add","path":"members","value":{"value":"alice"}}]`, invalid: true},
 		{name: "remove without path", payload: `[{"op":"remove","value":{"members":[]}}]`, invalid: true},
@@ -50,7 +54,39 @@ func TestGroupMutations(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var ops patch.OperationCollection
 			require.NoError(t, json.Unmarshal([]byte(tt.payload), &ops))
-			got, err := groupMutations(ops)
+			got, err := groupMutations(context.Background(), ops)
+			if tt.invalid {
+				require.Error(t, err)
+				require.Nil(t, got)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestGroupMutationsBulkReferences covers members referenced by bulkId (RFC 7644, section 3.7.2).
+func TestGroupMutationsBulkReferences(t *testing.T) {
+	ctx := metadata.SetScimContextData(context.Background(), metadata.NewScimContextData())
+	metadata.SetScimBulkIDMapping(ctx, "NewUser", "user1")
+
+	tests := []struct {
+		name, payload string
+		want          []command.GroupMutation
+		invalid       bool
+	}{
+		{name: "add member value", payload: `[{"op":"add","path":"members","value":[{"value":"bulkId:NewUser"},{"value":"alice"}]}]`, want: []command.GroupMutation{{AddMembers: []string{"user1", "alice"}}}},
+		{name: "replace members", payload: `[{"op":"replace","path":"members","value":[{"value":"BULKID:NewUser"}]}]`, want: []command.GroupMutation{{Members: gu.Ptr([]string{"user1"})}}},
+		{name: "remove by member filter", payload: `[{"op":"remove","path":"members[value eq \"bulkId:NewUser\"]"}]`, want: []command.GroupMutation{{RemoveMembers: []string{"user1"}}}},
+		{name: "bulk id is case-sensitive", payload: `[{"op":"add","path":"members","value":[{"value":"bulkId:newuser"}]}]`, invalid: true},
+		{name: "unknown bulk id in member filter", payload: `[{"op":"remove","path":"members[value eq \"bulkId:unknown\"]"}]`, invalid: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var ops patch.OperationCollection
+			require.NoError(t, json.Unmarshal([]byte(tt.payload), &ops))
+			got, err := groupMutations(ctx, ops)
 			if tt.invalid {
 				require.Error(t, err)
 				require.Nil(t, got)

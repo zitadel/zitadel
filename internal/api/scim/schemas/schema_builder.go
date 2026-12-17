@@ -19,11 +19,13 @@ type SchemaBuilderArgs struct {
 }
 
 type fieldSchemaInfo struct {
-	Ignore    bool
-	Required  bool
-	CaseExact bool
-	Unique    bool
-	ReadOnly  bool
+	Ignore          bool
+	Required        bool
+	CaseExact       bool
+	Unique          bool
+	ReadOnly        bool
+	CanonicalValues []string
+	ReferenceTypes  []string
 }
 
 var (
@@ -79,6 +81,7 @@ func buildAttribute(field reflect.StructField) *SchemaAttribute {
 	}
 
 	fieldType := getFieldType(field)
+	// attributes are returned by default, none of them is returned in every response (RFC 7643, section 7)
 	attribute := &SchemaAttribute{
 		Name:        getFieldJsonName(field),
 		Description: "For details see RFC7643",
@@ -87,13 +90,19 @@ func buildAttribute(field reflect.StructField) *SchemaAttribute {
 		Required:    info.Required,
 		CaseExact:   info.CaseExact,
 		Mutability:  SchemaAttributeMutabilityReadWrite,
-		Returned:    SchemaAttributeReturnedAlways,
+		Returned:    SchemaAttributeReturnedDefault,
 		Uniqueness:  SchemaAttributeUniquenessNone,
 	}
 
 	if attribute.Type == SchemaAttributeTypeComplex {
 		attribute.SubAttributes = buildSchemaAttributes(fieldType)
 	}
+
+	if len(info.ReferenceTypes) > 0 {
+		attribute.Type = SchemaAttributeTypeReference
+		attribute.ReferenceTypes = info.ReferenceTypes
+	}
+	attribute.CanonicalValues = info.CanonicalValues
 
 	if fieldType == writeOnlyStringType {
 		attribute.Returned = SchemaAttributeReturnedNever
@@ -105,10 +114,19 @@ func buildAttribute(field reflect.StructField) *SchemaAttribute {
 	}
 
 	if info.ReadOnly {
-		attribute.Mutability = SchemaAttributeMutabilityReadOnly
+		setReadOnly(attribute)
 	}
 
 	return attribute
+}
+
+// setReadOnly marks the attribute and all its sub-attributes as read-only,
+// as the sub-attributes of a read-only attribute cannot be modified either.
+func setReadOnly(attribute *SchemaAttribute) {
+	attribute.Mutability = SchemaAttributeMutabilityReadOnly
+	for _, subAttribute := range attribute.SubAttributes {
+		setReadOnly(subAttribute)
+	}
 }
 
 func isFieldMultiValued(field reflect.StructField) bool {
@@ -163,12 +181,24 @@ func getFieldSchemaInfo(field reflect.StructField) *fieldSchemaInfo {
 	tag := field.Tag.Get("scim")
 	tagOptions := strings.Split(tag, ",")
 	return &fieldSchemaInfo{
-		Ignore:    slices.Contains(tagOptions, "ignoreInSchema"),
-		Required:  slices.Contains(tagOptions, "required"),
-		CaseExact: !slices.Contains(tagOptions, "caseInsensitive"),
-		Unique:    slices.Contains(tagOptions, "unique"),
-		ReadOnly:  slices.Contains(tagOptions, "readOnly"),
+		Ignore:          slices.Contains(tagOptions, "ignoreInSchema"),
+		Required:        slices.Contains(tagOptions, "required"),
+		CaseExact:       !slices.Contains(tagOptions, "caseInsensitive"),
+		Unique:          slices.Contains(tagOptions, "unique"),
+		ReadOnly:        slices.Contains(tagOptions, "readOnly"),
+		CanonicalValues: getTagOptionValues(tagOptions, "canonicalValues"),
+		ReferenceTypes:  getTagOptionValues(tagOptions, "referenceTypes"),
 	}
+}
+
+// getTagOptionValues returns the values of a tag option in the form name=value1|value2.
+func getTagOptionValues(tagOptions []string, name string) []string {
+	for _, option := range tagOptions {
+		if values, ok := strings.CutPrefix(option, name+"="); ok && values != "" {
+			return strings.Split(values, "|")
+		}
+	}
+	return nil
 }
 
 func getFieldJsonName(field reflect.StructField) string {

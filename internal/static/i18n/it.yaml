@@ -286,6 +286,18 @@ Errors:
       NotChanged: "Private Labelling non è stata cambiata"
     IDPConfig:
       NotExisting: "La configurazione del IDP non esiste"
+  Group:
+    AlreadyExists: "Il gruppo esiste già"
+    Invalid: "Il gruppo non è valido"
+    InvalidName: "Il nome del gruppo non è valido"
+    MissingOrganizationID: "ID dell'organizzazione mancante"
+    NotFound: "Gruppo non trovato"
+    User:
+      AlreadyExists: "L'utente è già membro del gruppo"
+  GroupGrant:
+    AlreadyExists: "L'assegnazione ruoli del gruppo esiste già"
+    Invalid: "L'assegnazione ruoli del gruppo non è valida"
+    NotFound: "Assegnazione ruoli del gruppo non trovata"
   Project:
     ProjectIDMissing: "ID del progetto mancante"
     AlreadyExists: "Il progetto è già stato creato nell'organizzazione"

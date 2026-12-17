@@ -287,6 +287,18 @@ Errors:
       NotChanged: "سياسة العلامة الخاصة لم تتغير"
     IDPConfig:
       NotExisting: "تكوين مزود الهوية غير موجود"
+  Group:
+    AlreadyExists: "المجموعة موجودة بالفعل"
+    Invalid: "المجموعة غير صالحة"
+    InvalidName: "اسم المجموعة غير صالح"
+    MissingOrganizationID: "معرف المنظمة مفقود"
+    NotFound: "المجموعة غير موجودة"
+    User:
+      AlreadyExists: "المستخدم عضو في المجموعة بالفعل"
+  GroupGrant:
+    AlreadyExists: "تعيين أدوار المجموعة موجود بالفعل"
+    Invalid: "تعيين أدوار المجموعة غير صالح"
+    NotFound: "تعيين أدوار المجموعة غير موجود"
   Project:
     ProjectIDMissing: "معرف المشروع مفقود"
     AlreadyExists: "المشروع موجود بالفعل في المنظمة"
