@@ -525,6 +525,7 @@ type ClearSessionOptions = {
   // cookie is kept, so the account stays in the account picker as signed out. This is what an
   // RP-initiated logout with an `id_token_hint` leaves behind as well, where the backend
   // terminates the session itself. Pass `false` to also remove the account from this browser.
+  // An entry whose token the backend rejects is always removed.
   keepAccount?: boolean;
 };
 
@@ -540,6 +541,7 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     return;
   }
 
+  let tokenRejected = false;
   try {
     const deleteResponse = await deleteSession({
       serviceConfig,
@@ -553,11 +555,12 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     // The backend verifies the cookie's token before it looks at the session
     // state, so PermissionDenied is what a session that no longer exists answers
     // (nothing to verify against). It is also what a live session with a stale
-    // cookie token would answer; when the account is to be removed we deliberately
-    // prune the cookie entry in that case too: the user explicitly asked to remove
-    // the account from this browser, and without its token the server-side session
-    // cannot be used by anyone and simply expires. Every other failure keeps the
-    // entry and is reported so the caller can show it.
+    // cookie token would answer; we deliberately prune the cookie entry in both
+    // cases, even when the account is to be kept: nothing was terminated, the
+    // rejected token would only get in the way of the next sign in, and without
+    // it the server-side session cannot be used by anyone and simply expires.
+    // Every other failure keeps the entry and is reported so the caller can
+    // show it.
     // (A session terminated by an RP-initiated logout keeps its token id, so
     // deleting it again succeeds and never reaches this branch.)
     if (!isClassifiedError(error) || error.code !== Code.PermissionDenied) {
@@ -566,13 +569,13 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
       return { error: t("couldNotClearSession") };
     }
 
-    logger.warn("clearSession: session rejected the cookie token (gone or stale)", {
+    logger.warn("clearSession: session rejected the cookie token (gone or stale), pruning cookie entry", {
       sessionId: sessionCookie.id,
-      keepAccount,
     });
+    tokenRejected = true;
   }
 
-  if (keepAccount) {
+  if (keepAccount && !tokenRejected) {
     return;
   }
 

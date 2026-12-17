@@ -126,13 +126,13 @@ describe("clearSession", () => {
     expect(removeSessionFromCookie).not.toHaveBeenCalled();
   });
 
-  test("keeps the cookie entry by default when the session is already gone", async () => {
+  test("prunes the cookie entry by default when the server rejects the cookie token (session gone or token stale)", async () => {
     deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
 
     const res = await clearSession({ sessionId: "session-1" });
 
     expect(res).toBeUndefined();
-    expect(removeSessionFromCookie).not.toHaveBeenCalled();
+    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
   });
 
   test("deletes the session and prunes the cookie entry when the account is removed", async () => {
