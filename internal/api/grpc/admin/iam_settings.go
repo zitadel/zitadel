@@ -23,7 +23,7 @@ func (s *Server) ListSecretGenerators(ctx context.Context, req *admin_pb.ListSec
 }
 
 func (s *Server) GetSecretGenerator(ctx context.Context, req *admin_pb.GetSecretGeneratorRequest) (*admin_pb.GetSecretGeneratorResponse, error) {
-	generator, err := s.query.SecretGeneratorByType(ctx, SecretGeneratorTypeToDomain(req.GeneratorType))
+	generator, err := s.query.SecretGeneratorByType(ctx, true, SecretGeneratorTypeToDomain(req.GeneratorType))
 	if err != nil {
 		return nil, err
 	}
