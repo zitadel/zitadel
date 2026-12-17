@@ -4,8 +4,7 @@ import { clearSession } from "@/lib/actions/session";
 import { useSettledAction } from "@/lib/settled-action";
 import { timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
-import moment from "moment";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert } from "./alert";
@@ -14,8 +13,8 @@ import { isSessionPrimaryFactorAndLifetimeValid } from "./session-item";
 import { Translated } from "./translated";
 
 export function SessionClearItem({ session, reload }: { session: Session; reload: () => void }) {
-  const currentLocale = useLocale();
-  moment.locale(currentLocale === "zh" ? "zh-cn" : currentLocale);
+  const format = useFormatter();
+  const now = useNow();
   const t = useTranslations("error");
 
   const [_loading, setLoading] = useState<boolean>(false);
@@ -78,14 +77,15 @@ export function SessionClearItem({ session, reload }: { session: Session; reload
                 <Translated
                   i18nKey="verifiedAt"
                   namespace="logout"
-                  data={{ time: moment(timestampDate(verifiedAt)).fromNow() }}
+                  data={{ time: format.relativeTime(timestampDate(verifiedAt), now) }}
                 />
               )}
             </span>
           ) : (
             verifiedAt && (
               <span className="text-xs text-ellipsis opacity-80">
-                expired {session.expirationDate && moment(timestampDate(session.expirationDate)).fromNow()}
+                <Translated i18nKey="expired" namespace="accounts" />{" "}
+                {session.expirationDate && format.relativeTime(timestampDate(session.expirationDate), now)}
               </span>
             )
           )}

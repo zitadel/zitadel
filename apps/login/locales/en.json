@@ -9,6 +9,7 @@
     "addAnother": "Add another account",
     "noResults": "No accounts found",
     "verified": "verified",
+    "expires": "Expires {time}",
     "expired": "expired"
   },
   "logout": {

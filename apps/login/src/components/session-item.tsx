@@ -8,8 +8,7 @@ import { XCircleIcon } from "@heroicons/react/24/outline";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Timestamp, timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
-import moment from "moment";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import React, { useRef, useState } from "react";
 import { Alert } from "./alert";
@@ -33,8 +32,8 @@ export function isSessionPrimaryFactorAndLifetimeValid(session: Partial<Session>
 }
 
 export function SessionItem({ session, reload, requestId }: { session: Session; reload: () => void; requestId?: string }) {
-  const currentLocale = useLocale();
-  moment.locale(currentLocale === "zh" ? "zh-cn" : currentLocale);
+  const format = useFormatter();
+  const now = useNow();
   const t = useTranslations("error");
 
   const [_loading, setLoading] = useState<boolean>(false);
@@ -122,13 +121,13 @@ export function SessionItem({ session, reload, requestId }: { session: Session; 
               {valid ? (
                 <span className="text-xs text-ellipsis opacity-80">
                   <Translated i18nKey="verified" namespace="accounts" />{" "}
-                  {verifiedAt && moment(timestampDate(verifiedAt)).fromNow()}
+                  {verifiedAt && format.relativeTime(timestampDate(verifiedAt), now)}
                 </span>
               ) : (
                 verifiedAt && (
                   <span className="text-xs text-ellipsis opacity-80">
                     <Translated i18nKey="expired" namespace="accounts" />{" "}
-                    {session.expirationDate && moment(timestampDate(session.expirationDate)).fromNow()}
+                    {session.expirationDate && format.relativeTime(timestampDate(session.expirationDate), now)}
                   </span>
                 )
               )}
@@ -161,7 +160,11 @@ export function SessionItem({ session, reload, requestId }: { session: Session; 
               className="bg-background-light-500 dark:bg-background-dark-500 z-50 rounded-md border px-3 py-2 text-xs text-black shadow-xl select-none dark:border-white/20 dark:text-white"
               sideOffset={5}
             >
-              Expires {moment(timestampDate(session.expirationDate)).fromNow()}
+              <Translated
+                i18nKey="expires"
+                namespace="accounts"
+                data={{ time: format.relativeTime(timestampDate(session.expirationDate), now) }}
+              />
               <Tooltip.Arrow className="fill-white dark:fill-white/20" />
             </Tooltip.Content>
           </Tooltip.Portal>
