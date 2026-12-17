@@ -39,7 +39,7 @@ var (
 )
 
 type API struct {
-	port              uint16
+	localAddress      string
 	externalDomain    string
 	grpcServer        *grpc.Server
 	verifier          authz.APITokenVerifier
@@ -99,7 +99,7 @@ type healthCheck interface {
 
 func New(
 	ctx context.Context,
-	port uint16,
+	localAddress string,
 	router *mux.Router,
 	queries *query.Queries,
 	verifier authz.APITokenVerifier,
@@ -115,7 +115,7 @@ func New(
 	httpClient *http.Client,
 ) (_ *API, err error) {
 	api := &API{
-		port:                      port,
+		localAddress:              localAddress,
 		externalDomain:            externalDomain,
 		verifier:                  verifier,
 		health:                    queries,
@@ -132,7 +132,7 @@ func New(
 	}
 
 	api.grpcServer = server.CreateServer(api.verifier, systemAuthz, authZ, queries, externalDomain, tlsConfig, accessInterceptor.AccessService(), targetEncryptionAlgorithm, api.translator, httpClient)
-	api.grpcGateway, err = server.CreateGateway(ctx, port, hostHeaders, accessInterceptor, tlsConfig)
+	api.grpcGateway, err = server.CreateGateway(ctx, localAddress, hostHeaders, accessInterceptor, tlsConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func (a *API) RegisterServer(ctx context.Context, grpcServer server.WithGatewayP
 	handler, prefix, err := server.CreateGatewayWithPrefix(
 		ctx,
 		grpcServer,
-		a.port,
+		a.localAddress,
 		a.hostHeaders,
 		a.accessInterceptor,
 		tlsConfig,

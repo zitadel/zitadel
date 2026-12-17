@@ -93,6 +93,7 @@ import (
 	"github.com/zitadel/zitadel/internal/cache"
 	"github.com/zitadel/zitadel/internal/cache/connector"
 	"github.com/zitadel/zitadel/internal/command"
+	"github.com/zitadel/zitadel/internal/config/network"
 	"github.com/zitadel/zitadel/internal/crypto"
 	cryptoDB "github.com/zitadel/zitadel/internal/crypto/database"
 	"github.com/zitadel/zitadel/internal/database"
@@ -430,7 +431,7 @@ func startZitadel(ctx context.Context, config *Config, masterKey string, server 
 		close(server)
 	}
 
-	return listen(ctx, router, config.Port, tlsConfig, shutdown)
+	return listen(ctx, router, network.ListenAddress(config.ListenAddress, config.Port), tlsConfig, shutdown)
 }
 
 func startAPIs(
@@ -492,7 +493,7 @@ func startAPIs(
 	translator := i18n.NewZitadelTranslator(language.English)
 	apis, err := api.New(
 		ctx,
-		config.Port,
+		network.LocalAddress(config.ListenAddress, config.Port),
 		router,
 		queries,
 		verifier,
@@ -787,14 +788,14 @@ func startAPIs(
 	return apis, nil
 }
 
-func listen(ctx context.Context, router *mux.Router, port uint16, tlsConfig *tls.Config, shutdown <-chan os.Signal) error {
+func listen(ctx context.Context, router *mux.Router, address string, tlsConfig *tls.Config, shutdown <-chan os.Signal) error {
 	http2Server := &http2.Server{}
 	http1Server := &http.Server{Handler: h2c.NewHandler(router, http2Server), TLSConfig: tlsConfig}
 
 	lc := net.ListenConfig()
-	lis, err := lc.Listen(ctx, "tcp", fmt.Sprintf(":%d", port))
+	lis, err := lc.Listen(ctx, "tcp", address)
 	if err != nil {
-		return fmt.Errorf("tcp listener on %d failed: %w", port, err)
+		return fmt.Errorf("tcp listener on %s failed: %w", address, err)
 	}
 
 	errCh := make(chan error)
