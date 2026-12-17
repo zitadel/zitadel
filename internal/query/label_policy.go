@@ -10,6 +10,7 @@ import (
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/domain"
+	"github.com/zitadel/zitadel/internal/eventstore/v1/models"
 	"github.com/zitadel/zitadel/internal/query/projection"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
 	"github.com/zitadel/zitadel/internal/zerrors"
@@ -346,6 +347,9 @@ func prepareLabelPolicyQuery() (sq.SelectBuilder, func(*sql.Row) (*LabelPolicy, 
 
 func (p *LabelPolicy) ToDomain() *domain.LabelPolicy {
 	return &domain.LabelPolicy{
+		ObjectRoot: models.ObjectRoot{
+			ChangeDate: p.ChangeDate,
+		},
 		Default:             p.IsDefault,
 		PrimaryColor:        p.Light.PrimaryColor,
 		BackgroundColor:     p.Light.BackgroundColor,
