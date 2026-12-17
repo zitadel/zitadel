@@ -7,6 +7,7 @@
     "title": "アカウント",
     "description": "使用するアカウントを選択してください。",
     "addAnother": "別のアカウントを追加",
+    "switchAccount": "アカウントを切り替える",
     "noResults": "アカウントが見つかりません",
     "verified": "認証済み",
     "expired": "期限切れ"
