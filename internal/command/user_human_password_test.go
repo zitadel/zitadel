@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/zitadel/passwap"
+	"github.com/zitadel/passwap/bcrypt"
 	"go.uber.org/mock/gomock"
 	"golang.org/x/text/language"
 
@@ -179,6 +182,59 @@ func TestCommandSide_SetOneTimePassword(t *testing.T) {
 				want: &domain.ObjectDetails{
 					ResourceOwner: "org1",
 				},
+			},
+		},
+		{
+			name: "password too long for hasher, invalid argument error",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(), // password check reset
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"username",
+								"firstname",
+								"lastname",
+								"nickname",
+								"displayname",
+								language.German,
+								domain.GenderUnspecified,
+								"email@test.ch",
+								true,
+							),
+						),
+						eventFromEventPusher(
+							user.NewHumanEmailVerifiedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewPasswordComplexityPolicyAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								1,
+								false,
+								false,
+								false,
+								false,
+							),
+						),
+					),
+				),
+				userPasswordHasher: bcryptPasswordHasher(),
+				checkPermission:    newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				resourceOwner: "org1",
+				password:      strings.Repeat("a", 73),
+				oneTime:       true,
+			},
+			res: res{
+				err: isPasswordTooLongErr,
 			},
 		},
 		{
@@ -787,6 +843,8 @@ func TestCommandSide_ChangePassword(t *testing.T) {
 		want *domain.ObjectDetails
 		err  func(error) bool
 	}
+	bcryptEncodedPassword, err := bcryptPasswordHasher().Hash("password")
+	require.NoError(t, err)
 	tests := []struct {
 		name   string
 		fields fields
@@ -1088,6 +1146,119 @@ func TestCommandSide_ChangePassword(t *testing.T) {
 			},
 			res: res{
 				err: zerrors.IsErrorInvalidArgument,
+			},
+		},
+		{
+			name: "new password too long for hasher, invalid argument error without failed password check",
+			fields: fields{
+				userPasswordHasher: bcryptPasswordHasher(),
+				tarpit:             expectTarpit(0),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				oldPassword:   "password",
+				newPassword:   strings.Repeat("a", 73),
+				resourceOwner: "org1",
+			},
+			expect: []expect{
+				expectFilter(), // password check reset
+				expectFilter(
+					eventFromEventPusher(
+						user.NewHumanAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+							"username",
+							"firstname",
+							"lastname",
+							"nickname",
+							"displayname",
+							language.German,
+							domain.GenderUnspecified,
+							"email@test.ch",
+							true,
+						),
+					),
+					eventFromEventPusher(
+						user.NewHumanEmailVerifiedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+						),
+					),
+					eventFromEventPusher(
+						user.NewHumanPasswordChangedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+							bcryptEncodedPassword,
+							false,
+							"")),
+				),
+			},
+			res: res{
+				err: isPasswordTooLongErr,
+			},
+		},
+		{
+			name: "password not matching, new password too long, invalid argument error with failed password check",
+			fields: fields{
+				userPasswordHasher: bcryptPasswordHasher(),
+				tarpit:             expectTarpit(1),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				oldPassword:   "password-old",
+				newPassword:   strings.Repeat("a", 73),
+				resourceOwner: "org1",
+			},
+			expect: []expect{
+				expectFilter(), // password check reset
+				expectFilter(
+					eventFromEventPusher(
+						user.NewHumanAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+							"username",
+							"firstname",
+							"lastname",
+							"nickname",
+							"displayname",
+							language.German,
+							domain.GenderUnspecified,
+							"email@test.ch",
+							true,
+						),
+					),
+					eventFromEventPusher(
+						user.NewHumanEmailVerifiedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+						),
+					),
+					eventFromEventPusher(
+						user.NewHumanPasswordChangedEvent(context.Background(),
+							&user.NewAggregate("user1", "org1").Aggregate,
+							bcryptEncodedPassword,
+							false,
+							"")),
+				),
+				expectFilter(), // recheck of user locking relevant events
+				expectFilter(
+					eventFromEventPusher(
+						org.NewLockoutPolicyAddedEvent(context.Background(),
+							&org.NewAggregate("org1").Aggregate,
+							0,
+							0,
+							false,
+						),
+					),
+				),
+				expectPush(
+					user.NewHumanPasswordCheckFailedEvent(context.Background(),
+						&user.NewAggregate("user1", "org1").Aggregate,
+						nil,
+					),
+				),
+			},
+			res: res{
+				err: func(err error) bool {
+					return errors.Is(err, ErrPasswordInvalid(nil)) && !isPasswordTooLongErr(err)
+				},
 			},
 		},
 		{
@@ -2668,6 +2839,11 @@ func Test_convertPasswapErr(t *testing.T) {
 			wantErr: zerrors.ThrowPreconditionFailed(passwap.ErrPasswordNoChange, "COMMAND-Aesh5", "Errors.User.Password.NotChanged"),
 		},
 		{
+			name:    "password too long",
+			args:    args{zerrors.ThrowInvalidArgument(crypto.ErrPasswordTooLong, "CRYPT-Lo9pe", "Errors.User.Password.TooLong")},
+			wantErr: zerrors.ThrowInvalidArgument(crypto.ErrPasswordTooLong, "CRYPT-Lo9pe", "Errors.User.Password.TooLong"),
+		},
+		{
 			name:    "other",
 			args:    args{io.ErrClosedPipe},
 			wantErr: zerrors.ThrowInternal(io.ErrClosedPipe, "COMMAND-CahN2", "Errors.Internal"),
@@ -2679,4 +2855,14 @@ func Test_convertPasswapErr(t *testing.T) {
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+// bcryptPasswordHasher returns a hasher using bcrypt, which, unlike [mockPasswordHasher],
+// cannot hash passwords longer than 72 bytes.
+func bcryptPasswordHasher() *crypto.Hasher {
+	return &crypto.Hasher{Swapper: passwap.NewSwapper(bcrypt.New(bcrypt.DefaultMinCost, nil))}
+}
+
+func isPasswordTooLongErr(err error) bool {
+	return errors.Is(err, zerrors.ThrowInvalidArgument(crypto.ErrPasswordTooLong, "CRYPT-Lo9pe", "Errors.User.Password.TooLong"))
 }

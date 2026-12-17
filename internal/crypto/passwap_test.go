@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"crypto/sha512"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,6 +20,7 @@ import (
 	"github.com/zitadel/passwap/scrypt"
 	"github.com/zitadel/passwap/sha2"
 	"github.com/zitadel/passwap/verifier"
+	gobcrypt "golang.org/x/crypto/bcrypt"
 
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
@@ -556,6 +558,43 @@ func TestHasher_ValidateEncodedHash(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHasher_passwordTooLong(t *testing.T) {
+	hasher := &Hasher{Swapper: passwap.NewSwapper(bcrypt.New(bcrypt.DefaultMinCost, nil))}
+	maxLength := strings.Repeat("a", 72)
+	tooLong := strings.Repeat("a", 73)
+	// 37 two-byte characters: shorter than 72 characters, but longer than 72 bytes
+	tooLongMultiByte := strings.Repeat("ä", 37)
+	wantErr := zerrors.ThrowInvalidArgument(nil, "CRYPT-Lo9pe", "Errors.User.Password.TooLong")
+
+	encoded, err := hasher.Hash(maxLength)
+	require.NoError(t, err)
+	_, err = hasher.Verify(encoded, maxLength)
+	require.NoError(t, err)
+
+	t.Run("hash", func(t *testing.T) {
+		for _, password := range []string{tooLong, tooLongMultiByte} {
+			_, err := hasher.Hash(password)
+			assert.ErrorIs(t, err, wantErr)
+			assert.ErrorIs(t, err, gobcrypt.ErrPasswordTooLong)
+		}
+	})
+	t.Run("verify and update", func(t *testing.T) {
+		_, err := hasher.VerifyAndUpdate(encoded, maxLength, tooLong)
+		assert.ErrorIs(t, err, wantErr)
+		assert.ErrorIs(t, err, gobcrypt.ErrPasswordTooLong)
+	})
+	t.Run("verify and update with wrong old password", func(t *testing.T) {
+		_, err := hasher.VerifyAndUpdate(encoded, "wrong", tooLong)
+		assert.ErrorIs(t, err, passwap.ErrPasswordMismatch)
+		assert.False(t, zerrors.IsErrorInvalidArgument(err))
+	})
+	t.Run("other errors are unchanged", func(t *testing.T) {
+		_, err := (&Hasher{Swapper: passwap.NewSwapper(skipHasher{})}).VerifyAndUpdate("$unknown$hash", "a", "b")
+		assert.ErrorIs(t, err, passwap.ErrNoVerifier)
+		assert.False(t, zerrors.IsErrorInvalidArgument(err))
+	})
 }
 
 func TestHasherConfig_decodeParams(t *testing.T) {

@@ -154,6 +154,7 @@ Errors:
       Invalid: "Пароль недійсний"
       NotSet: "Користувач не встановив пароль"
       NotChanged: "Новий пароль не може бути таким же як поточний пароль"
+      TooLong: "Пароль занадто довгий (максимум 72 байти)"
       NotSupported: "Кодування хеша пароля не підтримується. Перегляньте https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Політика паролів не знайдена"
