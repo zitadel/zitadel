@@ -15,6 +15,8 @@ import (
 	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/zitadel/zitadel/internal/integration"
 	"github.com/zitadel/zitadel/pkg/grpc/admin"
@@ -767,6 +769,136 @@ func TestServer_AddOrganizationDomain_ClaimDomain(t *testing.T) {
 			}
 		}
 	}, 5*time.Second, time.Second, "user not updated in time")
+}
+
+func TestServer_AddOrganizationDomain_Verified(t *testing.T) {
+	// create an organization which requires the verification of its domains
+	createOrgRequiringVerification := func(t *testing.T) string {
+		organization, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+			Name: integration.OrganizationName(),
+		})
+		require.NoError(t, err)
+		_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+			OrgId:              organization.GetOrganizationId(),
+			ValidateOrgDomains: true,
+		})
+		require.NoError(t, err)
+		return organization.GetOrganizationId()
+	}
+	_, orgManagerPAT, err := Instance.CreateMachineUserPATWithMembership(CTX, "IAM_ORG_MANAGER")
+	require.NoError(t, err)
+	orgManagerCTX := integration.WithAuthorizationToken(CTX, orgManagerPAT)
+
+	t.Run("org manager adds verified domain", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+		_, err := Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+		awaitOrganizationDomainVerified(t, orgID, domain)
+
+		// adding the verified domain again fails
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.Equal(t, codes.AlreadyExists, status.Code(err))
+	})
+
+	t.Run("org manager marks pending domain as verified", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+		_, err := Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+		})
+		require.NoError(t, err)
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+		require.EventuallyWithT(t, func(collect *assert.CollectT) {
+			got := getOrganizationDomain(collect, orgID, domain)
+			if assert.NotNil(collect, got) {
+				assert.False(collect, got.GetIsVerified())
+			}
+		}, retryDuration, tick, "pending domain not found")
+
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+		awaitOrganizationDomainVerified(t, orgID, domain)
+	})
+
+	t.Run("verified domain claims users of other organizations", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+
+		otherOrg, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+			Name: integration.OrganizationName(),
+		})
+		require.NoError(t, err)
+		_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+			OrgId:                 otherOrg.GetOrganizationId(),
+			UserLoginMustBeDomain: false,
+		})
+		require.NoError(t, err)
+		otherUsername := integration.Username() + "@" + domain
+		otherUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), otherUsername, "")
+
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+		require.EventuallyWithT(t, func(collect *assert.CollectT) {
+			u, err := Instance.Client.UserV2.GetUserByID(CTX, &user.GetUserByIDRequest{UserId: otherUser.GetUserId()})
+			require.NoError(collect, err)
+			assert.NotEqual(collect, otherUsername, u.GetUser().GetPreferredLoginName())
+			assert.Contains(collect, u.GetUser().GetPreferredLoginName(), "@temporary.")
+		}, retryDuration, tick, "user not claimed in time")
+	})
+
+	t.Run("org owner is not allowed to add verified domain", func(t *testing.T) {
+		_, err := Client.AddOrganizationDomain(Instance.WithAuthorizationToken(CTX, integration.UserTypeOrgOwner), &org.AddOrganizationDomainRequest{
+			OrganizationId: Instance.DefaultOrg.GetId(),
+			Domain:         integration.DomainName(),
+			IsVerified:     true,
+		})
+		require.Equal(t, codes.PermissionDenied, status.Code(err))
+	})
+}
+
+func getOrganizationDomain(t assert.TestingT, orgID, domain string) *org.Domain {
+	res, err := Client.ListOrganizationDomains(CTX, &org.ListOrganizationDomainsRequest{
+		OrganizationId: orgID,
+	})
+	if !assert.NoError(t, err) {
+		return nil
+	}
+	for _, d := range res.GetDomains() {
+		if d.GetDomain() == domain {
+			return d
+		}
+	}
+	return nil
+}
+
+func awaitOrganizationDomainVerified(t *testing.T, orgID, domain string) {
+	retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		got := getOrganizationDomain(collect, orgID, domain)
+		if assert.NotNil(collect, got) {
+			assert.True(collect, got.GetIsVerified())
+		}
+	}, retryDuration, tick, "domain not verified in time")
 }
 
 func TestServer_DeleteOrganizationDomain(t *testing.T) {
