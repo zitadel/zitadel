@@ -13,6 +13,7 @@ type mockEventStore struct {
 	instanceIDsResponse [][]string
 	instanceIDCounter   int
 	filterResponse      [][]eventstore.Event
+	filterQueries       []*eventstore.SearchQueryBuilder
 	filterCounter       int
 	pushResponse        [][]eventstore.Event
 	pushCounter         int
@@ -33,6 +34,7 @@ func (m *mockEventStore) InstanceIDs(ctx context.Context, query *eventstore.Sear
 }
 
 func (m *mockEventStore) Filter(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+	m.filterQueries = append(m.filterQueries, queryFactory)
 	m.filterCounter++
 	return m.filterResponse[m.filterCounter-1], nil
 }

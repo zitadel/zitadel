@@ -18,6 +18,7 @@ import (
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	es_repo_mock "github.com/zitadel/zitadel/internal/eventstore/repository/mock"
+	"github.com/zitadel/zitadel/internal/notification/channels"
 	"github.com/zitadel/zitadel/internal/notification/channels/email"
 	channel_mock "github.com/zitadel/zitadel/internal/notification/channels/mock"
 	"github.com/zitadel/zitadel/internal/notification/channels/sms"
@@ -108,7 +109,7 @@ func Test_userNotifier_reduceNotificationRequested(t *testing.T) {
 				}
 				codeAlg, code := cryptoValue(t, ctrl, "testcode")
 				expectTemplateWithNotifyUserQueries(queries, givenTemplate)
-				commands.EXPECT().InviteCodeSent(gomock.Any(), userID, orgID).Return(nil)
+				commands.EXPECT().InviteCodeSent(gomock.Any(), userID, orgID, senders.DeliveryInfo{ProviderID: "emailProviderID"}).Return(nil)
 				return fieldsWorker{
 						queries:  queries,
 						commands: commands,
@@ -117,6 +118,55 @@ func Test_userNotifier_reduceNotificationRequested(t *testing.T) {
 						}),
 						userDataCrypto: codeAlg,
 						now:            testNow,
+					},
+					argsWorker{
+						job: &river.Job[*notification.Request]{
+							JobRow: &rivertype.JobRow{
+								CreatedAt: time.Now(),
+							},
+							Args: &notification.Request{
+								Aggregate: &eventstore.Aggregate{
+									InstanceID:    instanceID,
+									ID:            userID,
+									ResourceOwner: orgID,
+								},
+								UserID:                        userID,
+								UserResourceOwner:             orgID,
+								TriggeredAtOrigin:             eventOrigin,
+								EventType:                     user.HumanInviteCodeAddedType,
+								MessageType:                   domain.InviteUserMessageType,
+								NotificationType:              domain.NotificationTypeEmail,
+								URLTemplate:                   fmt.Sprintf("%s/ui/login/user/invite?userID=%s&loginname={{.LoginName}}&code={{.Code}}&orgID=%s&authRequestID=%s", eventOrigin, userID, orgID, authRequestID),
+								CodeExpiry:                    1 * time.Hour,
+								Code:                          code,
+								UnverifiedNotificationChannel: true,
+								IsOTP:                         false,
+								RequiresPreviousDomain:        false,
+								Args: &domain.NotificationArguments{
+									ApplicationName: "APP",
+								},
+							},
+						},
+					},
+					w
+			},
+		},
+		{
+			name: "send suppressed (email, reserved recipient domain)",
+			test: func(ctrl *gomock.Controller, queries *mock.MockQueries, commands *mock.MockCommands) (f fieldsWorker, a argsWorker, w wantWorker) {
+				// no message is expected, but the notification is set to sent and flagged
+				codeAlg, code := cryptoValue(t, ctrl, "testcode")
+				expectTemplateWithReservedNotifyUserQueries(queries, "{{.LogoURL}}")
+				commands.EXPECT().InviteCodeSent(gomock.Any(), userID, orgID, senders.DeliveryInfo{DeliverySuppressed: true}).Return(nil)
+				return fieldsWorker{
+						queries:  queries,
+						commands: commands,
+						es: eventstore.NewEventstore(&eventstore.Config{
+							Querier: es_repo_mock.NewRepo(t).MockQuerier,
+						}),
+						userDataCrypto: codeAlg,
+						now:            testNow,
+						smtpRules:      suppressReservedRecipientDomainsRules(t),
 					},
 					argsWorker{
 						job: &river.Job[*notification.Request]{
@@ -227,7 +277,7 @@ func Test_userNotifier_reduceNotificationRequested(t *testing.T) {
 					TriggeringEventType: user.UserDomainClaimedType,
 				}
 				expectTemplateWithNotifyUserQueries(queries, givenTemplate)
-				commands.EXPECT().UserDomainClaimedSent(gomock.Any(), orgID, userID).Return(nil)
+				commands.EXPECT().UserDomainClaimedSent(gomock.Any(), orgID, userID, senders.DeliveryInfo{ProviderID: "emailProviderID"}).Return(nil)
 				return fieldsWorker{
 						queries:  queries,
 						commands: commands,
@@ -306,6 +356,155 @@ func Test_userNotifier_reduceNotificationRequested(t *testing.T) {
 									InstanceID:    instanceID,
 									ID:            notificationID,
 									ResourceOwner: instanceID,
+								},
+								UserID:                        userID,
+								UserResourceOwner:             orgID,
+								TriggeredAtOrigin:             eventOrigin,
+								EventType:                     user.HumanInviteCodeAddedType,
+								MessageType:                   domain.InviteUserMessageType,
+								NotificationType:              domain.NotificationTypeEmail,
+								URLTemplate:                   fmt.Sprintf("%s/ui/login/user/invite?userID=%s&loginname={{.LoginName}}&code={{.Code}}&orgID=%s&authRequestID=%s", eventOrigin, userID, orgID, authRequestID),
+								CodeExpiry:                    1 * time.Hour,
+								Code:                          code,
+								UnverifiedNotificationChannel: true,
+								IsOTP:                         false,
+								RequiresPreviousDomain:        false,
+								Args: &domain.NotificationArguments{
+									ApplicationName: "APP",
+								},
+							},
+						},
+					},
+					w
+			},
+		},
+		{
+			name: "send rejected, stated on the aggregate and canceled",
+			test: func(ctrl *gomock.Controller, queries *mock.MockQueries, commands *mock.MockCommands) (f fieldsWorker, a argsWorker, w wantWorker) {
+				givenTemplate := "{{.LogoURL}}"
+				expectContent := fmt.Sprintf("%s%s/%s/%s", eventOrigin, assetsPath, policyID, logoURL)
+				w.message = &messages.Email{
+					Recipients:          []string{lastEmail},
+					Subject:             "Invitation to APP",
+					Content:             expectContent,
+					TriggeringEventType: user.HumanInviteCodeAddedType,
+				}
+				w.sendError = channels.NewRejectedError(channels.RejectionReasonLimitExceeded, "emailProviderID")
+				w.err = func(tt assert.TestingT, err error, i ...interface{}) bool {
+					// the job is canceled, so it is not retried
+					return errors.Is(err, new(river.JobCancelError))
+				}
+				// no sent event, the rejection is stated instead
+				commands.EXPECT().NotificationRejected(gomock.Any(),
+					&eventstore.Aggregate{
+						InstanceID:    instanceID,
+						ID:            userID,
+						Type:          user.AggregateType,
+						ResourceOwner: orgID,
+					},
+					channels.Rejection{
+						TriggeringEventType: user.HumanInviteCodeAddedType,
+						Reason:              channels.RejectionReasonLimitExceeded,
+						ProviderID:          "emailProviderID",
+					},
+				).Return(nil)
+				codeAlg, code := cryptoValue(t, ctrl, "testcode")
+				expectTemplateWithNotifyUserQueries(queries, givenTemplate)
+				return fieldsWorker{
+						queries:  queries,
+						commands: commands,
+						es: eventstore.NewEventstore(&eventstore.Config{
+							Querier: es_repo_mock.NewRepo(t).MockQuerier,
+						}),
+						userDataCrypto: codeAlg,
+						now:            testNow,
+						backOff:        testBackOff,
+					},
+					argsWorker{
+						job: &river.Job[*notification.Request]{
+							JobRow: &rivertype.JobRow{
+								ID:        1,
+								CreatedAt: time.Now(),
+							},
+							Args: &notification.Request{
+								// like the reducers, the request states the aggregate of the triggering event
+								Aggregate: &eventstore.Aggregate{
+									InstanceID:    instanceID,
+									ID:            userID,
+									Type:          user.AggregateType,
+									ResourceOwner: orgID,
+								},
+								UserID:                        userID,
+								UserResourceOwner:             orgID,
+								TriggeredAtOrigin:             eventOrigin,
+								EventType:                     user.HumanInviteCodeAddedType,
+								MessageType:                   domain.InviteUserMessageType,
+								NotificationType:              domain.NotificationTypeEmail,
+								URLTemplate:                   fmt.Sprintf("%s/ui/login/user/invite?userID=%s&loginname={{.LoginName}}&code={{.Code}}&orgID=%s&authRequestID=%s", eventOrigin, userID, orgID, authRequestID),
+								CodeExpiry:                    1 * time.Hour,
+								Code:                          code,
+								UnverifiedNotificationChannel: true,
+								IsOTP:                         false,
+								RequiresPreviousDomain:        false,
+								Args: &domain.NotificationArguments{
+									ApplicationName: "APP",
+								},
+							},
+						},
+					},
+					w
+			},
+		},
+		{
+			name: "limit exceeded, nothing sent, stated on the aggregate and canceled",
+			test: func(ctrl *gomock.Controller, queries *mock.MockQueries, commands *mock.MockCommands) (f fieldsWorker, a argsWorker, w wantWorker) {
+				givenTemplate := "{{.LogoURL}}"
+				w.err = func(tt assert.TestingT, err error, i ...interface{}) bool {
+					// the job is canceled, so it is not retried
+					return errors.Is(err, new(river.JobCancelError))
+				}
+				// no sent event, the rejection is stated instead
+				commands.EXPECT().NotificationRejected(gomock.Any(),
+					&eventstore.Aggregate{
+						InstanceID:    instanceID,
+						ID:            userID,
+						Type:          user.AggregateType,
+						ResourceOwner: orgID,
+					},
+					channels.Rejection{
+						TriggeringEventType: user.HumanInviteCodeAddedType,
+						Reason:              channels.RejectionReasonLimitExceeded,
+						ProviderID:          "emailProviderID",
+					},
+				).Return(nil)
+				codeAlg, code := cryptoValue(t, ctrl, "testcode")
+				expectTemplateWithNotifyUserQueries(queries, givenTemplate)
+				return fieldsWorker{
+						queries:  queries,
+						commands: commands,
+						es: eventstore.NewEventstore(&eventstore.Config{
+							Querier: es_repo_mock.NewRepo(t).MockQuerier,
+						}),
+						userDataCrypto: codeAlg,
+						now:            testNow,
+						backOff:        testBackOff,
+						// the instance already sent as many emails as the rule allows
+						smtpRules:  limitRules(t),
+						sentEmails: 10,
+					},
+					argsWorker{
+						job: &river.Job[*notification.Request]{
+							JobRow: &rivertype.JobRow{
+								ID:        1,
+								CreatedAt: time.Now(),
+							},
+							Args: &notification.Request{
+								// like the reducers, the request states the aggregate of the triggering event
+								Aggregate: &eventstore.Aggregate{
+									InstanceID:    instanceID,
+									ID:            userID,
+									Type:          user.AggregateType,
+									ResourceOwner: orgID,
 								},
 								UserID:                        userID,
 								UserResourceOwner:             orgID,
@@ -436,8 +635,10 @@ func newNotificationWorker(t *testing.T, ctrl *gomock.Controller, queries *mock.
 			nil,
 		),
 		channels: &notificationChannels{
-			Chain: *senders.ChainChannels(channel),
-			EmailConfig: &email.Config{
+			Chain:      *senders.ChainChannels(channel),
+			SMTPRules:  f.smtpRules,
+			sentEmails: f.sentEmails,
+			emailConfig: &email.Config{
 				ProviderConfig: &email.Provider{
 					ID:          "emailProviderID",
 					Description: "description",

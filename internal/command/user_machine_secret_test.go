@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -98,6 +99,18 @@ func TestCommandSide_GenerateMachineSecret(t *testing.T) {
 							),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
 					expectPush(
 						user.NewMachineSecretSetEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -115,6 +128,206 @@ func TestCommandSide_GenerateMachineSecret(t *testing.T) {
 			res: res{
 				want: &domain.ObjectDetails{
 					ResourceOwner: "org1",
+				},
+				secret: &GenerateMachineSecret{
+					ClientSecret: "secret",
+				},
+			},
+		},
+		{
+			name: "user created again in another organization, error",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+				),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				resourceOwner: "org2",
+				set:           &GenerateMachineSecret{},
+			},
+			res: res{
+				err: func(err error) bool {
+					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Pq7xd", "Errors.User.IDAmbiguous"))
+				},
+			},
+		},
+		{
+			name: "user created again in another organization after the first organization was removed, secret generated",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+					),
+					expectPush(
+						user.NewMachineSecretSetEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"secret",
+						),
+					),
+				),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				resourceOwner: "org2",
+				set:           &GenerateMachineSecret{},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
+				},
+				secret: &GenerateMachineSecret{
+					ClientSecret: "secret",
+				},
+			},
+		},
+		{
+			name: "user created in four organizations and the first three removed, secret generated",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+						machineAddedEventWithPosition("user1", "org3", 5),
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+						orgRemovedEventWithPosition("org2", 4),
+						orgRemovedEventWithPosition("org3", 6),
+					),
+					expectPush(
+						user.NewMachineSecretSetEvent(context.Background(),
+							&user.NewAggregate("user1", "org4").Aggregate,
+							"secret",
+						),
+					),
+				),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				resourceOwner: "org4",
+				set:           &GenerateMachineSecret{},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org4",
+				},
+				secret: &GenerateMachineSecret{
+					ClientSecret: "secret",
+				},
+			},
+		},
+		{
+			name: "user removed and created again in another organization, secret generated",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewUserRemovedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"user1",
+								nil,
+								true,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"user1",
+								"username",
+								"user",
+								false,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectPush(
+						user.NewMachineSecretSetEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"secret",
+						),
+					),
+				),
+			},
+			args: args{
+				ctx:           context.Background(),
+				userID:        "user1",
+				resourceOwner: "org2",
+				set:           &GenerateMachineSecret{},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
 				},
 				secret: &GenerateMachineSecret{
 					ClientSecret: "secret",

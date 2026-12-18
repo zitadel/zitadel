@@ -52,6 +52,14 @@ func (c *Commands) EnsureDCRProject(ctx context.Context, resourceOwner string) (
 	if err != nil {
 		return "", err
 	}
+	// the write model only sees this organization, but another organization may already use the generated ID
+	inEffect, err := creationsInEffect(ctx, c.eventstore.Filter, project.AggregateType, projectID, project.ProjectRemovedType, []eventstore.EventType{project.ProjectAddedType}, 1) //nolint:staticcheck
+	if err != nil {
+		return "", err
+	}
+	if inEffect > 0 {
+		return "", zerrors.ThrowAlreadyExists(nil, "COMMAND-Ahx4e", "Errors.Project.AlreadyExisting")
+	}
 	events := []eventstore.Command{
 		project.NewProjectAddedEvent(
 			ctx,
