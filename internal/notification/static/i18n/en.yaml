@@ -3,7 +3,7 @@ InitCode:
   PreHeader: Initialize User
   Subject: Initialize User
   Greeting: Hello {{.DisplayName}},
-  Text: This user was created. Use the username {{.PreferredLoginName}} to login. Please click the button below to finish the initialization process. (Code {{.Code}}) If you didn't ask for this mail, please ignore it.
+  Text: This user was created. Use the username {{.PreferredLoginName}} to login. Please click the button below to finish the initialization process.<br>(Code <strong>{{.Code}}</strong>)<br>If you didn't ask for this mail, please ignore it.
   ButtonText: Finish initialization
 PasswordReset:
   Title: Reset password
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: Verify email
   Subject: Verify email
   Greeting: Hello {{.DisplayName}},
-  Text: A new email has been added. Please use the button below to verify your email. (Code {{.Code}}) If you didn't add a new email, please ignore this email.
+  Text: A new email has been added. Please use the button below to verify your email.<br>(Code <strong>{{.Code}}</strong>)<br>If you didn't add a new email, please ignore this email.
   ButtonText: Verify email
 VerifyPhone:
   Title: Verify phone
@@ -64,5 +64,5 @@ InviteUser:
   PreHeader: Invitation to {{.ApplicationName}}
   Subject: Invitation to {{.ApplicationName}}
   Greeting: Hello {{.DisplayName}},
-  Text: Your user has been invited to {{.ApplicationName}}. Please click the button below to finish the invite process. If you didn't ask for this mail, please ignore it.
+  Text: Your user has been invited to {{.ApplicationName}}. Please click the button below to finish the invite process.<br>(Code <strong>{{.Code}}</strong>)<br>If you didn't ask for this mail, please ignore it.
   ButtonText: Accept invite
