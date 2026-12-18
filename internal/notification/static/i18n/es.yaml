@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inicializar usuario"
   Subject: "Inicializar usuario"
   Greeting: "Hola {{.DisplayName}},"
-  Text: "Este usuario fue creado en Zitadel. Utiliza el nombre de usuario {{.PreferredLoginName}} para iniciar sesión. Por favor, haz clic en el botón más abajo para finalizar el proceso de inicialización. (Código {{.Code}}) Si no solicitaste este correo electrónico, por favor ignóralo."
+  Text: "Este usuario fue creado en Zitadel. Utiliza el nombre de usuario {{.PreferredLoginName}} para iniciar sesión. Por favor, haz clic en el botón más abajo para finalizar el proceso de inicialización.<br>(Código <strong>{{.Code}}</strong>)<br>Si no solicitaste este correo electrónico, por favor ignóralo."
   ButtonText: "Finalizar inicialización"
 PasswordReset:
   Title: "Zitadel - Restablecer contraseña"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verificar correo electrónico"
   Subject: "Verificar correo electrónico"
   Greeting: "Hola {{.DisplayName}},"
-  Text: "Se ha añadido una nueva dirección de correo electrónico. Por favor, usa el botón más abajo para verificar tu correo electrónico. (Código {{.Code}}) Si no añadiste una nueva dirección de correo electrónico, por favor ignora este correo."
+  Text: "Se ha añadido una nueva dirección de correo electrónico. Por favor, usa el botón más abajo para verificar tu correo electrónico.<br>(Código <strong>{{.Code}}</strong>)<br>Si no añadiste una nueva dirección de correo electrónico, por favor ignora este correo."
   ButtonText: "Verificar correo electrónico"
 VerifyPhone:
   Title: "Zitadel - Verificar teléfono"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Invitación a {{.ApplicationName}}"
   Subject: "Invitación a {{.ApplicationName}}"
   Greeting: "Hola {{.DisplayName}},"
-  Text: "Tu usuario ha sido invitado a {{.ApplicationName}}. Haz clic en el botón de abajo para finalizar el proceso de invitación. (Código {{.Code}}) Si no solicitaste este correo electrónico, por favor ignóralo."
+  Text: "Tu usuario ha sido invitado a {{.ApplicationName}}. Haz clic en el botón de abajo para finalizar el proceso de invitación.<br>(Código <strong>{{.Code}}</strong>)<br>Si no solicitaste este correo electrónico, por favor ignóralo."
   ButtonText: "Aceptar invitación"

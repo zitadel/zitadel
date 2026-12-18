@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Gebruiker Initialiseren"
   Subject: "Gebruiker Initialiseren"
   Greeting: "Hallo {{.DisplayName}},"
-  Text: "Deze gebruiker is aangemaakt. Gebruik de gebruikersnaam {{.PreferredLoginName}} om in te loggen. Klik op de knop hieronder om het initialisatieproces te voltooien. (Code {{.Code}}) Als u niet om deze mail heeft gevraagd, negeer deze dan."
+  Text: "Deze gebruiker is aangemaakt. Gebruik de gebruikersnaam {{.PreferredLoginName}} om in te loggen. Klik op de knop hieronder om het initialisatieproces te voltooien.<br>(Code <strong>{{.Code}}</strong>)<br>Als u niet om deze mail heeft gevraagd, negeer deze dan."
   ButtonText: "Voltooi initialisatie"
 PasswordReset:
   Title: "Wachtwoord resetten"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verifieer email"
   Subject: "Verifieer email"
   Greeting: "Hallo {{.DisplayName}},"
-  Text: "Er is een nieuwe email toegevoegd. Gebruik de knop hieronder om uw email te verifiëren. (Code {{.Code}}) Als u geen nieuwe email heeft toegevoegd, negeer deze email dan."
+  Text: "Er is een nieuwe email toegevoegd. Gebruik de knop hieronder om uw email te verifiëren.<br>(Code <strong>{{.Code}}</strong>)<br>Als u geen nieuwe email heeft toegevoegd, negeer deze email dan."
   ButtonText: "Verifieer email"
 VerifyPhone:
   Title: "Verifieer telefoon"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Uitnodiging voor {{.ApplicationName}}"
   Subject: "Uitnodiging voor {{.ApplicationName}}"
   Greeting: "Hallo {{.DisplayName}},"
-  Text: "Uw gebruiker is uitgenodigd voor {{.ApplicationName}}. Klik op de onderstaande knop om het uitnodigingsproces te voltooien. (Code {{.Code}}) Als u deze e-mail niet hebt aangevraagd, negeer deze dan."
+  Text: "Uw gebruiker is uitgenodigd voor {{.ApplicationName}}. Klik op de onderstaande knop om het uitnodigingsproces te voltooien.<br>(Code <strong>{{.Code}}</strong>)<br>Als u deze e-mail niet hebt aangevraagd, negeer deze dan."
   ButtonText: "Uitnodiging accepteren"

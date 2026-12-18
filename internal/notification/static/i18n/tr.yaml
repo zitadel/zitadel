@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Kullanıcıyı Başlat"
   Subject: "Kullanıcıyı Başlat"
   Greeting: "Merhaba {{.DisplayName}},"
-  Text: "Bu kullanıcı oluşturuldu. Giriş yapmak için {{.PreferredLoginName}} kullanıcı adını kullanın. Başlatma işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın. (Kod {{.Code}}) Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
+  Text: "Bu kullanıcı oluşturuldu. Giriş yapmak için {{.PreferredLoginName}} kullanıcı adını kullanın. Başlatma işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın.<br>(Kod <strong>{{.Code}}</strong>)<br>Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
   ButtonText: "Başlatmayı tamamla"
 PasswordReset:
   Title: "Şifre sıfırla"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "E-postayı doğrula"
   Subject: "E-postayı doğrula"
   Greeting: "Merhaba {{.DisplayName}},"
-  Text: "Yeni bir e-posta adresi eklendi. E-posta adresinizi doğrulamak için lütfen aşağıdaki düğmeyi kullanın. (Kod {{.Code}}) Yeni bir e-posta eklemediyseniz, lütfen bu e-postayı görmezden gelin."
+  Text: "Yeni bir e-posta adresi eklendi. E-posta adresinizi doğrulamak için lütfen aşağıdaki düğmeyi kullanın.<br>(Kod <strong>{{.Code}}</strong>)<br>Yeni bir e-posta eklemediyseniz, lütfen bu e-postayı görmezden gelin."
   ButtonText: "E-postayı doğrula"
 VerifyPhone:
   Title: "Telefonu doğrula"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}} için davet"
   Subject: "{{.ApplicationName}} için davet"
   Greeting: "Merhaba {{.DisplayName}},"
-  Text: "Kullanıcınız {{.ApplicationName}} uygulamasına davet edildi. Davet işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın. (Kod {{.Code}}) Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
+  Text: "Kullanıcınız {{.ApplicationName}} uygulamasına davet edildi. Davet işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın.<br>(Kod <strong>{{.Code}}</strong>)<br>Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
   ButtonText: "Daveti kabul et"

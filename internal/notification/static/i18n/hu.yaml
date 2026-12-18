@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Felhasználó Inicializálása"
   Subject: "Felhasználó Inicializálása"
   Greeting: "Kedves {{.DisplayName}},"
-  Text: "Ez a felhasználó létre lett hozva. Használd a {{.PreferredLoginName}} felhasználónevet a bejelentkezéshez. Kérlek, kattints az alábbi gombra az inicializálási folyamat befejezéséhez. (Kód: {{.Code}}) Ha nem te kérted ezt az e-mailt, kérlek, hagyd figyelmen kívül."
+  Text: "Ez a felhasználó létre lett hozva. Használd a {{.PreferredLoginName}} felhasználónevet a bejelentkezéshez. Kérlek, kattints az alábbi gombra az inicializálási folyamat befejezéséhez.<br>(Kód: <strong>{{.Code}}</strong>)<br>Ha nem te kérted ezt az e-mailt, kérlek, hagyd figyelmen kívül."
   ButtonText: "Inicializálás befejezése"
 PasswordReset:
   Title: "Jelszó visszaállítása"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "E-mail megerősítése"
   Subject: "E-mail megerősítése"
   Greeting: "Kedves {{.DisplayName}},"
-  Text: "Egy új e-mail hozzá lett adva. Kérjük, használd az alábbi gombot az e-mail címed megerősítéséhez. (Kód: {{.Code}}) Ha nem adtál hozzá új e-mail címet, kérjük, hagyd figyelmen kívül ezt az e-mailt."
+  Text: "Egy új e-mail hozzá lett adva. Kérjük, használd az alábbi gombot az e-mail címed megerősítéséhez.<br>(Kód: <strong>{{.Code}}</strong>)<br>Ha nem adtál hozzá új e-mail címet, kérjük, hagyd figyelmen kívül ezt az e-mailt."
   ButtonText: "E-mail megerősítése"
 VerifyPhone:
   Title: "Telefon megerősítése"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Meghívás a(z) {{.ApplicationName}} szolgáltatásba"
   Subject: "Meghívás a(z) {{.ApplicationName}} szolgáltatásba"
   Greeting: "Kedves {{.DisplayName}},"
-  Text: "Felhasználódat meghívták a(z) {{.ApplicationName}} szolgáltatásba. Kérlek, kattints az alábbi gombra a meghívás folyamatának befejezéséhez. (Kód: {{.Code}}) Ha nem kérted ezt az e-mailt, kérlek hagyd figyelmen kívül."
+  Text: "Felhasználódat meghívták a(z) {{.ApplicationName}} szolgáltatásba. Kérlek, kattints az alábbi gombra a meghívás folyamatának befejezéséhez.<br>(Kód: <strong>{{.Code}}</strong>)<br>Ha nem kérted ezt az e-mailt, kérlek hagyd figyelmen kívül."
   ButtonText: "Meghívás elfogadása"

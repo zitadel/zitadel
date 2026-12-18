@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "初始化用户"
   Subject: "初始化用户"
   Greeting: "你好 {{.DisplayName}},"
-  Text: "此用户是在 Zitadel 中创建的。使用用户名 {{.PreferredLoginName}} 登录。请单击下面的按钮完成初始化过程。（代码 {{.Code}}）如果不是您本人操作，请忽略它。"
+  Text: "此用户是在 Zitadel 中创建的。使用用户名 {{.PreferredLoginName}} 登录。请单击下面的按钮完成初始化过程。<br>（代码 <strong>{{.Code}}</strong>）<br>如果不是您本人操作，请忽略它。"
   ButtonText: "完成初始化"
 PasswordReset:
   Title: "Zitadel - 重置密码"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "验证电子邮箱"
   Subject: "验证电子邮箱"
   Greeting: "你好 {{.DisplayName}},"
-  Text: "已添加新电子邮件。请使用下面的按钮来验证您的邮件。（验证码 {{.Code}}）如果不是您本人操作，请忽略此电子邮件。"
+  Text: "已添加新电子邮件。请使用下面的按钮来验证您的邮件。<br>（验证码 <strong>{{.Code}}</strong>）<br>如果不是您本人操作，请忽略此电子邮件。"
   ButtonText: "验证电子邮箱"
 VerifyPhone:
   Title: "Zitadel - 验证手机号码"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}}邀请"
   Subject: "{{.ApplicationName}}邀请"
   Greeting: "您好，{{.DisplayName}},"
-  Text: "您的用户已被邀请加入{{.ApplicationName}}。请点击下面的按钮完成邀请过程。（验证码 {{.Code}}）如果您没有请求此邮件，请忽略它。"
+  Text: "您的用户已被邀请加入{{.ApplicationName}}。请点击下面的按钮完成邀请过程。<br>（验证码 <strong>{{.Code}}</strong>）<br>如果您没有请求此邮件，请忽略它。"
   ButtonText: "接受邀请"

@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inicializar Usuário"
   Subject: "Inicializar Usuário"
   Greeting: "Olá {{.DisplayName}},"
-  Text: "Este usuário foi criado no Zitadel. Use o nome de usuário {{.PreferredLoginName}} para fazer login. Por favor, clique no botão abaixo para finalizar o processo de inicialização. (Código {{.Code}}) Se você não solicitou este e-mail, por favor, ignore-o."
+  Text: "Este usuário foi criado no Zitadel. Use o nome de usuário {{.PreferredLoginName}} para fazer login. Por favor, clique no botão abaixo para finalizar o processo de inicialização.<br>(Código <strong>{{.Code}}</strong>)<br>Se você não solicitou este e-mail, por favor, ignore-o."
   ButtonText: "Finalizar inicialização"
 PasswordReset:
   Title: "Zitadel - Redefinir senha"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verificar e-mail"
   Subject: "Verificar e-mail"
   Greeting: "Olá {{.DisplayName}},"
-  Text: "Um novo e-mail foi adicionado. Por favor, use o botão abaixo para verificar seu e-mail. (Código {{.Code}}) Se você não adicionou um novo e-mail, por favor, ignore este e-mail."
+  Text: "Um novo e-mail foi adicionado. Por favor, use o botão abaixo para verificar seu e-mail.<br>(Código <strong>{{.Code}}</strong>)<br>Se você não adicionou um novo e-mail, por favor, ignore este e-mail."
   ButtonText: "Verificar e-mail"
 VerifyPhone:
   Title: "Zitadel - Verificar telefone"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Convite para {{.ApplicationName}}"
   Subject: "Convite para {{.ApplicationName}}"
   Greeting: "Olá {{.DisplayName}},"
-  Text: "Seu usuário foi convidado para {{.ApplicationName}}. Clique no botão abaixo para concluir o processo de convite. (Código {{.Code}}) Se você não solicitou este e-mail, por favor, ignore-o."
+  Text: "Seu usuário foi convidado para {{.ApplicationName}}. Clique no botão abaixo para concluir o processo de convite.<br>(Código <strong>{{.Code}}</strong>)<br>Se você não solicitou este e-mail, por favor, ignore-o."
   ButtonText: "Aceitar convite"

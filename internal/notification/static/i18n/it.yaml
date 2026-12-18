@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inizializzare l'utente"
   Subject: "Inizializzare l'utente"
   Greeting: "Ciao {{.DisplayName}},"
-  Text: "Questo utente è stato creato in Zitadel. Usa il nome utente {{.PreferredLoginName}} per accedere. Per favore, clicca il pulsante per finire il processo di inizializzazione. (Codice {{.Code}}) Se non hai richiesto questa mail, per favore ignorala."
+  Text: "Questo utente è stato creato in Zitadel. Usa il nome utente {{.PreferredLoginName}} per accedere. Per favore, clicca il pulsante per finire il processo di inizializzazione.<br>(Codice <strong>{{.Code}}</strong>)<br>Se non hai richiesto questa mail, per favore ignorala."
   ButtonText: "Termina"
 PasswordReset:
   Title: "Zitadel - Ripristina la password"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verifica l'e-mail"
   Subject: "Verifica l'e-mail"
   Greeting: "Ciao {{.DisplayName}},"
-  Text: "È stata aggiunta una nuova email. Per favore fai clic sul pulsante per verificare la tua mail. (Codice {{.Code}}) Se non hai aggiunto una nuova email, ignora questa email."
+  Text: "È stata aggiunta una nuova email. Per favore fai clic sul pulsante per verificare la tua mail.<br>(Codice <strong>{{.Code}}</strong>)<br>Se non hai aggiunto una nuova email, ignora questa email."
   ButtonText: "Verifica"
 VerifyPhone:
   Title: "Zitadel - Verifica il telefono"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Invito a {{.ApplicationName}}"
   Subject: "Invito a {{.ApplicationName}}"
   Greeting: "Ciao {{.DisplayName}},"
-  Text: "Il tuo utente è stato invitato a {{.ApplicationName}}. Clicca sul pulsante qui sotto per completare il processo di invito. (Codice {{.Code}}) Se non hai richiesto questa email, ignorala."
+  Text: "Il tuo utente è stato invitato a {{.ApplicationName}}. Clicca sul pulsante qui sotto per completare il processo di invito.<br>(Codice <strong>{{.Code}}</strong>)<br>Se non hai richiesto questa email, ignorala."
   ButtonText: "Accetta invito"

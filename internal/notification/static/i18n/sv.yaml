@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Verifiera användare"
   Subject: "Verifiera användare"
   Greeting: "Hej {{.DisplayName}},"
-  Text: "Din användare har skapats. Använd användarnamnet {{.PreferredLoginName}} för att logga in. Klicka på knappen nedan för att genomföra verifieringsprocessen. (Kod {{.Code}}) Om du inte begärt det här meddelande, vänligen ignorera det."
+  Text: "Din användare har skapats. Använd användarnamnet {{.PreferredLoginName}} för att logga in. Klicka på knappen nedan för att genomföra verifieringsprocessen.<br>(Kod <strong>{{.Code}}</strong>)<br>Om du inte begärt det här meddelande, vänligen ignorera det."
   ButtonText: "Slutför verifiering"
 PasswordReset:
   Title: "Återställ lösenord"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verifiera e-post"
   Subject: "Verifiera e-post"
   Greeting: "Hej {{.DisplayName}},"
-  Text: "En ny e-postadress har lagts till. Använd knappen nedan för att verifiera din e-post. (Kod {{.Code}}) Om du inte lagt till en ny e-postadress, vänligen ignorera detta mail."
+  Text: "En ny e-postadress har lagts till. Använd knappen nedan för att verifiera din e-post.<br>(Kod <strong>{{.Code}}</strong>)<br>Om du inte lagt till en ny e-postadress, vänligen ignorera detta mail."
   ButtonText: "Verifiera e-post"
 VerifyPhone:
   Title: "Verifiera telefon"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Inbjudan till {{.ApplicationName}}"
   Subject: "Inbjudan till {{.ApplicationName}}"
   Greeting: "Hej {{.DisplayName}},"
-  Text: "Din användare har blivit inbjuden till {{.ApplicationName}}. Klicka på knappen nedan för att slutföra inbjudansprocessen. (Kod {{.Code}}) Om du inte har begärt detta e-postmeddelande, ignorera det."
+  Text: "Din användare har blivit inbjuden till {{.ApplicationName}}. Klicka på knappen nedan för att slutföra inbjudansprocessen.<br>(Kod <strong>{{.Code}}</strong>)<br>Om du inte har begärt detta e-postmeddelande, ignorera det."
   ButtonText: "Acceptera inbjudan"
