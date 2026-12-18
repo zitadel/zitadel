@@ -114,10 +114,11 @@ func instanceClause() string {
 	if isSystem {
 		return "WHERE instance_id <> ''"
 	}
-	for i := range instanceIDs {
-		instanceIDs[i] = "'" + instanceIDs[i] + "'"
+	quotedIDs := make([]string, len(instanceIDs))
+	for i, id := range instanceIDs {
+		quotedIDs[i] = "'" + id + "'"
 	}
 
 	// COPY does not allow parameters so we need to set them directly
-	return "WHERE instance_id IN (" + strings.Join(instanceIDs, ", ") + ")"
+	return "WHERE instance_id IN (" + strings.Join(quotedIDs, ", ") + ")"
 }
