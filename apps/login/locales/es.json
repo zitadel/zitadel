@@ -437,8 +437,6 @@
       "couldNotLoadAuthenticators": "No se pudieron cargar los autenticadores posibles",
       "couldNotCreateSession": "No se pudo crear la sesión",
       "noHostFound": "No se encontró el host",
-      "userAlreadyVerified": "¡El usuario ya está verificado!",
-      "couldNotResendInvite": "No se pudo reenviar la invitación",
       "inviteSendFailed": "No se pudo enviar el correo de invitación",
       "emailSendFailed": "No se pudo enviar el correo electrónico de verificación",
       "contextMissing": "Ocurrió un error. Por favor inténtelo de nuevo."

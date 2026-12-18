@@ -1,7 +1,7 @@
 "use server";
 
 import { idpTypeToIdentityProviderType, idpTypeToSlug } from "@/lib/idp";
-import { equalsIgnoreCase } from "@/lib/server/auth-utils";
+import { isAllowedLoginName } from "@/lib/server/auth-utils";
 import { addIdpFlowProof } from "@/lib/server/fingerprint";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { createLogger } from "@/lib/server/logger";
@@ -26,7 +26,8 @@ import {
   SearchUsersCommand,
   startIdentityProviderFlow,
 } from "@/lib/server/zitadel";
-import { PasskeysType } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
+import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
+import { LoginSettings, PasskeysType } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { IDPLink } from "@zitadel/proto/zitadel/user/v2/idp_pb";
 import { UserState } from "@zitadel/proto/zitadel/user/v2/user_pb";
 
@@ -61,6 +62,62 @@ export async function sendLoginname(command: SendLoginnameCommand) {
   // indistinguishable while protection applies.
   const ignoreUnknownUsernames = !!loginSettingsByContext.ignoreUnknownUsernames;
 
+  // Organization discovery by the domain of the login name. It depends on the entered login
+  // name only, so known and unknown users resolve to the same organization.
+  let discovery: Promise<{ organization: string; loginSettings: LoginSettings } | undefined> | undefined;
+  const discoverOrganization = () => {
+    discovery ??= (async () => {
+      const suffix = ORG_SUFFIX_REGEX.exec(command.loginName ?? "")?.[1];
+      if (!suffix) {
+        return undefined;
+      }
+
+      // this just returns orgs where the suffix is set as the Organization Domain
+      const orgs = await getOrgsByDomain({ serviceConfig, domain: suffix });
+      const organization = orgs.result && orgs.result.length === 1 ? orgs.result[0].id : undefined;
+      if (!organization) {
+        logger.debug("No single org found for discovery");
+        return undefined;
+      }
+
+      const loginSettings = await getLoginSettings({ serviceConfig, organization });
+      if (!loginSettings?.allowDomainDiscovery) {
+        logger.debug("Org does not allow domain discovery");
+        return undefined;
+      }
+
+      return { organization, loginSettings };
+    })();
+
+    return discovery;
+  };
+
+  const passwordStep = (loginName: string, organization?: string) => {
+    const params = new URLSearchParams({ loginName });
+
+    if (command.requestId) {
+      params.append("requestId", command.requestId);
+    }
+
+    if (organization) {
+      params.append("organization", organization);
+    }
+
+    return { redirect: "/password?" + params };
+  };
+
+  // The answer for an unknown user, and for every known user that must not be told apart from
+  // one: the given error, or the password step while enumeration protection applies. That
+  // redirect must not depend on anything but the request.
+  const answerAsUnknownUser = async (messageKey: Parameters<typeof t>[0] = "errors.userNotFound") => {
+    if (!ignoreUnknownUsernames) {
+      return { error: t(messageKey) };
+    }
+
+    logger.debug("ignoreUnknownUsernames is true, redirecting to password");
+    return passwordStep(command.loginName, command.organization ?? (await discoverOrganization())?.organization);
+  };
+
   let searchUsersRequest: SearchUsersCommand = {
     serviceConfig,
     searchValue: command.loginName,
@@ -79,7 +136,8 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
   if ("error" in searchResult && searchResult.error) {
     logger.debug("searchUsers returned error, returning early", { error: searchResult.error });
-    return searchResult;
+    // e.g. more than one user matches: an unknown user would never get this error
+    return ignoreUnknownUsernames ? answerAsUnknownUser() : searchResult;
   }
 
   if (!("result" in searchResult)) {
@@ -95,27 +153,6 @@ export async function sendLoginname(command: SendLoginnameCommand) {
   if (users.length === 0) {
     logger.debug("No users found, will proceed with org discovery");
   }
-
-  const preventUserEnumeration = (organization: string | undefined) => {
-    if (ignoreUnknownUsernames) {
-      logger.debug("ignoreUnknownUsernames is true, redirecting to password");
-      const paramsPasswordDefault = new URLSearchParams({
-        loginName: command.loginName,
-      });
-
-      if (command.requestId) {
-        paramsPasswordDefault.append("requestId", command.requestId);
-      }
-
-      if (organization) {
-        paramsPasswordDefault.append("organization", organization);
-      }
-
-      return { redirect: "/password?" + paramsPasswordDefault };
-    }
-
-    return { error: t("errors.userNotFound") };
-  };
 
   // With an org domain suffix the user types only the local part, so put the
   // login name back together for the checks below and for the IdP login hint.
@@ -270,10 +307,7 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
   if (users.length > 1) {
     logger.debug("multiple users found, returning error");
-    if (ignoreUnknownUsernames) {
-      return preventUserEnumeration(command.organization);
-    }
-    return { error: t("errors.moreThanOneUserFound") };
+    return answerAsUnknownUser("errors.moreThanOneUserFound");
   } else if (users.length == 1 && users[0].userId) {
     const user = users[0];
     const userId = users[0].userId;
@@ -283,37 +317,22 @@ export async function sendLoginname(command: SendLoginnameCommand) {
     const humanUser = users[0].type.case === "human" ? users[0].type.value : undefined;
 
     // recheck login settings after user discovery, as the search might have been done without org scope
-    if (userLoginSettings?.disableLoginWithEmail && userLoginSettings?.disableLoginWithPhone) {
-      if (!equalsIgnoreCase(user.preferredLoginName, concatLoginname)) {
-        return preventUserEnumeration(command.organization);
-      }
-    } else if (userLoginSettings?.disableLoginWithEmail) {
-      if (
-        !equalsIgnoreCase(user.preferredLoginName, concatLoginname) &&
-        !equalsIgnoreCase(humanUser?.phone?.phone, command.loginName)
-      ) {
-        return preventUserEnumeration(command.organization);
-      }
-    } else if (userLoginSettings?.disableLoginWithPhone) {
-      if (
-        !equalsIgnoreCase(user.preferredLoginName, concatLoginname) &&
-        !equalsIgnoreCase(humanUser?.email?.email, command.loginName)
-      ) {
-        return preventUserEnumeration(command.organization);
-      }
+    if (
+      !isAllowedLoginName({
+        user,
+        loginName: command.loginName,
+        preferredLoginName: concatLoginname,
+        loginSettings: userLoginSettings,
+      })
+    ) {
+      return answerAsUnknownUser();
     }
 
-    // Only create a session (and its cookie) when enumeration protection does not
-    // apply: with protection on, known and unknown users must be indistinguishable,
-    // and the /password page must not be able to tell the difference either.
-    let session;
-    if (!ignoreUnknownUsernames) {
-      const checks = create(ChecksSchema, {
-        user: { search: { case: "userId", value: userId } },
-      });
-
-      const sessionOrError = await createSessionAndUpdateCookie({
-        checks,
+    const createSession = () =>
+      createSessionAndUpdateCookie({
+        checks: create(ChecksSchema, {
+          user: { search: { case: "userId", value: userId } },
+        }),
         requestId: command.requestId,
       }).catch((error) => {
         if (isClassifiedError(error) && error.message?.includes("Errors.User.NotActive")) {
@@ -321,6 +340,13 @@ export async function sendLoginname(command: SendLoginnameCommand) {
         }
         throw error;
       });
+
+    // Only create a session (and its cookie) up front when enumeration protection does not
+    // apply: with protection on, known and unknown users must be indistinguishable,
+    // and the /password page must not be able to tell the difference either.
+    let session: Session | undefined;
+    if (!ignoreUnknownUsernames) {
+      const sessionOrError = await createSession();
 
       if ("error" in sessionOrError) {
         return sessionOrError;
@@ -333,42 +359,56 @@ export async function sendLoginname(command: SendLoginnameCommand) {
       return { error: t("errors.couldNotCreateSession") };
     }
 
-    // LoginName to expose in redirect URLs: while enumeration protection applies,
-    // echo the raw input so known and unknown users stay indistinguishable; otherwise
-    // use the session's loginName so the next page can match the session cookie
-    // (falling back to the user's preferred login name).
-    const redirectLoginName = ignoreUnknownUsernames
-      ? command.loginName
-      : (session?.factors?.user?.loginName ?? user.preferredLoginName);
-
     // TODO: check if handling of userstate INITIAL is needed
     if (user.state === UserState.INITIAL) {
-      if (ignoreUnknownUsernames) {
-        return preventUserEnumeration(command.organization);
-      }
-      return { error: t("errors.initialUserNotSupported") };
+      return answerAsUnknownUser("errors.initialUserNotSupported");
     }
 
     // Resolve organization from command or session
     let organization = command.organization ?? session?.factors?.user?.organizationId ?? user.details?.resourceOwner;
 
     if (ignoreUnknownUsernames) {
-      organization = command.organization;
-      if (!organization && ORG_SUFFIX_REGEX.test(command.loginName)) {
-        const matched = ORG_SUFFIX_REGEX.exec(command.loginName);
-        const suffix = matched?.[1] ?? "";
-        const orgs = await getOrgsByDomain({ serviceConfig, domain: suffix });
-
-        if (orgs.result && orgs.result.length === 1) {
-          const orgToCheckForDiscovery = orgs.result[0].id;
-          const orgLoginSettings = await getLoginSettings({ serviceConfig, organization: orgToCheckForDiscovery });
-
-          if (orgLoginSettings?.allowDomainDiscovery) {
-            organization = orgToCheckForDiscovery;
-          }
-        }
-      }
+      organization = command.organization ?? (await discoverOrganization())?.organization;
     }
+
+    // With enumeration protection exactly what an unknown user gets. Without it the login name of
+    // the session, so the next page can match the session cookie.
+    const toPasswordStep = () =>
+      ignoreUnknownUsernames
+        ? answerAsUnknownUser()
+        : passwordStep(session?.factors?.user?.loginName ?? user.preferredLoginName, organization);
+
+    // The passkey page requests its challenge on a session. Sending the user there already tells
+    // that the user exists, so the session is created here even while enumeration protection
+    // applies, instead of letting the passkey page create one from a bare login name.
+    const passkeyParams = async () => {
+      if (!session) {
+        const sessionOrError = await createSession();
+        if ("error" in sessionOrError) {
+          return sessionOrError;
+        }
+        session = sessionOrError.session;
+      }
+
+      const sessionUser = session.factors?.user;
+      if (!sessionUser?.loginName) {
+        return { error: t("errors.couldNotCreateSession") };
+      }
+
+      const params = new URLSearchParams({ loginName: sessionUser.loginName });
+
+      if (command.requestId) {
+        params.append("requestId", command.requestId);
+      }
+
+      // the session cookie is looked up by login name and organization of the user
+      const passkeyOrganization = command.organization ?? sessionUser.organizationId;
+      if (passkeyOrganization) {
+        params.append("organization", passkeyOrganization);
+      }
+
+      return { params };
+    };
 
     const methods = await listAuthenticationMethodTypes({
       serviceConfig,
@@ -385,6 +425,11 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
     // always resend invite or setup email if user has no primary auth method set
     if (!hasPrimaryMethod) {
+      // no mail and no verification step for a user an unknown one could be told apart from
+      if (ignoreUnknownUsernames) {
+        return answerAsUnknownUser();
+      }
+
       logger.debug("humanUser.email?.isVerified", {
         isVerified: humanUser?.email?.isVerified,
       });
@@ -433,56 +478,23 @@ export async function sendLoginname(command: SendLoginnameCommand) {
               return idpResp;
             }
 
-            if (ignoreUnknownUsernames) {
-              return preventUserEnumeration(command.organization);
-            }
-
-            return {
-              error: t("errors.localAuthenticationNotAllowed"),
-            };
+            return answerAsUnknownUser("errors.localAuthenticationNotAllowed");
           }
 
-          {
-            const paramsPassword = new URLSearchParams({
-              loginName: redirectLoginName,
-            });
-
-            if (organization) {
-              paramsPassword.append("organization", organization);
-            }
-
-            if (command.requestId) {
-              paramsPassword.append("requestId", command.requestId);
-            }
-
-            return {
-              redirect: "/password?" + paramsPassword,
-            };
-          }
+          return toPasswordStep();
 
         case AuthenticationMethodType.PASSKEY: // AuthenticationMethodType.AUTHENTICATION_METHOD_TYPE_PASSKEY
           if (userLoginSettings?.passkeysType === PasskeysType.NOT_ALLOWED || !userLoginSettings?.allowLocalAuthentication) {
-            if (ignoreUnknownUsernames) {
-              return preventUserEnumeration(command.organization);
-            }
-            return {
-              error: t("errors.passkeysNotAllowed"),
-            };
+            return answerAsUnknownUser("errors.passkeysNotAllowed");
           }
 
           {
-            const paramsPasskey = new URLSearchParams({
-              loginName: redirectLoginName,
-            });
-            if (command.requestId) {
-              paramsPasskey.append("requestId", command.requestId);
+            const passkey = await passkeyParams();
+            if ("error" in passkey) {
+              return passkey;
             }
 
-            if (organization) {
-              paramsPasskey.append("organization", organization);
-            }
-
-            return { redirect: "/passkey?" + paramsPasskey };
+            return { redirect: "/passkey?" + passkey.params };
           }
 
         case AuthenticationMethodType.IDP: {
@@ -503,20 +515,18 @@ export async function sendLoginname(command: SendLoginnameCommand) {
         userLoginSettings?.passkeysType !== PasskeysType.NOT_ALLOWED &&
         userLoginSettings?.allowLocalAuthentication
       ) {
-        const passkeyParams = new URLSearchParams({
-          loginName: redirectLoginName,
-          altPassword: `${methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD) && userLoginSettings?.allowLocalAuthentication}`, // show alternative password option only if allowed
-        });
-
-        if (command.requestId) {
-          passkeyParams.append("requestId", command.requestId);
+        const passkey = await passkeyParams();
+        if ("error" in passkey) {
+          return passkey;
         }
 
-        if (organization) {
-          passkeyParams.append("organization", organization);
-        }
+        // show alternative password option only if allowed
+        passkey.params.set(
+          "altPassword",
+          `${methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD) && userLoginSettings?.allowLocalAuthentication}`,
+        );
 
-        return { redirect: "/passkey?" + passkeyParams };
+        return { redirect: "/passkey?" + passkey.params };
       }
 
       if (methods.authMethodTypes.includes(AuthenticationMethodType.IDP)) {
@@ -532,21 +542,7 @@ export async function sendLoginname(command: SendLoginnameCommand) {
         userLoginSettings?.allowLocalAuthentication
       ) {
         // user has no passkey setup and login settings allow passwords
-        const paramsPasswordDefault = new URLSearchParams({
-          loginName: redirectLoginName,
-        });
-
-        if (command.requestId) {
-          paramsPasswordDefault.append("requestId", command.requestId);
-        }
-
-        if (organization) {
-          paramsPasswordDefault.append("organization", organization);
-        }
-
-        return {
-          redirect: "/password?" + paramsPasswordDefault,
-        };
+        return toPasswordStep();
       }
 
       if (methods.authMethodTypes.includes(AuthenticationMethodType.IDP)) {
@@ -555,12 +551,7 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
       if (methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD)) {
         // password authentication is not allowed
-        if (ignoreUnknownUsernames) {
-          return preventUserEnumeration(command.organization);
-        }
-        return {
-          error: t("errors.localAuthenticationNotAllowed"),
-        };
+        return answerAsUnknownUser("errors.localAuthenticationNotAllowed");
       }
     }
   }
@@ -578,28 +569,14 @@ export async function sendLoginname(command: SendLoginnameCommand) {
     }
   }
 
-  if (!discoveredOrganization && command.loginName && ORG_SUFFIX_REGEX.test(command.loginName)) {
-    const matched = ORG_SUFFIX_REGEX.exec(command.loginName);
-    const suffix = matched?.[1] ?? "";
+  if (!discoveredOrganization) {
+    const discovered = await discoverOrganization();
 
-    // this just returns orgs where the suffix is set as the Organization Domain
-    const orgs = await getOrgsByDomain({ serviceConfig, domain: suffix });
-
-    const orgToCheckForDiscovery = orgs.result && orgs.result.length === 1 ? orgs.result[0].id : undefined;
-
-    if (orgToCheckForDiscovery) {
-      const orgLoginSettings = await getLoginSettings({ serviceConfig, organization: orgToCheckForDiscovery });
-
-      if (orgLoginSettings?.allowDomainDiscovery) {
-        logger.debug("Org discovery successful", { organization: orgToCheckForDiscovery });
-        discoveredOrganization = orgToCheckForDiscovery;
-        // Use the discovered organization's login settings for subsequent checks
-        effectiveLoginSettings = orgLoginSettings;
-      } else {
-        logger.debug("Org does not allow domain discovery");
-      }
-    } else {
-      logger.debug("No single org found for discovery");
+    if (discovered) {
+      logger.debug("Org discovery successful", { organization: discovered.organization });
+      discoveredOrganization = discovered.organization;
+      // Use the discovered organization's login settings for subsequent checks
+      effectiveLoginSettings = discovered.loginSettings;
     }
   }
 
@@ -632,14 +609,15 @@ export async function sendLoginname(command: SendLoginnameCommand) {
     // If local auth is disabled, there is no fallback — return error
     if (!effectiveLoginSettings?.allowLocalAuthentication) {
       logger.debug("IDP redirect failed and local auth not allowed, returning user not found");
-      return preventUserEnumeration(discoveredOrganization);
+      return answerAsUnknownUser();
     }
   }
 
   if (effectiveLoginSettings?.allowRegister && effectiveLoginSettings?.allowLocalAuthentication) {
     logger.debug("register and password both allowed");
-    // do not register user if ignoreUnknownUsernames is set
-    if (discoveredOrganization && !effectiveLoginSettings?.ignoreUnknownUsernames) {
+    // the setting of the request, like every other branch: with the one of the discovered
+    // organization an unknown user could be sent to /register where a known one gets /password
+    if (discoveredOrganization && !ignoreUnknownUsernames) {
       logger.debug("Redirecting to registration page", { organization: discoveredOrganization });
       const params = new URLSearchParams({ organization: discoveredOrganization });
 
@@ -655,10 +633,10 @@ export async function sendLoginname(command: SendLoginnameCommand) {
     } else {
       logger.debug("Not redirecting to register", {
         hasDiscoveredOrg: !!discoveredOrganization,
-        ignoreUnknownUsernames: effectiveLoginSettings?.ignoreUnknownUsernames,
+        ignoreUnknownUsernames,
       });
     }
   }
 
-  return preventUserEnumeration(discoveredOrganization);
+  return answerAsUnknownUser();
 }

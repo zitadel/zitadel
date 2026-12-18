@@ -9,6 +9,7 @@ import {
   removeSessionFromCookie,
   SessionCookieLookup,
 } from "@/lib/server/cookies";
+import { isEnumerationProtected, loginSettingsLoader } from "@/lib/server/enumeration-protection";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHost, getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
@@ -195,6 +196,18 @@ export type UpdateSessionCommand = {
  * passkey login (user verification required) may start on a new session.
  */
 function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): boolean {
+  return needsVerifiedFirstFactor(checks, challenges) || !!checks?.webAuthN;
+}
+
+/**
+ * The second factor steps: they are only taken on a session whose first factor (password, passkey
+ * or identity provider) was verified. Otherwise knowing a login name would be enough to have a
+ * code sent to its user, or to guess the codes of a second factor.
+ *
+ * The WebAuthN check is not listed: a passkey login verifies it on a session without a first
+ * factor, and a U2F check cannot pass without its challenge, which is listed.
+ */
+function needsVerifiedFirstFactor(checks?: Checks, challenges?: RequestChallenges): boolean {
   const u2fChallenge =
     !!challenges?.webAuthN && challenges.webAuthN.userVerificationRequirement !== UserVerificationRequirement.REQUIRED;
 
@@ -202,7 +215,6 @@ function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): 
     checks?.totp ||
     checks?.otpSms ||
     checks?.otpEmail ||
-    checks?.webAuthN ||
     challenges?.otpSms ||
     challenges?.otpEmail ||
     u2fChallenge
@@ -265,6 +277,15 @@ function bindChallengesToHost(
   return bound;
 }
 
+async function isProtectedFromSessionByLoginName(serviceConfig: ServiceConfig, organization?: string): Promise<boolean> {
+  const loadLoginSettings = loginSettingsLoader(serviceConfig);
+
+  return (
+    (await isEnumerationProtected({ serviceConfig, loadLoginSettings })) ||
+    (!!organization && (await isEnumerationProtected({ serviceConfig, organization, loadLoginSettings })))
+  );
+}
+
 export async function updateOrCreateSession(options: UpdateSessionCommand) {
   const { loginName, sessionId, organization, requestId } = options;
   const checks = pickSecondFactorChecks(options.checks);
@@ -293,7 +314,12 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
   if (!recentSession) {
     // A new session only holds the user check. That starts a passkey login, but it can never complete
     // a step that was started on the session that got lost.
-    if (!loginName || stepNeedsSession) {
+    //
+    // A session created from a bare login name also tells whether the user exists. The user is searched
+    // over all organizations, so the organization the caller sends does not say whose settings apply:
+    // no session is created while enumeration protection is on for the instance or for that organization.
+    // sendLoginname creates the session where a protected flow needs one.
+    if (!loginName || stepNeedsSession || (await isProtectedFromSessionByLoginName(serviceConfig, organization))) {
       // exactly the lookup of the getter above, so the miss is explained for what was looked up
       const lookup: SessionCookieLookup = sessionId
         ? { by: "id", sessionId }
@@ -341,6 +367,35 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
   }
 
+  // Set for a second factor step: the session as it was when its first factor was confirmed.
+  let verifiedSession: Session | undefined;
+
+  if (needsVerifiedFirstFactor(checks, challenges)) {
+    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+
+    // whether the first factor was verified is unknown (e.g. the API is unavailable): nothing is sent, the user can retry
+    if (existing.reason === "session_lookup_failed") {
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[existing.reason]) };
+    }
+
+    if (!existing.session || !hasVerifiedPrimaryFactor(existing.session).valid) {
+      const reason = existing.reason ?? "server_session_not_found";
+      logger.warn(
+        "LOGIN_SECOND_FACTOR_REFUSED: refused a second factor step on a session without a valid, verified first factor",
+        {
+          code: "LOGIN_SECOND_FACTOR_REFUSED",
+          reason,
+          sessionId: recentSession.id,
+          firstFactorVerified: !!existing.session && !!hasVerifiedPrimaryFactor(existing.session).verifiedAt,
+        },
+      );
+      // the login has to start over, like for a session that is gone
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
+    }
+
+    verifiedSession = existing.session;
+  }
+
   // The lifetime always comes from the login policy of the session's user (the cookie entry is
   // signed and its organization set from the session), never from the caller.
   const loginSettings = await getLoginSettings({ serviceConfig, organization: recentSession.organization ?? organization });
@@ -376,7 +431,10 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
 
     // Creating a new session below replaces the cookie entry and drops the factors of the existing session.
-    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+    // a second factor step was just confirmed to be on a usable session, so that one is not loaded again
+    const existing = verifiedSession
+      ? { session: verifiedSession, reason: undefined }
+      : await resolveSession(serviceConfig, recentSession, "update_session");
 
     // Whether the session still exists is unknown (e.g. the API is unavailable), so it is neither
     // replaced nor reported as lost: the caller reports the failed update and the user can retry.
@@ -407,8 +465,9 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
       return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
     }
 
-    const loginNameForCreation = options.loginName || recentSession?.loginName;
-    const orgForCreation = options.organization || recentSession?.organization;
+    // The signed cookie entry says whose session is replaced, the caller does not get to pick another user.
+    const loginNameForCreation = recentSession.loginName || options.loginName;
+    const orgForCreation = recentSession.organization || options.organization;
 
     if (!loginNameForCreation) {
       throw error;
