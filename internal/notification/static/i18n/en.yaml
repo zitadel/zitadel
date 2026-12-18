@@ -64,5 +64,5 @@ InviteUser:
   PreHeader: Invitation to {{.ApplicationName}}
   Subject: Invitation to {{.ApplicationName}}
   Greeting: Hello {{.DisplayName}},
-  Text: Your user has been invited to {{.ApplicationName}}. Please click the button below to finish the invite process. If you didn't ask for this mail, please ignore it.
+  Text: Your user has been invited to {{.ApplicationName}}. Please click the button below to finish the invite process. (Code {{.Code}}) If you didn't ask for this mail, please ignore it.
   ButtonText: Accept invite

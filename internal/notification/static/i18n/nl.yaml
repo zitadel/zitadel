@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Uitnodiging voor {{.ApplicationName}}"
   Subject: "Uitnodiging voor {{.ApplicationName}}"
   Greeting: "Hallo {{.DisplayName}},"
-  Text: "Uw gebruiker is uitgenodigd voor {{.ApplicationName}}. Klik op de onderstaande knop om het uitnodigingsproces te voltooien. Als u deze e-mail niet hebt aangevraagd, negeer deze dan."
+  Text: "Uw gebruiker is uitgenodigd voor {{.ApplicationName}}. Klik op de onderstaande knop om het uitnodigingsproces te voltooien. (Code {{.Code}}) Als u deze e-mail niet hebt aangevraagd, negeer deze dan."
   ButtonText: "Uitnodiging accepteren"

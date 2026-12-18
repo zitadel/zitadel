@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}} için davet"
   Subject: "{{.ApplicationName}} için davet"
   Greeting: "Merhaba {{.DisplayName}},"
-  Text: "Kullanıcınız {{.ApplicationName}} uygulamasına davet edildi. Davet işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın. Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
+  Text: "Kullanıcınız {{.ApplicationName}} uygulamasına davet edildi. Davet işlemini tamamlamak için lütfen aşağıdaki düğmeye tıklayın. (Kod {{.Code}}) Bu e-postayı siz istemediyseniz, lütfen görmezden gelin."
   ButtonText: "Daveti kabul et"

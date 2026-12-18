@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Meghívás a(z) {{.ApplicationName}} szolgáltatásba"
   Subject: "Meghívás a(z) {{.ApplicationName}} szolgáltatásba"
   Greeting: "Kedves {{.DisplayName}},"
-  Text: "Felhasználódat meghívták a(z) {{.ApplicationName}} szolgáltatásba. Kérlek, kattints az alábbi gombra a meghívás folyamatának befejezéséhez. Ha nem kérted ezt az e-mailt, kérlek hagyd figyelmen kívül."
+  Text: "Felhasználódat meghívták a(z) {{.ApplicationName}} szolgáltatásba. Kérlek, kattints az alábbi gombra a meghívás folyamatának befejezéséhez. (Kód: {{.Code}}) Ha nem kérted ezt az e-mailt, kérlek hagyd figyelmen kívül."
   ButtonText: "Meghívás elfogadása"

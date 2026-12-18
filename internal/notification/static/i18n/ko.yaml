@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}} 초대"
   Subject: "{{.ApplicationName}} 초대"
   Greeting: "안녕하세요, {{.DisplayName}}님,"
-  Text: "{{.ApplicationName}}에 초대되었습니다. 초대 프로세스를 완료하려면 아래 버튼을 클릭하세요. 이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
+  Text: "{{.ApplicationName}}에 초대되었습니다. 초대 프로세스를 완료하려면 아래 버튼을 클릭하세요. (코드 {{.Code}}) 이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
   ButtonText: "초대 수락"

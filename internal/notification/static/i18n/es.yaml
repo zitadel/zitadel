@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Invitación a {{.ApplicationName}}"
   Subject: "Invitación a {{.ApplicationName}}"
   Greeting: "Hola {{.DisplayName}},"
-  Text: "Tu usuario ha sido invitado a {{.ApplicationName}}. Haz clic en el botón de abajo para finalizar el proceso de invitación. Si no solicitaste este correo electrónico, por favor ignóralo."
+  Text: "Tu usuario ha sido invitado a {{.ApplicationName}}. Haz clic en el botón de abajo para finalizar el proceso de invitación. (Código {{.Code}}) Si no solicitaste este correo electrónico, por favor ignóralo."
   ButtonText: "Aceptar invitación"

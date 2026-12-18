@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "دعوة إلى {{.ApplicationName}}"
   Subject: "دعوة إلى {{.ApplicationName}}"
   Greeting: "مرحباً {{.DisplayName}}،"
-  Text: "تمت دعوة المستخدم الخاص بك إلى {{.ApplicationName}}. يرجى النقر على الزر أدناه لإتمام عملية الدعوة. إذا لم تطلب هذا البريد، يرجى تجاهله."
+  Text: "تمت دعوة المستخدم الخاص بك إلى {{.ApplicationName}}. يرجى النقر على الزر أدناه لإتمام عملية الدعوة. (الرمز {{.Code}}) إذا لم تطلب هذا البريد، يرجى تجاهله."
   ButtonText: "قبول الدعوة"

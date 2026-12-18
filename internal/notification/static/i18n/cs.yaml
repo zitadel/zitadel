@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Pozvánka do {{.ApplicationName}}"
   Subject: "Pozvánka do {{.ApplicationName}}"
   Greeting: "Dobrý den, {{.DisplayName}},"
-  Text: "Váš uživatel byl pozván do {{.ApplicationName}}. Klikněte prosím na tlačítko níže, abyste dokončili proces pozvání. Pokud jste o tento e-mail nepožádali, prosím, ignorujte ho."
+  Text: "Váš uživatel byl pozván do {{.ApplicationName}}. Klikněte prosím na tlačítko níže, abyste dokončili proces pozvání. (Kód {{.Code}}) Pokud jste o tento e-mail nepožádali, prosím, ignorujte ho."
   ButtonText: "Přijmout pozvání"

@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Invitație la {{.ApplicationName}}"
   Subject: "Invitație la {{.ApplicationName}}"
   Greeting: "Bună ziua, {{.DisplayName}},"
-  Text: "Utilizatorul dvs. a fost invitat la {{.ApplicationName}}. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de invitație. Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
+  Text: "Utilizatorul dvs. a fost invitat la {{.ApplicationName}}. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de invitație. (Cod {{.Code}}) Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
   ButtonText: "Acceptare invitație"

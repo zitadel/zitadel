@@ -36,7 +36,7 @@ export function VerifyForm({ userId, loginName, organization, requestId, code, i
   const searchParams = useSearchParams();
   const codeSent = searchParams.get("codeSent") === "true";
 
-  const { register, handleSubmit, formState } = useForm<Inputs>({
+  const { register, handleSubmit, formState, setValue } = useForm<Inputs>({
     mode: "onChange",
     defaultValues: {
       code: code ?? "",
@@ -71,8 +71,13 @@ export function VerifyForm({ userId, loginName, organization, requestId, code, i
       return;
     }
 
+    // The resend invalidated the previous code, so drop the one from the link
+    // (URL and prefilled field) and let the user enter the new code.
+    setValue("code", "", { shouldValidate: true });
+
     // Signal success via URL search param so the "code sent" alert is shown
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("code");
     params.set("codeSent", "true");
     router.replace(`${pathname}?${params.toString()}`);
 
