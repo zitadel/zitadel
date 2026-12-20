@@ -33,7 +33,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { serviceConfig } = getServiceConfig(_headers);
   const cardFrame = clsx(
     "mx-auto w-full max-w-[440px] px-4",
-    getThemeConfig().layout === "side-by-side" && "md:max-w-[1100px] md:px-8",
+    // Match useResponsiveLayout's pixel breakpoint even when the browser's default font size changes.
+    getThemeConfig().layout === "side-by-side" && "[@media(width>767px)]:max-w-[1100px] [@media(width>767px)]:px-8",
   );
 
   let languages = LANGS;
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 >
                   <div className="relative mx-auto w-full max-w-[1100px] py-8">
                     <div>{children}</div>
-                    <div className={clsx("flex flex-row items-center justify-end space-x-4 py-4", cardFrame)}>
+                    <div className={clsx("flex flex-wrap items-center justify-end gap-4 py-4", cardFrame)}>
                       <LanguageSwitcher languages={languages} />
                       <ThemeSwitch />
                     </div>
