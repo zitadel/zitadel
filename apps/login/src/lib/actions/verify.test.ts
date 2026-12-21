@@ -1,4 +1,4 @@
-import { sendVerification, verifyTOTP } from "@/lib/actions/verify";
+import { resendVerification, sendVerification, verifyTOTP } from "@/lib/actions/verify";
 import { trySendVerification } from "@/lib/server/verification-email";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -355,6 +355,27 @@ describe("trySendVerification", () => {
     });
 
     expect(result).toBe(false);
+  });
+});
+
+describe("resendVerification", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("answers the same whether the code was sent or not", async () => {
+    vi.mocked(createInviteCode).mockResolvedValue({} as any);
+    const sent = await resendVerification({ userId: "user-1", isInvite: true });
+
+    vi.mocked(createInviteCode).mockRejectedValue(Object.assign(new Error("already verified"), { code: 9 }));
+    const alreadyVerified = await resendVerification({ userId: "user-1", isInvite: true });
+
+    vi.mocked(zitadelSendEmailCode).mockRejectedValue(new Error("user not found"));
+    const unknown = await resendVerification({ userId: "unknown", isInvite: false });
+
+    expect(sent).toEqual({});
+    expect(alreadyVerified).toEqual({});
+    expect(unknown).toEqual({});
   });
 });
 

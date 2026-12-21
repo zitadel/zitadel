@@ -25,6 +25,8 @@ func TestServer_CreateGroup(t *testing.T) {
 
 	alreadyExistingGroupName := integration.GroupName()
 	resp := instance.CreateGroup(iamOwnerCtx, t, orgResp.GetOrganizationId(), alreadyExistingGroupName)
+	deletedGroup := instance.CreateGroup(iamOwnerCtx, t, orgResp.GetOrganizationId(), integration.GroupName())
+	instance.DeleteGroup(iamOwnerCtx, t, deletedGroup.GetId())
 
 	tests := []struct {
 		name        string
@@ -96,6 +98,27 @@ func TestServer_CreateGroup(t *testing.T) {
 				OrganizationId: orgResp.GetOrganizationId(),
 			},
 			wantErrCode: codes.AlreadyExists,
+		},
+		{
+			name: "organization owner, group ID of another organization, error",
+			ctx:  instance.WithAuthorizationToken(CTX, integration.UserTypeOrgOwner),
+			req: &group_v2.CreateGroupRequest{
+				Id:             gu.Ptr(resp.Id),
+				Name:           integration.GroupName(),
+				OrganizationId: instance.DefaultOrg.GetId(),
+			},
+			wantErrCode: codes.AlreadyExists,
+		},
+		{
+			name: "organization owner, ID of deleted group of another organization, ok",
+			ctx:  instance.WithAuthorizationToken(CTX, integration.UserTypeOrgOwner),
+			req: &group_v2.CreateGroupRequest{
+				Id:             gu.Ptr(deletedGroup.GetId()),
+				Name:           integration.GroupName(),
+				OrganizationId: instance.DefaultOrg.GetId(),
+			},
+			wantResp:    true,
+			wantGroupID: deletedGroup.GetId(),
 		},
 		{
 			name: "organization owner, missing permission, error",

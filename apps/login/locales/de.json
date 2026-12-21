@@ -309,7 +309,15 @@
         "link": "Passkey-Authentifizierung"
       },
       "skip": "Überspringen",
-      "submit": "Weiter"
+      "submit": "Weiter",
+      "errors": {
+        "couldNotRegister": "Die Passkey-Registrierung konnte nicht gestartet werden",
+        "linkInvalid": "Dieser Link wurde bereits verwendet oder ist abgelaufen. Bitte fordere einen neuen an.",
+        "registrationCancelled": "Die Passkey-Registrierung wurde abgebrochen oder nicht erlaubt. Klicke auf Weiter, um es erneut zu versuchen.",
+        "alreadyRegistered": "Dieses Gerät hat bereits einen Passkey für dieses Konto.",
+        "registrationFailed": "Bei der Passkey-Registrierung ist ein Fehler aufgetreten",
+        "couldNotVerify": "Passkey konnte nicht verifiziert werden"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Mögliche Authentifikatoren konnten nicht geladen werden",
       "couldNotCreateSession": "Sitzung konnte nicht erstellt werden",
       "noHostFound": "Kein Host gefunden",
-      "userAlreadyVerified": "Benutzer ist bereits verifiziert!",
-      "couldNotResendInvite": "Einladung konnte nicht erneut gesendet werden",
       "inviteSendFailed": "Einladungs-E-Mail konnte nicht gesendet werden",
       "emailSendFailed": "Verifizierungs-E-Mail konnte nicht gesendet werden",
       "contextMissing": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
