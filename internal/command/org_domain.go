@@ -20,8 +20,13 @@ import (
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
+// prepareAddOrgDomain adds the domain to the organization.
+// If isVerified is set, the caller needs the [domain.PermissionOrgDomainVerify] permission on the organization
+// and the domain is added as verified, regardless of the organization's domain policy.
+// An already existing, but not yet verified domain is then marked as verified.
+//
 //nolint:gocognit
-func (c *Commands) prepareAddOrgDomain(a *org.Aggregate, addDomain string, userIDs []string, permissionCheck OrganizationPermissionCheck) preparation.Validation {
+func (c *Commands) prepareAddOrgDomain(a *org.Aggregate, addDomain string, userIDs []string, isVerified bool, permissionCheck OrganizationPermissionCheck) preparation.Validation {
 	return func() (preparation.CreateCommands, error) {
 		if addDomain = strings.TrimSpace(addDomain); addDomain == "" {
 			return nil, zerrors.ThrowInvalidArgument(nil, "ORG-r3h4J", "Errors.Invalid.Argument")
@@ -35,6 +40,11 @@ func (c *Commands) prepareAddOrgDomain(a *org.Aggregate, addDomain string, userI
 					return nil, err
 				}
 			}
+			if isVerified {
+				if err := c.checkPermissionOrganizationDomainVerify(ctx, a.ID); err != nil {
+					return nil, err
+				}
+			}
 
 			if err := checkOrgExistsInPreparation(ctx, filter, a.ID); err != nil {
 				return nil, err
@@ -45,6 +55,10 @@ func (c *Commands) prepareAddOrgDomain(a *org.Aggregate, addDomain string, userI
 				return nil, err
 			}
 			if existing != nil && existing.State == domain.OrgDomainStateActive {
+				// a pending domain can be marked as verified
+				if isVerified && !existing.Verified {
+					return c.orgDomainVerifiedEvents(ctx, filter, a, addDomain, userIDs), nil
+				}
 				return nil, zerrors.ThrowAlreadyExists(nil, "V2-e1wse", "Errors.Already.Exists")
 			}
 			domainPolicy, err := domainPolicyWriteModel(ctx, filter, a.ID)
@@ -52,20 +66,26 @@ func (c *Commands) prepareAddOrgDomain(a *org.Aggregate, addDomain string, userI
 				return nil, err
 			}
 			events := []eventstore.Command{org.NewDomainAddedEvent(ctx, &a.Aggregate, addDomain)}
-			if !domainPolicy.ValidateOrgDomains {
-				events = append(events, org.NewDomainVerifiedEvent(ctx, &a.Aggregate, addDomain))
-				for _, userID := range userIDs {
-					claimedEvent, err := c.prepareUserDomainClaimed(ctx, filter, userID)
-					if err != nil {
-						logging.WithFields("userid", userID).WithError(err).Error("could not claim user")
-						continue
-					}
-					events = append(events, claimedEvent)
-				}
+			if isVerified || !domainPolicy.ValidateOrgDomains {
+				events = append(events, c.orgDomainVerifiedEvents(ctx, filter, a, addDomain, userIDs)...)
 			}
 			return events, nil
 		}, nil
 	}
+}
+
+// orgDomainVerifiedEvents returns the event to verify the domain and the events to claim the passed users.
+func (c *Commands) orgDomainVerifiedEvents(ctx context.Context, filter preparation.FilterToQueryReducer, a *org.Aggregate, orgDomain string, userIDs []string) []eventstore.Command {
+	events := []eventstore.Command{org.NewDomainVerifiedEvent(ctx, &a.Aggregate, orgDomain)}
+	for _, userID := range userIDs {
+		claimedEvent, err := c.prepareUserDomainClaimed(ctx, filter, userID)
+		if err != nil {
+			logging.WithFields("userid", userID).WithError(err).Error("could not claim user")
+			continue
+		}
+		events = append(events, claimedEvent)
+	}
+	return events
 }
 
 func verifyOrgDomain(a *org.Aggregate, domain string) preparation.Validation {
@@ -134,18 +154,27 @@ func (c *Commands) VerifyOrgDomain(ctx context.Context, orgID, domain string) (_
 	return pushedEventsToObjectDetails(pushedEvents), nil
 }
 
-func (c *Commands) AddOrgDomain(ctx context.Context, orgID, domain string, claimedUserIDs []string, permissionCheck OrganizationPermissionCheck) (_ *domain.ObjectDetails, err error) {
+// AddOrgDomain adds the domain to the organization.
+// If isVerified is set, the domain is added as verified without any DNS / HTTP verification,
+// or an already pending domain is marked as verified.
+// This requires the [domain.PermissionOrgDomainVerify] permission on the organization.
+func (c *Commands) AddOrgDomain(ctx context.Context, orgID, domain string, claimedUserIDs []string, isVerified bool, permissionCheck OrganizationPermissionCheck) (_ *domain.ObjectDetails, err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
 	orgAgg := org.NewAggregate(orgID)
-	cmds, err := preparation.PrepareCommands(ctx, c.eventstore.Filter, c.prepareAddOrgDomain(orgAgg, domain, claimedUserIDs, permissionCheck)) //nolint:staticcheck
+	//nolint:staticcheck
+	cmds, err := preparation.PrepareCommands(ctx, c.eventstore.Filter, c.prepareAddOrgDomain(orgAgg, domain, claimedUserIDs, isVerified, permissionCheck))
 	if err != nil {
 		return nil, err
 	}
 	pushedEvents, err := c.eventstore.Push(ctx, cmds...)
 	if err != nil {
 		return nil, err
+	}
+	// the domain event is always the first one, followed by the events of claimed users of other organizations
+	if len(pushedEvents) > 1 {
+		pushedEvents = pushedEvents[:1]
 	}
 	return pushedEventsToObjectDetails(pushedEvents), nil
 }

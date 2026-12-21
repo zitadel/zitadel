@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Ajouter un domaine",
-        "DESCRIPTION": "Vous êtes sur le point d'ajouter un domaine pour votre organisation. Une fois le processus réussi, vos utilisateurs pourront utiliser le domaine pour leur connexion."
+        "DESCRIPTION": "Vous êtes sur le point d'ajouter un domaine pour votre organisation. Une fois le processus réussi, vos utilisateurs pourront utiliser le domaine pour leur connexion.",
+        "VERIFIED": "Ajouter comme vérifié",
+        "VERIFIEDDESCRIPTION": "Ignorer la vérification DNS ou HTTP et ajouter le domaine comme vérifié."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Marquer comme vérifié",
+        "TITLE": "Marquer le domaine comme vérifié",
+        "DESCRIPTION": "Vous êtes sur le point de marquer ce domaine comme vérifié sans vérification DNS ou HTTP."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Le domaine de l'organisation a été défini avec succès.",
       "DELETED": "Organisation supprimée avec succès",
       "DEFAULTORGNOTFOUND": "L'organisation par défaut est introuvable",
-      "ORG_WAS_DELETED": "L'organisation a été supprimée"
+      "ORG_WAS_DELETED": "L'organisation a été supprimée",
+      "DOMAINVERIFIED": "Domaine marqué comme vérifié."
     },
     "DIALOG": {
       "DEACTIVATE": {
