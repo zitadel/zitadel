@@ -1368,9 +1368,10 @@ export class ManagementService {
     return this.grpcService.mgmt.getMyOrg(req, null).then((resp) => resp.toObject());
   }
 
-  public addOrgDomain(domain: string): Promise<AddOrgDomainResponse.AsObject> {
+  public addOrgDomain(domain: string, isVerified: boolean = false): Promise<AddOrgDomainResponse.AsObject> {
     const req = new AddOrgDomainRequest();
     req.setDomain(domain);
+    req.setIsVerified(isVerified);
     return this.grpcService.mgmt.addOrgDomain(req, null).then((resp) => resp.toObject());
   }
 

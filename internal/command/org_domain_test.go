@@ -31,12 +31,57 @@ func TestAddDomain(t *testing.T) {
 		eventstore      func(*testing.T) *eventstore.Eventstore
 		loginPaths      func(*testing.T) LoginPaths
 		permissionCheck OrganizationPermissionCheck
+		isVerified      bool
+		checkPermission domain.PermissionCheck
 	}
 
 	agg := org.NewAggregate("test")
 	noEvents := func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
 		return nil, nil
 	}
+	orgAdded := func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+		return []eventstore.Event{
+			org.NewOrgAddedEvent(ctx, &agg.Aggregate, "org"),
+		}, nil
+	}
+	domainPolicy := func(validateOrgDomains bool) preparation.FilterToQueryReducer {
+		return func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+			return []eventstore.Event{
+				org.NewDomainPolicyAddedEvent(ctx, &agg.Aggregate, true, validateOrgDomains, true),
+			}, nil
+		}
+	}
+	pendingDomain := func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+		return []eventstore.Event{
+			org.NewDomainAddedEvent(ctx, &agg.Aggregate, "domain"),
+		}, nil
+	}
+	// claimUser returns the filters needed to claim userID1 of org2
+	claimUser := func(f *MultiFilter) *MultiFilter {
+		return f.
+			Append(func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+				return []eventstore.Event{user.NewHumanAddedEvent(
+					ctx,
+					&user.NewAggregate("userID1", "org2").Aggregate,
+					"username",
+					"firstname",
+					"lastname",
+					"nickname",
+					"displayname",
+					language.Und,
+					domain.GenderUnspecified,
+					"email",
+					false,
+				)}, nil
+			}).
+			Append(func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+				return []eventstore.Event{
+					org.NewDomainPolicyAddedEvent(ctx, &org.NewAggregate("org2").Aggregate, false, false, false),
+				}, nil
+			}).
+			Append(noEvents)
+	}
+	userClaimed := user.NewDomainClaimedEvent(http.WithRequestedHost(context.Background(), "domain"), &user.NewAggregate("userID1", "org2").Aggregate, "newID@temporary.domain", "username", false, "")
 
 	tests := []struct {
 		name string
@@ -233,13 +278,174 @@ func TestAddDomain(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "verified, no permission",
+			args: args{
+				a:               agg,
+				domain:          "domain",
+				claimedUserIDs:  []string{"userID1"},
+				filter:          nil,
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsNoCall,
+				permissionCheck: newMockOrganizationPermissionCheckAllowed(),
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckNotAllowed(),
+			},
+			want: Want{
+				CreateErr: zerrors.ThrowPermissionDenied(nil, "", "Errors.PermissionDenied"),
+			},
+		},
+		{
+			name: "verified, validation required, ok (domain verified and users claimed)",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: []string{"userID1"},
+				idGenerator:    id_mock.ExpectID(t, "newID"),
+				filter: claimUser(NewMultiFilter().
+					Append(orgAdded).
+					Append(noEvents).
+					Append(domainPolicy(true))).
+					Filter(),
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsDefaultDomainClaimedURLTemplate(""),
+				permissionCheck: newMockOrganizationPermissionCheckAllowed(),
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			want: Want{
+				Commands: []eventstore.Command{
+					org.NewDomainAddedEvent(context.Background(), &agg.Aggregate, "domain"),
+					org.NewDomainVerifiedEvent(context.Background(), &agg.Aggregate, "domain"),
+					userClaimed,
+				},
+			},
+		},
+		{
+			name: "verified, validation not required, ok (domain verified and users claimed)",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: []string{"userID1"},
+				idGenerator:    id_mock.ExpectID(t, "newID"),
+				filter: claimUser(NewMultiFilter().
+					Append(orgAdded).
+					Append(noEvents).
+					Append(domainPolicy(false))).
+					Filter(),
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsDefaultDomainClaimedURLTemplate(""),
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			want: Want{
+				Commands: []eventstore.Command{
+					org.NewDomainAddedEvent(context.Background(), &agg.Aggregate, "domain"),
+					org.NewDomainVerifiedEvent(context.Background(), &agg.Aggregate, "domain"),
+					userClaimed,
+				},
+			},
+		},
+		{
+			name: "verified, pending domain, ok (domain verified and users claimed)",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: []string{"userID1"},
+				idGenerator:    id_mock.ExpectID(t, "newID"),
+				filter: claimUser(NewMultiFilter().
+					Append(orgAdded).
+					Append(pendingDomain)).
+					Filter(),
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsDefaultDomainClaimedURLTemplate(""),
+				permissionCheck: newMockOrganizationPermissionCheckAllowed(),
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			want: Want{
+				Commands: []eventstore.Command{
+					org.NewDomainVerifiedEvent(context.Background(), &agg.Aggregate, "domain"),
+					userClaimed,
+				},
+			},
+		},
+		{
+			name: "not verified, pending domain, already exists",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: []string{"userID1"},
+				filter: NewMultiFilter().
+					Append(orgAdded).
+					Append(pendingDomain).
+					Filter(),
+				eventstore: expectEventstore(),
+				loginPaths: expectLoginPathsNoCall,
+			},
+			want: Want{
+				CreateErr: zerrors.ThrowAlreadyExists(nil, "", ""),
+			},
+		},
+		{
+			name: "verified, already verified domain, already exists",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: []string{"userID1"},
+				filter: NewMultiFilter().
+					Append(orgAdded).
+					Append(func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+						return []eventstore.Event{
+							org.NewDomainAddedEvent(ctx, &agg.Aggregate, "domain"),
+							org.NewDomainVerifiedEvent(ctx, &agg.Aggregate, "domain"),
+						}, nil
+					}).
+					Filter(),
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsNoCall,
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			want: Want{
+				CreateErr: zerrors.ThrowAlreadyExists(nil, "", ""),
+			},
+		},
+		{
+			name: "verified, removed domain, ok (domain added and verified)",
+			args: args{
+				a:              agg,
+				domain:         "domain",
+				claimedUserIDs: nil,
+				filter: NewMultiFilter().
+					Append(orgAdded).
+					Append(func(ctx context.Context, queryFactory *eventstore.SearchQueryBuilder) ([]eventstore.Event, error) {
+						return []eventstore.Event{
+							org.NewDomainAddedEvent(ctx, &agg.Aggregate, "domain"),
+							org.NewDomainRemovedEvent(ctx, &agg.Aggregate, "domain", false),
+						}, nil
+					}).
+					Append(domainPolicy(true)).
+					Filter(),
+				eventstore:      expectEventstore(),
+				loginPaths:      expectLoginPathsNoCall,
+				isVerified:      true,
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			want: Want{
+				Commands: []eventstore.Command{
+					org.NewDomainAddedEvent(context.Background(), &agg.Aggregate, "domain"),
+					org.NewDomainVerifiedEvent(context.Background(), &agg.Aggregate, "domain"),
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			AssertValidation(
 				t,
 				http.WithRequestedHost(context.Background(), "domain"),
-				(&Commands{idGenerator: tt.args.idGenerator, eventstore: tt.args.eventstore(t), loginPaths: tt.args.loginPaths(t)}).prepareAddOrgDomain(tt.args.a, tt.args.domain, tt.args.claimedUserIDs, tt.args.permissionCheck),
+				(&Commands{idGenerator: tt.args.idGenerator, eventstore: tt.args.eventstore(t), loginPaths: tt.args.loginPaths(t), checkPermission: tt.args.checkPermission}).prepareAddOrgDomain(tt.args.a, tt.args.domain, tt.args.claimedUserIDs, tt.args.isVerified, tt.args.permissionCheck),
 				tt.args.filter,
 				tt.want,
 			)
@@ -385,13 +591,17 @@ func TestSetDomainPrimary(t *testing.T) {
 
 func TestCommandSide_AddOrgDomain(t *testing.T) {
 	type fields struct {
-		eventstore func(*testing.T) *eventstore.Eventstore
+		eventstore      func(*testing.T) *eventstore.Eventstore
+		checkPermission domain.PermissionCheck
+		idGenerator     id.Generator
+		loginPaths      func(*testing.T) LoginPaths
 	}
 	type args struct {
 		ctx             context.Context
 		orgID           string
 		domain          string
 		claimedUserIDs  []string
+		isVerified      bool
 		permissionCheck OrganizationPermissionCheck
 	}
 	type res struct {
@@ -561,13 +771,196 @@ func TestCommandSide_AddOrgDomain(t *testing.T) {
 				err: zerrors.IsPermissionDenied,
 			},
 		},
+		{
+			name: "verified, no verify permission, error",
+			fields: fields{
+				eventstore:      expectEventstore(),
+				checkPermission: newMockPermissionCheckNotAllowed(),
+			},
+			args: args{
+				ctx:        context.Background(),
+				orgID:      "org1",
+				domain:     "domain.ch",
+				isVerified: true,
+			},
+			res: res{
+				err: zerrors.IsPermissionDenied,
+			},
+		},
+		{
+			name: "verified, validation required, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(), &org.NewAggregate("org1").Aggregate,
+								"org"),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								true,
+								true,
+								true,
+							),
+						),
+					),
+					expectPush(
+						org.NewDomainAddedEvent(context.Background(),
+							&org.NewAggregate("org1").Aggregate,
+							"domain.ch",
+						),
+						org.NewDomainVerifiedEvent(context.Background(),
+							&org.NewAggregate("org1").Aggregate,
+							"domain.ch",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx:             context.Background(),
+				orgID:           "org1",
+				domain:          "domain.ch",
+				isVerified:      true,
+				permissionCheck: newMockOrganizationPermissionCheckAllowed(),
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "verified, pending domain, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(), &org.NewAggregate("org1").Aggregate,
+								"org"),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								"domain.ch",
+							),
+						),
+					),
+					expectPush(
+						org.NewDomainVerifiedEvent(context.Background(),
+							&org.NewAggregate("org1").Aggregate,
+							"domain.ch",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				ctx:        context.Background(),
+				orgID:      "org1",
+				domain:     "domain.ch",
+				isVerified: true,
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "verified, user claimed, details of domain",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(), &org.NewAggregate("org1").Aggregate,
+								"org"),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainAddedEvent(context.Background(),
+								&org.NewAggregate("org1").Aggregate,
+								"domain.ch",
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"username@domain.ch",
+								"firstname",
+								"lastname",
+								"nickname",
+								"displayname",
+								language.Und,
+								domain.GenderUnspecified,
+								"email",
+								false,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								&org.NewAggregate("org2").Aggregate,
+								false,
+								false,
+								false,
+							),
+						),
+					),
+					expectPush(
+						org.NewDomainVerifiedEvent(context.Background(),
+							&org.NewAggregate("org1").Aggregate,
+							"domain.ch",
+						),
+						user.NewDomainClaimedEvent(http.WithRequestedHost(context.Background(), "domain"),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"newID@temporary.domain",
+							"username@domain.ch",
+							false,
+							"",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+				idGenerator:     id_mock.ExpectID(t, "newID"),
+				loginPaths:      expectLoginPathsDefaultDomainClaimedURLTemplate(""),
+			},
+			args: args{
+				ctx:            http.WithRequestedHost(context.Background(), "domain"),
+				orgID:          "org1",
+				domain:         "domain.ch",
+				claimedUserIDs: []string{"user1"},
+				isVerified:     true,
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := &Commands{
-				eventstore: tt.fields.eventstore(t),
+			if tt.fields.loginPaths == nil {
+				tt.fields.loginPaths = expectLoginPathsNoCall
 			}
-			got, err := r.AddOrgDomain(tt.args.ctx, tt.args.orgID, tt.args.domain, tt.args.claimedUserIDs, tt.args.permissionCheck)
+			r := &Commands{
+				eventstore:      tt.fields.eventstore(t),
+				checkPermission: tt.fields.checkPermission,
+				idGenerator:     tt.fields.idGenerator,
+				loginPaths:      tt.fields.loginPaths(t),
+			}
+			got, err := r.AddOrgDomain(tt.args.ctx, tt.args.orgID, tt.args.domain, tt.args.claimedUserIDs, tt.args.isVerified, tt.args.permissionCheck)
 			if tt.res.err == nil {
 				assert.NoError(t, err)
 			}
