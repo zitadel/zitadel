@@ -367,7 +367,7 @@ func addHumanCommandPassword(ctx context.Context, filter preparation.FilterToQue
 		encodedHash, err := hasher.Hash(human.Password)
 		spanHash.EndWithError(err)
 		if err != nil {
-			return err
+			return convertPasswapErr(err)
 		}
 		createCmd.AddPasswordData(encodedHash, human.PasswordChangeRequired)
 		return nil
