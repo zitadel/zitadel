@@ -77,8 +77,8 @@ func (s *Server) SetUpOrg(ctx context.Context, req *admin_pb.SetUpOrgRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	// if the custom domain is added as verified, users of other organizations with that domain are claimed as well
-	if req.GetOrg().GetIsDomainVerified() && req.GetOrg().GetDomain() != "" {
+	// users of other organizations with the custom domain are claimed if the domain ends up verified
+	if req.GetOrg().GetDomain() != "" {
 		customDomainUserIDs, err := s.getClaimedUserIDsOfOrgDomain(ctx, req.GetOrg().GetDomain())
 		if err != nil {
 			return nil, err
