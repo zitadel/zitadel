@@ -1,6 +1,7 @@
 import {
   equalsIgnoreCase,
   getValidLocaleFromUILocales,
+  isAllowedLoginName,
   isRSCRequest,
   isValidLanguage,
   validateAuthRequest,
@@ -260,6 +261,48 @@ describe("auth-utils", () => {
 
       expect(requestId).toBe("saml_saml-456");
       expect(isRSC).toBe(false);
+    });
+  });
+
+  describe("isAllowedLoginName", () => {
+    const user = {
+      preferredLoginName: "jane@org.example",
+      type: {
+        case: "human",
+        value: { email: { email: "Jane@mail.example" }, phone: { phone: "+41791234567" } },
+      },
+    } as any;
+    const check = (loginName: string, loginSettings?: object, preferredLoginName?: string) =>
+      isAllowedLoginName({ user, loginName, preferredLoginName, loginSettings: loginSettings as any });
+
+    it("should allow every identifier the search matched when nothing is disabled", () => {
+      expect(check("jane@mail.example")).toBe(true);
+      expect(check("+41791234567", {})).toBe(true);
+    });
+
+    it("should only allow the login name when email and phone are disabled", () => {
+      const settings = { disableLoginWithEmail: true, disableLoginWithPhone: true };
+      expect(check("JANE@org.example", settings)).toBe(true);
+      expect(check("jane@mail.example", settings)).toBe(false);
+      expect(check("+41791234567", settings)).toBe(false);
+    });
+
+    it("should not allow the email when login with email is disabled", () => {
+      const settings = { disableLoginWithEmail: true };
+      expect(check("jane@mail.example", settings)).toBe(false);
+      expect(check("+41791234567", settings)).toBe(true);
+    });
+
+    it("should not allow the phone when login with phone is disabled", () => {
+      const settings = { disableLoginWithPhone: true };
+      expect(check("+41791234567", settings)).toBe(false);
+      expect(check("jane@mail.example", settings)).toBe(true);
+    });
+
+    it("should compare the preferred login name with the suffixed name", () => {
+      const settings = { disableLoginWithEmail: true, disableLoginWithPhone: true };
+      expect(check("jane", settings, "jane@org.example")).toBe(true);
+      expect(check("jane", settings)).toBe(false);
     });
   });
 });
