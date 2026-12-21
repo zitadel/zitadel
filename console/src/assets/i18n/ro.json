@@ -1438,7 +1438,14 @@
       },
       "ADD": {
         "TITLE": "Adăugați domeniu",
-        "DESCRIPTION": "Sunteți pe cale să adăugați un domeniu pentru organizația dvs. După un proces de succes, domeniul poate fi utilizat pentru descoperirea domeniului și ca sufix pentru utilizatorii dvs."
+        "DESCRIPTION": "Sunteți pe cale să adăugați un domeniu pentru organizația dvs. După un proces de succes, domeniul poate fi utilizat pentru descoperirea domeniului și ca sufix pentru utilizatorii dvs.",
+        "VERIFIED": "Adăugați ca verificat",
+        "VERIFIEDDESCRIPTION": "Omiteți verificarea DNS sau HTTP și adăugați domeniul ca verificat."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Marcați ca verificat",
+        "TITLE": "Marcați domeniul ca verificat",
+        "DESCRIPTION": "Sunteți pe cale să marcați acest domeniu ca verificat fără verificare DNS sau HTTP."
       }
     },
     "STATE": {
@@ -1462,7 +1469,8 @@
       "SETPRIMARY": "Domeniul organizației a fost setat cu succes.",
       "DELETED": "Organizația a fost ștearsă cu succes",
       "DEFAULTORGNOTFOUND": "Organizația implicită nu a fost găsită",
-      "ORG_WAS_DELETED": "Organizația a fost ștearsă."
+      "ORG_WAS_DELETED": "Organizația a fost ștearsă.",
+      "DOMAINVERIFIED": "Domeniu marcat ca verificat."
     },
     "DIALOG": {
       "DEACTIVATE": {
