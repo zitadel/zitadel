@@ -2,7 +2,10 @@ package domain
 
 import (
 	"context"
+	"errors"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/zitadel/zitadel/internal/crypto"
 	es_models "github.com/zitadel/zitadel/internal/eventstore/v1/models"
@@ -46,6 +49,9 @@ func (p *Password) HashPasswordIfExisting(ctx context.Context, policy *PasswordC
 	encoded, err := hasher.Hash(p.SecretString)
 	spanHash.EndWithError(err)
 	if err != nil {
+		if errors.Is(err, bcrypt.ErrPasswordTooLong) {
+			return zerrors.ThrowInvalidArgument(err, "DOMAIN-2Nkf8", "Errors.User.Password.TooLong")
+		}
 		return err
 	}
 	p.EncodedSecret = encoded
