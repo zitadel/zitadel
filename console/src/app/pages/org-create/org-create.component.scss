@@ -15,6 +15,15 @@ h1 {
       flex: 1 1 33%;
       margin: 0 0.5rem;
     }
+
+    .domain-verified {
+      flex: 1 1 100%;
+      margin: 0.5rem 0.5rem 0;
+
+      .desc {
+        font-size: 0.9rem;
+      }
+    }
   }
 
   .margin-right {

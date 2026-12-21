@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Domain Ekle",
-        "DESCRIPTION": "Organizasyonunuz için bir domain eklemek üzeresiniz. Başarılı süreçten sonra, domain domain keşfi için ve kullanıcılarınız için sonek olarak kullanılabilir."
+        "DESCRIPTION": "Organizasyonunuz için bir domain eklemek üzeresiniz. Başarılı süreçten sonra, domain domain keşfi için ve kullanıcılarınız için sonek olarak kullanılabilir.",
+        "VERIFIED": "Doğrulanmış olarak ekle",
+        "VERIFIEDDESCRIPTION": "DNS veya HTTP doğrulamasını atla ve domain'i doğrulanmış olarak ekle."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Doğrulanmış olarak işaretle",
+        "TITLE": "Domain'i doğrulanmış olarak işaretle",
+        "DESCRIPTION": "Bu domain'i DNS veya HTTP doğrulaması olmadan doğrulanmış olarak işaretlemek üzeresiniz."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Organizasyon domain'i başarıyla ayarlandı.",
       "DELETED": "Organizasyon başarıyla silindi",
       "DEFAULTORGNOTFOUND": "Varsayılan organizasyon bulunamadı",
-      "ORG_WAS_DELETED": "Organizasyon silindi."
+      "ORG_WAS_DELETED": "Organizasyon silindi.",
+      "DOMAINVERIFIED": "Domain doğrulanmış olarak işaretlendi."
     },
     "DIALOG": {
       "DEACTIVATE": {

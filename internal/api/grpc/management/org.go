@@ -181,7 +181,7 @@ func (s *Server) AddOrgDomain(ctx context.Context, req *mgmt_pb.AddOrgDomainRequ
 	if err != nil {
 		return nil, err
 	}
-	details, err := s.command.AddOrgDomain(ctx, orgID, req.Domain, userIDs, nil)
+	details, err := s.command.AddOrgDomain(ctx, orgID, req.GetDomain(), userIDs, req.GetIsVerified(), nil)
 	if err != nil {
 		return nil, err
 	}
