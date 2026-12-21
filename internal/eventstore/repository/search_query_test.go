@@ -149,6 +149,19 @@ func TestColumns_Validate(t *testing.T) {
 	}
 }
 
+func TestQueryFromBuilder_forceCustomPlan(t *testing.T) {
+	builder := eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
+		AddQuery().AggregateTypes("user").AggregateIDs("user1").Builder()
+
+	query, err := QueryFromBuilder(builder)
+	require.NoError(t, err)
+	assert.False(t, query.ForceCustomPlan)
+
+	query, err = QueryFromBuilder(builder.ForceCustomPlan())
+	require.NoError(t, err)
+	assert.True(t, query.ForceCustomPlan)
+}
+
 func TestQueryFromBuilder_eventTypeScans(t *testing.T) {
 	base := func() *eventstore.SearchQueryBuilder {
 		return eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).ScanEventTypesSeparately()

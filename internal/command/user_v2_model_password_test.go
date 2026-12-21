@@ -26,6 +26,7 @@ func TestUserV2WriteModel_Query_passwordChecks(t *testing.T) {
 		for _, eventType := range slices.Concat(humanPasswordHashEventTypes, humanPasswordCheckEventTypes) {
 			assert.NotContains(t, query.GetQueries()[0].GetEventTypes(), eventType)
 		}
+		assert.False(t, query.GetForceCustomPlan())
 	})
 	for _, bounds := range [][2]uint64{{0, 0}, {42, 0}, {42, 39}} {
 		checksAfterSequence, hashEventsAfterSequence := bounds[0], bounds[1]
@@ -51,6 +52,7 @@ func TestUserV2WriteModel_Query_passwordChecks(t *testing.T) {
 			assert.ElementsMatch(t, humanPasswordCheckEventTypes, checks.GetEventTypes())
 			assert.Equal(t, checksAfterSequence, checks.GetSequenceGreater())
 			assert.Equal(t, "org1", query.GetResourceOwner())
+			assert.True(t, query.GetForceCustomPlan(), "a generic plan reads all the events of the user")
 		})
 	}
 	t.Run("reload only loads new events", func(t *testing.T) {

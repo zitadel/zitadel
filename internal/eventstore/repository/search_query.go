@@ -39,6 +39,9 @@ type SearchQuery struct {
 	// see [eventstore.SearchQueryBuilder.ScanEventTypesSeparately].
 	// It is empty if the sub queries cannot be read that way.
 	EventTypeScans []EventTypeScan
+	// ForceCustomPlan plans the query for its values on every execution,
+	// see [eventstore.SearchQueryBuilder.ForceCustomPlan].
+	ForceCustomPlan bool
 }
 
 // EventTypeScan is a combination of aggregate type and event type, which is read separately.
@@ -148,6 +151,7 @@ func QueryFromBuilder(builder *eventstore.SearchQueryBuilder) (*SearchQuery, err
 		AwaitOpenTransactions: builder.GetAwaitOpenTransactions(),
 		SubQueries:            make([][]*Filter, len(builder.GetQueries())),
 		EventSortKeyAfter:     builder.GetEventSortKeyAfter(),
+		ForceCustomPlan:       builder.GetForceCustomPlan(),
 	}
 	var err error
 	query.EventTypeScans, err = eventTypeScans(builder)
