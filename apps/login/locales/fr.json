@@ -309,7 +309,15 @@
         "link": "Authentification par clé d'accès"
       },
       "skip": "Ignorer",
-      "submit": "Continuer"
+      "submit": "Continuer",
+      "errors": {
+        "couldNotRegister": "Impossible de démarrer l'enregistrement de la clé d'accès",
+        "linkInvalid": "Ce lien a déjà été utilisé ou a expiré. Veuillez en demander un nouveau.",
+        "registrationCancelled": "L'enregistrement de la clé d'accès a été annulé ou n'a pas été autorisé. Appuyez sur Continuer pour réessayer.",
+        "alreadyRegistered": "Cet appareil possède déjà une clé d'accès pour ce compte.",
+        "registrationFailed": "Une erreur s'est produite lors de l'enregistrement de la clé d'accès",
+        "couldNotVerify": "Impossible de vérifier la clé d'accès"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Impossible de charger les authentificateurs disponibles",
       "couldNotCreateSession": "Impossible de créer la session",
       "noHostFound": "Aucun hôte trouvé",
-      "userAlreadyVerified": "L'utilisateur est déjà vérifié !",
-      "couldNotResendInvite": "Impossible de renvoyer l'invitation",
       "inviteSendFailed": "Échec de l'envoi de l'e-mail d'invitation",
       "emailSendFailed": "Échec de l'envoi de l'e-mail de vérification",
       "contextMissing": "Une erreur s'est produite. Veuillez réessayer."

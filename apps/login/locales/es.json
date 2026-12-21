@@ -309,7 +309,15 @@
         "link": "Autenticación sin contraseña"
       },
       "skip": "Omitir",
-      "submit": "Continuar"
+      "submit": "Continuar",
+      "errors": {
+        "couldNotRegister": "No se pudo iniciar el registro de la clave de acceso",
+        "linkInvalid": "Este enlace ya se ha utilizado o ha caducado. Solicita uno nuevo.",
+        "registrationCancelled": "El registro de la clave de acceso se canceló o no se permitió. Pulsa Continuar para intentarlo de nuevo.",
+        "alreadyRegistered": "Este dispositivo ya tiene una clave de acceso para esta cuenta.",
+        "registrationFailed": "Se produjo un error durante el registro de la clave de acceso",
+        "couldNotVerify": "No se pudo verificar la clave de acceso"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "No se pudieron cargar los autenticadores posibles",
       "couldNotCreateSession": "No se pudo crear la sesión",
       "noHostFound": "No se encontró el host",
-      "userAlreadyVerified": "¡El usuario ya está verificado!",
-      "couldNotResendInvite": "No se pudo reenviar la invitación",
       "inviteSendFailed": "No se pudo enviar el correo de invitación",
       "emailSendFailed": "No se pudo enviar el correo electrónico de verificación",
       "contextMissing": "Ocurrió un error. Por favor inténtelo de nuevo."

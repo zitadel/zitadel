@@ -14,3 +14,5 @@ exclude:
 overrides:
   # tsup 8.x (via @zitadel/client) allows esbuild ^0.27 only; tsup 9 allows ^0.28.2
   "esbuild@>=0.27.3 <0.28.1": "^0.28.1"
+  # nx pins minimatch 11.0.8 exactly (latest nx 24.1.1 and 24.2 betas)
+  "minimatch@>=11.0.6 <11.0.10": "^11.0.10"

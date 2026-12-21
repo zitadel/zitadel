@@ -309,7 +309,15 @@
         "link": "Passkey ile Kimlik Doğrulama"
       },
       "skip": "Atla",
-      "submit": "Devam"
+      "submit": "Devam",
+      "errors": {
+        "couldNotRegister": "Passkey kaydı başlatılamadı",
+        "linkInvalid": "Bu bağlantı zaten kullanılmış veya süresi dolmuş. Lütfen yeni bir tane isteyin.",
+        "registrationCancelled": "Passkey kaydı iptal edildi veya izin verilmedi. Tekrar denemek için Devam'a basın.",
+        "alreadyRegistered": "Bu cihazda bu hesap için zaten bir passkey var.",
+        "registrationFailed": "Passkey kaydı sırasında bir hata oluştu",
+        "couldNotVerify": "Passkey doğrulanamadı"
+      }
     }
   },
   "u2f": {
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Olası kimlik doğrulayıcılar yüklenemedi",
       "couldNotCreateSession": "Oturum oluşturulamadı",
       "noHostFound": "Host bulunamadı",
-      "userAlreadyVerified": "Kullanıcı zaten doğrulanmış!",
-      "couldNotResendInvite": "Davet yeniden gönderilemedi",
       "contextMissing": "Bir hata oluştu. Lütfen tekrar deneyin.",
       "inviteSendFailed": "Davet e-postası gönderilemedi",
       "emailSendFailed": "Doğrulama e-postası gönderilemedi"
