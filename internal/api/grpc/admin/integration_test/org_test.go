@@ -22,11 +22,17 @@ func TestServer_SetUpOrg_CustomDomain(t *testing.T) {
 	newInstance := func(t *testing.T, validateOrgDomains bool) (instance *integration.Instance, ctx context.Context, orgDomain, otherUserID, otherUsername string) {
 		instance = integration.NewInstance(CTX)
 		ctx = instance.WithAuthorization(CTX, integration.UserTypeIAMOwner)
-		_, err := instance.Client.Admin.UpdateDomainPolicy(ctx, &admin_pb.UpdateDomainPolicyRequest{
-			UserLoginMustBeDomain: false,
-			ValidateOrgDomains:    validateOrgDomains,
-		})
+		policy, err := instance.Client.Admin.GetDomainPolicy(ctx, &admin_pb.GetDomainPolicyRequest{})
 		require.NoError(t, err)
+		// updating the policy without any change returns an error
+		if policy.GetPolicy().GetValidateOrgDomains() != validateOrgDomains || policy.GetPolicy().GetUserLoginMustBeDomain() {
+			_, err = instance.Client.Admin.UpdateDomainPolicy(ctx, &admin_pb.UpdateDomainPolicyRequest{
+				UserLoginMustBeDomain:                  false,
+				ValidateOrgDomains:                     validateOrgDomains,
+				SmtpSenderAddressMatchesInstanceDomain: policy.GetPolicy().GetSmtpSenderAddressMatchesInstanceDomain(),
+			})
+			require.NoError(t, err)
+		}
 
 		orgDomain = integration.DomainName()
 		otherOrg, err := instance.Client.OrgV2.AddOrganization(ctx, &org.AddOrganizationRequest{
