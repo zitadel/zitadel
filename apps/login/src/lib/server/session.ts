@@ -8,6 +8,8 @@ import {
   SessionCookieMiss,
 } from "@/lib/server/cookies";
 import { createLogger } from "@/lib/server/logger";
+import { hasRecentlyPassedRequiredSecondFactor } from "@/lib/server/mfa-helper";
+import { loadPasswordChangeState } from "@/lib/server/password-change";
 import { checkPasswordChangeRequired, shouldEnforceMFA } from "@/lib/server/verify-helper";
 import {
   getLoginSettings,
@@ -21,7 +23,7 @@ import { Timestamp, timestampDate } from "@zitadel/client";
 import { AuthRequest } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { SAMLRequest } from "@zitadel/proto/zitadel/saml/v2/authorization_pb";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
-import { HumanUser } from "@zitadel/proto/zitadel/user/v2/user_pb";
+import { HumanUser, User } from "@zitadel/proto/zitadel/user/v2/user_pb";
 import { AuthenticationMethodType } from "@zitadel/proto/zitadel/user/v2/user_service_pb";
 
 const logger = createLogger("session");
@@ -378,19 +380,26 @@ export async function getPendingPasswordChange({
 }
 
 /**
+ * Whether a session may complete a flow. When it may not only because the user must change their
+ * password, `passwordChange` says whether the change can be asked for right away: the session recently
+ * passed the second factor the user has or the policy requires. Otherwise the user must sign in again.
+ */
+export type SessionValidity = { valid: true } | { valid: false; passwordChange?: boolean };
+
+/**
  * mfa is required, session is not valid anymore (e.g. session expired, user logged out, etc.)
  * to check for mfa for automatically selected session -> const response = await listAuthenticationMethodTypes(userId);
  **/
-export async function isSessionValid({
+export async function getSessionValidity({
   serviceConfig,
   session,
 }: {
   serviceConfig: ServiceConfig;
   session: Session;
-}): Promise<boolean> {
+}): Promise<SessionValidity> {
   // session can't be checked without user
   if (!session.factors?.user) {
-    return false;
+    return { valid: false };
   }
 
   let mfaValid = true;
@@ -443,38 +452,82 @@ export async function isSessionValid({
       "[Session] Session is expired",
       session.expirationDate ? timestampDate(session.expirationDate).toDateString() : "no expiration date",
     );
-    return false;
+    return { valid: false };
   }
 
   const validChecks = !!(validPassword || validPasskey || validIDP);
 
   if (!validChecks) {
-    return false;
+    return { valid: false };
   }
 
   if (!mfaValid) {
     console.warn("[Session] MFA is required but not valid");
-    return false;
+    return { valid: false };
+  }
+
+  // A session that signed in with a password the user must change is not done yet: the login asks for
+  // the change after the second factor, and the session must not complete a flow before it is made.
+  // The user is loaded at most once, for this check and the email verification.
+  let user: User | undefined;
+  if (validPassword) {
+    try {
+      const state = await loadPasswordChangeState({
+        serviceConfig,
+        userId: session.factors.user.id,
+        orgId: session.factors.user.organizationId,
+      });
+      user = state.user;
+      if (state.required) {
+        logger.warn("[Session] Password change is required");
+        // The change is offered right away only after a recent second factor, as the change action
+        // requires. Otherwise the user signs in again and is asked for the change after it.
+        return {
+          valid: false,
+          passwordChange: hasRecentlyPassedRequiredSecondFactor(session, loginSettings, authMethods ?? []),
+        };
+      }
+    } catch (error) {
+      logger.error("Could not check whether the password must be changed", { error });
+      return { valid: false };
+    }
   }
 
   // Check email verification if EMAIL_VERIFICATION environment variable is enabled. The user is
   // kept for the password change check, which loads it itself otherwise.
   let humanUser: HumanUser | undefined;
   if (process.env.EMAIL_VERIFICATION === "true") {
-    humanUser = await getHumanUser(serviceConfig, session.factors.user.id);
+    if (!user) {
+      user = (await getUserByID({ serviceConfig, userId: session.factors.user.id }))?.user;
+    }
+
+    humanUser = user?.type.case === "human" ? user.type.value : undefined;
 
     if (humanUser && !humanUser.email?.isVerified) {
       console.warn("[Session] Email is not verified");
-      return false;
+      return { valid: false };
     }
   }
 
-  if (await getPendingPasswordChange({ serviceConfig, session, humanUser, authMethods })) {
+  // A session without a password check can still owe a password change: a forced change removes the
+  // password check and leaves a session from a sign-in with password and U2F with only the U2F check
+  // (see getPendingPasswordChange). Sessions with a password check were checked above.
+  if (!validPassword && (await getPendingPasswordChange({ serviceConfig, session, humanUser, authMethods }))) {
     console.warn("[Session] Password change is required");
-    return false;
+    return {
+      valid: false,
+      passwordChange: hasRecentlyPassedRequiredSecondFactor(session, loginSettings, authMethods ?? []),
+    };
   }
 
-  return true;
+  return { valid: true };
+}
+
+/**
+ * Whether the session may complete a flow. See {@link getSessionValidity} for why it may not.
+ */
+export async function isSessionValid(args: { serviceConfig: ServiceConfig; session: Session }): Promise<boolean> {
+  return (await getSessionValidity(args)).valid;
 }
 
 export async function findValidSession({

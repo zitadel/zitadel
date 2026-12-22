@@ -66,7 +66,7 @@ describe("loginWithOIDCAndSession", () => {
   });
 
   it("should redirect to callback URL when session is valid", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockResolvedValue({
       callbackUrl: "https://app.example.com/callback",
     } as any);
@@ -83,7 +83,7 @@ describe("loginWithOIDCAndSession", () => {
   });
 
   it("should redirect to re-authenticate when session is invalid", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({
       redirect: "/password",
     });
@@ -104,8 +104,41 @@ describe("loginWithOIDCAndSession", () => {
     });
   });
 
+  it("should ask for a required password change after a recent second factor", async () => {
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false, passwordChange: true });
+
+    const result = (await loginWithOIDCAndSession({
+      serviceUrl: mockServiceUrl,
+      authRequest: mockAuthRequest,
+      sessionId: mockSessionId,
+      sessions: mockSessions,
+      sessionCookies: mockCookies,
+    })) as { redirect: string };
+
+    expect(result.redirect).toMatch(/^\/password\/change\?/);
+    expect(new URLSearchParams(result.redirect.split("?")[1]).get("requestId")).toBe(`oidc_${mockAuthRequest}`);
+    expect(loginnameModule.sendLoginname).not.toHaveBeenCalled();
+    expect(zitadelModule.createCallback).not.toHaveBeenCalled();
+  });
+
+  it("should re-authenticate for a required password change when the second factor is old", async () => {
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false, passwordChange: false });
+    vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ redirect: "/password" });
+
+    const result = await loginWithOIDCAndSession({
+      serviceUrl: mockServiceUrl,
+      authRequest: mockAuthRequest,
+      sessionId: mockSessionId,
+      sessions: mockSessions,
+      sessionCookies: mockCookies,
+    });
+
+    expect(result).toEqual({ redirect: "/password" });
+    expect(zitadelModule.createCallback).not.toHaveBeenCalled();
+  });
+
   it("should send the user to change the password when a password change is pending", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(sessionModule.getPendingPasswordChange).mockResolvedValueOnce({
       redirect: "/password/change?loginName=test%40example.com",
     });
@@ -130,7 +163,7 @@ describe("loginWithOIDCAndSession", () => {
     ["undefined", undefined],
     ["an error", { error: "errors.localAuthenticationNotAllowed" }],
   ])("should not create a callback for an invalid session when re-authentication returns %s", async (_, response) => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(loginnameModule.sendLoginname).mockResolvedValue(response as any);
 
     const result = await loginWithOIDCAndSession({
@@ -147,7 +180,7 @@ describe("loginWithOIDCAndSession", () => {
 
   it("should pass SAML data of an upstream IDP through for an invalid session", async () => {
     const samlData = { url: "https://idp.example.com/saml", fields: { SAMLRequest: "abc" } };
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ samlData });
 
     const result = await loginWithOIDCAndSession({
@@ -163,7 +196,7 @@ describe("loginWithOIDCAndSession", () => {
   });
 
   it("should not create a callback for an invalid session without a user factor", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
 
     const result = await loginWithOIDCAndSession({
       serviceUrl: mockServiceUrl,
@@ -191,7 +224,7 @@ describe("loginWithOIDCAndSession", () => {
   });
 
   it("should return error when cookie not found", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
 
     const result = await loginWithOIDCAndSession({
       serviceUrl: mockServiceUrl,
@@ -206,7 +239,7 @@ describe("loginWithOIDCAndSession", () => {
 
   it("should handle error code 9 with default redirect", async () => {
     const { ConnectError } = await import("@zitadel/client");
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockRejectedValue(new ConnectError("already handled", 9));
     vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({
       defaultRedirectUri: "https://default.example.com",
@@ -225,7 +258,7 @@ describe("loginWithOIDCAndSession", () => {
 
   it("should redirect to /signedin when error code 9 and no default URI", async () => {
     const { ConnectError } = await import("@zitadel/client");
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockRejectedValue(new ConnectError("already handled", 9));
     vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({} as any);
 
@@ -246,7 +279,7 @@ describe("loginWithOIDCAndSession", () => {
   });
 
   it("should return unknown error for non-code-9 errors", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockRejectedValue({
       code: 13,
       message: "Internal error",
@@ -265,7 +298,7 @@ describe("loginWithOIDCAndSession", () => {
 
   it("should reject javascript: defaultRedirectUri in FailedPrecondition path (XSS prevention)", async () => {
     const { ConnectError } = await import("@zitadel/client");
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockRejectedValue(new ConnectError("already handled", 9));
     vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({
       defaultRedirectUri: "javascript:alert(document.cookie)",
@@ -289,7 +322,7 @@ describe("loginWithOIDCAndSession", () => {
 
   it("should reject data: defaultRedirectUri in FailedPrecondition path (XSS prevention)", async () => {
     const { ConnectError } = await import("@zitadel/client");
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createCallback).mockRejectedValue(new ConnectError("already handled", 9));
     vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({
       defaultRedirectUri: "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",

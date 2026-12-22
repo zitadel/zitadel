@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Текущий пароль неверен.",
         "couldNotChangePassword": "Не удалось изменить пароль",
-        "couldNotVerifyPassword": "Не удалось проверить пароль",
-        "unknownError": "Неизвестная ошибка"
+        "couldNotVerifyPassword": "Не удалось проверить пароль"
       }
     },
     "complexity": {
