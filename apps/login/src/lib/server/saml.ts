@@ -3,8 +3,9 @@ import "server-only";
 import { isSafeRedirectUri } from "@/lib/client-utils";
 import { Cookie } from "@/lib/server/cookies";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
-import { isSessionValid } from "@/lib/server/session";
+import { getSessionValidity } from "@/lib/server/session";
 import { createResponse, getLoginSettings, ServiceConfig } from "@/lib/server/zitadel";
 import { Code, create } from "@zitadel/client";
 import { CreateResponseRequestSchema } from "@zitadel/proto/zitadel/saml/v2/saml_service_pb";
@@ -32,12 +33,21 @@ export async function loginWithSAMLAndSession({
   const selectedSession = sessions.find((s) => s.id === sessionId);
 
   if (selectedSession && selectedSession.id) {
-    const isValid = await isSessionValid({ serviceConfig, session: selectedSession });
+    const validity = await getSessionValidity({ serviceConfig, session: selectedSession });
+    const isValid = validity.valid;
 
     if (!isValid) {
       // An invalid session (e.g. no verified factor, MFA missing or expired) must never be
       // linked to the SAML request. Send the user to re-authenticate, or fail closed.
-      return (await reauthenticate(selectedSession, `saml_${samlRequest}`)) ?? { error: "Session not found or invalid" };
+      if (!validity.valid && validity.passwordChange) {
+        // the session passed every check but the required password change: ask for it now
+        return passwordChangeRedirect(selectedSession, undefined, `saml_${samlRequest}`);
+      }
+      return (
+        (await reauthenticate(serviceConfig, selectedSession, `saml_${samlRequest}`)) ?? {
+          error: "Session not found or invalid",
+        }
+      );
     }
 
     const cookie = sessionCookies.find((cookie) => cookie.id === selectedSession?.id);

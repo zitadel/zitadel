@@ -65,7 +65,7 @@ describe("loginWithSAMLAndSession", () => {
     });
 
   it("should redirect to the SAML response URL when session is valid", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(true);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
     vi.mocked(zitadelModule.createResponse).mockResolvedValue({
       url: "https://sp.example.com/acs",
       binding: { case: "redirect", value: {} },
@@ -77,7 +77,7 @@ describe("loginWithSAMLAndSession", () => {
   });
 
   it("should redirect to re-authenticate when session is invalid", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ redirect: "/password" });
 
     const result = await login();
@@ -91,11 +91,32 @@ describe("loginWithSAMLAndSession", () => {
     expect(zitadelModule.createResponse).not.toHaveBeenCalled();
   });
 
+  it("should ask for a required password change after a recent second factor", async () => {
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false, passwordChange: true });
+
+    const result = (await login()) as { redirect: string };
+
+    expect(result.redirect).toMatch(/^\/password\/change\?/);
+    expect(new URLSearchParams(result.redirect.split("?")[1]).get("requestId")).toBe(`saml_${mockSamlRequest}`);
+    expect(loginnameModule.sendLoginname).not.toHaveBeenCalled();
+    expect(zitadelModule.createResponse).not.toHaveBeenCalled();
+  });
+
+  it("should re-authenticate for a required password change when the second factor is old", async () => {
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false, passwordChange: false });
+    vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ redirect: "/password" });
+
+    const result = await login();
+
+    expect(result).toEqual({ redirect: "/password" });
+    expect(zitadelModule.createResponse).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["undefined", undefined],
     ["an error", { error: "errors.localAuthenticationNotAllowed" }],
   ])("should not create a SAML response for an invalid session when re-authentication returns %s", async (_, response) => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
     vi.mocked(loginnameModule.sendLoginname).mockResolvedValue(response as any);
 
     const result = await login();
@@ -105,7 +126,7 @@ describe("loginWithSAMLAndSession", () => {
   });
 
   it("should not create a SAML response for an invalid session without a user factor", async () => {
-    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
 
     const result = await login([{ id: mockSessionId, factors: {} }]);
 

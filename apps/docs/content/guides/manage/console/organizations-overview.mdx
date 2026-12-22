@@ -101,10 +101,11 @@ If a user `coyote` exists in the global organization with the login name `coyote
 
 ## Domain Verification Guide
 
-If the **validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is set to `true`, you must prove ownership of your domain via DNS or HTTP challenge.
+If the **Validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is enabled (the default for new instances), you must prove ownership of your domain via DNS or HTTP challenge.
 
-<Callout type="info">
-You can disable domain verification requirements in the [default settings](/guides/manage/console/default-settings#domain-settings) if you are running a self-hosted instance and do not require strict validation.
+<Callout type="warn">
+You can disable domain verification in the [default settings](/guides/manage/console/default-settings#validate-organization-domains), but only do so if you trust every organization owner of your instance.
+Without verification, any organization owner can claim any domain and take over the login names of users in other organizations.
 </Callout>
 
 1.  Navigate to your **Organization Settings**.
