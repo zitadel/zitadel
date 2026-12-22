@@ -400,6 +400,7 @@
   "signedin": {
     "title": "Welkom {user}!",
     "description": "U bent aangemeld.",
+    "appDescription": "U wordt automatisch teruggeleid naar uw toepassing. Zo niet, klik dan op de onderstaande knop. U mag het venster daarna sluiten.",
     "continue": "Verder",
     "error": {
       "title": "Fout",
