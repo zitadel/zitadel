@@ -1,0 +1,45 @@
+---
+title: ML-KEM Key Exchange in TLS
+description: "How ZITADEL's TLS connections use the hybrid ML-KEM key exchanges such as X25519MLKEM768, how to check it, and how GODEBUG turns them off"
+sidebar_label: ML-KEM in TLS
+---
+
+ZITADEL is written in Go and uses Go's default TLS key exchange settings. Since Go 1.24 these start with `X25519MLKEM768`, a hybrid of X25519 and ML-KEM-768 (FIPS 203), and since Go 1.26 they also include `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+A hybrid key exchange stays secure as long as either of its parts does, so recorded traffic stays confidential even if one of them is broken later, including by a quantum computer.
+
+There is nothing to configure: a TLS connection uses `X25519MLKEM768` whenever both sides support it. Current versions of Chrome, Firefox, Go and OpenSSL (from 3.5) do.
+
+## Which connections use it
+
+- **Connections ZITADEL serves**, in the [TLS mode](/self-hosting/manage/tls_modes) `enabled`: HTTPS and gRPC.
+- **Connections ZITADEL opens**, for example to the database, an SMTP server, identity providers and webhook targets, when the other side supports it.
+- In the TLS mode `external`, your reverse proxy, load balancer or service mesh ends TLS, and its TLS library decides what clients get. Check its documentation for `X25519MLKEM768`.
+
+## Check a connection
+
+With OpenSSL 3.5 or later, offer only `X25519MLKEM768`:
+
+```bash
+openssl s_client -connect zitadel.example.com:443 -groups X25519MLKEM768 </dev/null 2>&1 | grep -E "Negotiated|alert"
+```
+
+If the server supports it, the output contains:
+
+```
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+If it does not, the handshake fails with `alert handshake failure`.
+
+## Turning it off
+
+Go's `GODEBUG` environment variable can remove the ML-KEM key exchanges, for example when a middlebox cannot handle the larger first TLS message:
+
+- `GODEBUG=tlsmlkem=0` removes all of them; only X25519 and the NIST curves remain.
+- `GODEBUG=tlssecpmlkem=0` removes only `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`; `X25519MLKEM768` remains.
+
+ZITADEL prints a warning at startup when `tlsmlkem=0` is set, since it affects every TLS connection ZITADEL serves and opens.
+
+## What it does not cover
+
+The key exchange protects the confidentiality of a connection. Signatures are unchanged: TLS certificates, the keys ZITADEL signs tokens with (for example RS256 and ES256 for JWTs), and SAML signatures. [Public-Key Algorithms](/self-hosting/manage/public-key-algorithms) lists every place ZITADEL uses them; for ML-DSA signatures, see [issue #12382](https://github.com/zitadel/zitadel/issues/12382).
