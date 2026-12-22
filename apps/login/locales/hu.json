@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "A jelenlegi jelszó helytelen.",
         "couldNotChangePassword": "Nem sikerült módosítani a jelszót",
-        "couldNotVerifyPassword": "Nem sikerült ellenőrizni a jelszót",
-        "unknownError": "Ismeretlen hiba"
+        "couldNotVerifyPassword": "Nem sikerült ellenőrizni a jelszót"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Nem sikerült betölteni a lehetséges hitelesítőket",
       "couldNotCreateSession": "Nem sikerült létrehozni a munkamenetet",
       "noHostFound": "Nem található kiszolgáló (host)",
-      "userAlreadyVerified": "A felhasználót már ellenőriztük!",
-      "couldNotResendInvite": "Nem sikerült újraküldeni a meghívást",
       "inviteSendFailed": "Nem sikerült elküldeni a meghívó e-mailt",
       "emailSendFailed": "Nem sikerült elküldeni az ellenőrző e-mailt",
       "contextMissing": "Hiba történt. Kérjük, próbáld újra."

@@ -5722,6 +5722,15 @@ message SetUpOrgRequest {
                 example: "\"zitadel.cloud\"";
             }
         ];
+        // Adds the domain as verified, without the need of a DNS or HTTP verification
+        // and regardless of the organization's domain settings.
+        // Requires the `org.domain.verify` permission, which is granted to the instance roles
+        // IAM_OWNER and IAM_ORG_MANAGER by default.
+        bool is_domain_verified = 3 [
+            (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+                description: "Adds the domain as verified without DNS or HTTP verification. Requires the `org.domain.verify` permission.";
+            }
+        ];
     }
 
     message Human {

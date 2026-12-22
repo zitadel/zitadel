@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
         "couldNotChangePassword": "تعذر تغيير كلمة المرور",
-        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور",
-        "unknownError": "خطأ غير معروف"
+        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "تعذر تحميل المصادقين المحتملين",
       "couldNotCreateSession": "تعذر إنشاء الجلسة",
       "noHostFound": "لم يتم العثور على مضيف",
-      "userAlreadyVerified": "تم التحقق من المستخدم بالفعل!",
-      "couldNotResendInvite": "تعذر إعادة إرسال الدعوة",
       "inviteSendFailed": "فشل إرسال بريد الدعوة الإلكتروني",
       "emailSendFailed": "فشل إرسال بريد التحقق الإلكتروني",
       "contextMissing": "حدث خطأ. يرجى المحاولة مرة أخرى."

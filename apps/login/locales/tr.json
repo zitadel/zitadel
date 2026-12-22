@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Mevcut şifre yanlış.",
         "couldNotChangePassword": "Şifre değiştirilemedi",
-        "couldNotVerifyPassword": "Şifre doğrulanamadı",
-        "unknownError": "Bilinmeyen hata"
+        "couldNotVerifyPassword": "Şifre doğrulanamadı"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Olası kimlik doğrulayıcılar yüklenemedi",
       "couldNotCreateSession": "Oturum oluşturulamadı",
       "noHostFound": "Host bulunamadı",
-      "userAlreadyVerified": "Kullanıcı zaten doğrulanmış!",
-      "couldNotResendInvite": "Davet yeniden gönderilemedi",
       "contextMissing": "Bir hata oluştu. Lütfen tekrar deneyin.",
       "inviteSendFailed": "Davet e-postası gönderilemedi",
       "emailSendFailed": "Doğrulama e-postası gönderilemedi"

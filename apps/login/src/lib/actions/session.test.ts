@@ -61,7 +61,9 @@ vi.mock("@/lib/actions/flow", () => ({
 vi.mock("@/lib/server/session", async () => {
   const actual = await vi.importActual<typeof import("@/lib/server/session")>("@/lib/server/session");
   return {
+    getPendingPasswordChange: vi.fn(),
     isSessionValid: vi.fn(),
+    getSessionValidity: vi.fn(),
     loadSession: vi.fn(),
     reportMissingSessionCookie: vi.fn(),
     resolveSession: vi.fn(),
@@ -213,6 +215,7 @@ describe("updateOrCreateSession", () => {
 
     vi.mocked(zitadel.getLoginSettings).mockResolvedValue({} as any);
     getSessionCookieByLoginName.mockResolvedValue(sessionCookie);
+    resolveSession.mockResolvedValue({ session: passwordVerified });
     listUsers.mockResolvedValue({ details: { totalResult: BigInt(1) }, result: [{ userId: "user-1" }] });
     createSessionAndUpdateCookie.mockResolvedValue({
       session: { id: "session-2", factors: { user: { id: "user-1" } } },
@@ -315,17 +318,13 @@ describe("updateOrCreateSession", () => {
 
       const res = await updateOrCreateSession({ loginName: "user@example.com", challenges: smsChallenge });
 
+      // the step is refused before the update, as the session cannot be confirmed
       expect(res).toEqual({ error: message, sessionLost: true });
+      expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
       expect(createSessionAndUpdateCookie).not.toHaveBeenCalled();
       expect(mockLogger.warn).toHaveBeenCalledWith(
-        expect.stringContaining("LOGIN_SESSION_UPDATE_FAILED"),
-        expect.objectContaining({
-          code: "LOGIN_SESSION_UPDATE_FAILED",
-          reason,
-          sessionId: "session-1",
-          expired: false,
-          grpcCode: Code.InvalidArgument,
-        }),
+        expect.stringContaining("LOGIN_SECOND_FACTOR_REFUSED"),
+        expect.objectContaining({ code: "LOGIN_SECOND_FACTOR_REFUSED", reason, sessionId: "session-1" }),
       );
     });
 
@@ -344,10 +343,23 @@ describe("updateOrCreateSession", () => {
 
     // The re-fetch failed for another reason than NotFound or PermissionDenied (e.g. the API is
     // unavailable): the session may still be valid, so it is neither replaced nor reported as lost.
+    // A second factor step is not even attempted then: whether the first factor was verified is unknown.
     test.each([
       ["a second factor step", { challenges: smsChallenge }],
       ["a U2F step", { challenges: u2fChallenge }],
+    ])("does not attempt %s when it is unknown whether the session still exists", async (_name, step) => {
+      resolveSession.mockResolvedValue({ reason: "session_lookup_failed" });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", ...step });
+
+      expect(res).toEqual({ error: "sessionResolution.lookupFailed" });
+      expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
+      expect(createSessionAndUpdateCookie).not.toHaveBeenCalled();
+    });
+
+    test.each([
       ["a step that starts a passkey login", { challenges: passkeyChallenge }],
+      ["a WebAuthN assertion", { checks: webAuthNCheck }],
     ])("rethrows in %s when it is unknown whether the session still exists", async (_name, step) => {
       resolveSession.mockResolvedValue({ reason: "session_lookup_failed" });
 
@@ -367,11 +379,31 @@ describe("updateOrCreateSession", () => {
       const res = await updateOrCreateSession({ loginName: "user@example.com", checks: totpCheck });
 
       expect(res).toEqual({ error: "sessionResolution.sessionNotFound", sessionLost: true });
+      expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
+      expect(createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining("LOGIN_SECOND_FACTOR_REFUSED"),
+        expect.objectContaining({ firstFactorVerified: true }),
+      );
+    });
+
+    test("reports an expired session in a WebAuthN assertion as ended", async () => {
+      resolveSession.mockResolvedValue({ session: { ...passwordVerified, expirationDate: inPast } });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", checks: webAuthNCheck });
+
+      expect(res).toEqual({ error: "sessionResolution.sessionNotFound", sessionLost: true });
       expect(createSessionAndUpdateCookie).not.toHaveBeenCalled();
       expect(mockLogger.warn).toHaveBeenCalledWith(
         expect.stringContaining("LOGIN_SESSION_UPDATE_FAILED"),
-        expect.objectContaining({ expired: true }),
+        expect.objectContaining({ expired: true, grpcCode: Code.InvalidArgument }),
       );
+    });
+
+    test("does not load the session a second time when a second factor step fails", async () => {
+      await expect(updateOrCreateSession({ loginName: "user@example.com", checks: totpCheck })).rejects.toBe(updateError);
+
+      expect(resolveSession).toHaveBeenCalledTimes(1);
     });
 
     test("does not replace a valid session with a verified first factor outside a second factor step", async () => {
@@ -407,8 +439,76 @@ describe("updateOrCreateSession", () => {
 
     expect(getSessionCookieByLoginName).toHaveBeenCalledWith({ loginName: "user@example.com", organization: "org-1" });
     expect(setSessionAndUpdateCookie).toHaveBeenCalledWith(expect.objectContaining({ recentCookie: sessionCookie }));
-    expect(resolveSession).not.toHaveBeenCalled();
     expect(res).toMatchObject({ sessionId: "session-1" });
+  });
+
+  describe("second factor steps need a verified first factor", () => {
+    const emailChallenge = { otpEmail: {} } as any;
+
+    beforeEach(() => {
+      setSessionAndUpdateCookie.mockResolvedValue(passwordVerified);
+    });
+
+    test.each([
+      ["an SMS challenge", { challenges: smsChallenge }],
+      ["an email challenge", { challenges: emailChallenge }],
+      ["a U2F challenge", { challenges: u2fChallenge }],
+      ["a TOTP check", { checks: totpCheck }],
+      ["an SMS code check", { checks: { otpSms: { code: "123456" } } as any }],
+      ["an email code check", { checks: { otpEmail: { code: "123456" } } as any }],
+    ])("refuses %s on a session that only identifies the user", async (_name, step) => {
+      resolveSession.mockResolvedValue({ session: userOnly });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", ...step });
+
+      expect(res).toEqual({ error: "sessionResolution.sessionNotFound", sessionLost: true });
+      expect(resolveSession).toHaveBeenCalledWith({ baseUrl: "https://example.com" }, sessionCookie, "update_session");
+      expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
+      expect(createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining("LOGIN_SECOND_FACTOR_REFUSED"),
+        expect.objectContaining({ sessionId: "session-1", firstFactorVerified: false }),
+      );
+    });
+
+    // a WebAuthN check without user verification is a U2F check, not a first factor
+    test("refuses an SMS challenge on a session with a WebAuthN check without user verification", async () => {
+      resolveSession.mockResolvedValue({
+        session: { ...userOnly, factors: { ...userOnly.factors, webAuthN: { verifiedAt: inPast, userVerified: false } } },
+      });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", challenges: smsChallenge });
+
+      expect(res).toEqual({ error: "sessionResolution.sessionNotFound", sessionLost: true });
+      expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ["a password", { password: { verifiedAt: inPast } }],
+      ["an identity provider", { intent: { verifiedAt: inPast } }],
+      ["a passkey", { webAuthN: { verifiedAt: inPast, userVerified: true } }],
+    ])("requests the SMS challenge on a session verified with %s", async (_name, factor) => {
+      resolveSession.mockResolvedValue({ session: { ...userOnly, factors: { ...userOnly.factors, ...factor } } });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", challenges: smsChallenge });
+
+      expect(setSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      expect(res).toMatchObject({ sessionId: "session-1" });
+    });
+
+    // the passkey login runs on a session without a first factor: its challenge and its assertion are not second factor steps
+    test.each([
+      ["challenge", { challenges: passkeyChallenge }],
+      ["assertion", { checks: webAuthNCheck }],
+    ])("does not look at the first factor for the %s of a passkey login", async (_name, step) => {
+      resolveSession.mockResolvedValue({ session: userOnly });
+
+      const res = await updateOrCreateSession({ loginName: "user@example.com", ...step });
+
+      expect(resolveSession).not.toHaveBeenCalled();
+      expect(setSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      expect(res).toMatchObject({ sessionId: "session-1" });
+    });
   });
 });
 
@@ -445,6 +545,7 @@ describe("server actions resolve the session from the caller's cookie", () => {
 
     cookies.getSessionCookieById.mockResolvedValue({ ...cookie, organization: "org-1" });
     sessionLib.loadSession.mockResolvedValue(authenticatedSession);
+    sessionLib.resolveSession.mockResolvedValue({ session: authenticatedSession });
     zitadel.getLoginSettings.mockResolvedValue({});
     client.completeFlowOrGetUrl.mockResolvedValue({ redirect: "/signedin" });
   });
@@ -491,18 +592,41 @@ describe("server actions resolve the session from the caller's cookie", () => {
 
   describe("continueWithSession", () => {
     test("validates the session loaded from ZITADEL, not a session object from the request", async () => {
-      sessionLib.isSessionValid.mockResolvedValue(true);
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: true });
 
       await continueWithSession({
         sessionId: "session-1",
         factors: { user: { id: "victim-user", loginName: "victim@example.com" } },
       } as any);
 
-      expect(sessionLib.isSessionValid).toHaveBeenCalledWith(expect.objectContaining({ session: authenticatedSession }));
+      expect(sessionLib.getSessionValidity).toHaveBeenCalledWith(expect.objectContaining({ session: authenticatedSession }));
       expect(client.completeFlowOrGetUrl).toHaveBeenCalledWith(
         expect.objectContaining({ loginName: "user@example.com" }),
         undefined,
       );
+    });
+
+    test("asks for a required password change after a recent second factor", async () => {
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: false, passwordChange: true });
+
+      const res = (await continueWithSession({ sessionId: "session-1", requestId: "oidc_123" } as any)) as {
+        redirect: string;
+      };
+
+      expect(res.redirect).toMatch(/^\/password\/change\?/);
+      expect(new URLSearchParams(res.redirect.split("?")[1]).get("requestId")).toBe("oidc_123");
+      expect(client.completeFlowOrGetUrl).not.toHaveBeenCalled();
+    });
+
+    test("sends a required password change with an old second factor to sign in again", async () => {
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: false, passwordChange: false });
+      const loginname = await import("@/lib/actions/loginname");
+      vi.mocked(loginname.sendLoginname).mockResolvedValue({ redirect: "/password?loginName=user%40example.com" } as any);
+
+      const res = await continueWithSession({ sessionId: "session-1", requestId: "oidc_123" } as any);
+
+      expect(res).toEqual({ redirect: "/password?loginName=user%40example.com" });
+      expect(client.completeFlowOrGetUrl).not.toHaveBeenCalled();
     });
 
     test("rejects a session id that is not in the caller's cookie", async () => {
@@ -511,7 +635,7 @@ describe("server actions resolve the session from the caller's cookie", () => {
       const res = await continueWithSession({ sessionId: "victim-session" });
 
       expect(res).toEqual({ error: "couldNotContinueSession" });
-      expect(sessionLib.isSessionValid).not.toHaveBeenCalled();
+      expect(sessionLib.getSessionValidity).not.toHaveBeenCalled();
     });
   });
 
@@ -572,6 +696,64 @@ describe("server actions resolve the session from the caller's cookie", () => {
       expect(command.challenges.webAuthN).toEqual({ domain: "test.com", userVerificationRequirement: 1 });
     });
 
+    describe("no session from a login name while enumeration protection applies", () => {
+      const passkeyStart = {
+        loginName: "victim@example.com",
+        challenges: { webAuthN: { domain: "test.com", userVerificationRequirement: 1 } },
+      };
+      const settings = (protectedOrgs: (string | undefined)[]) =>
+        zitadel.getLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) => ({
+          ignoreUnknownUsernames: protectedOrgs.includes(organization),
+        }));
+
+      beforeEach(() => {
+        cookies.getSessionCookieByLoginName.mockResolvedValue(undefined);
+        sessionLib.reportMissingSessionCookie.mockResolvedValue("session_entry_not_found");
+        cookieHelpers.createSessionAndUpdateCookie.mockResolvedValue({ sessionCookie: cookie });
+        cookieHelpers.setSessionAndUpdateCookie.mockResolvedValue(authenticatedSession);
+      });
+
+      test("with the setting on for the given organization", async () => {
+        settings(["org-1"]);
+
+        const result = await updateOrCreateSession({ ...passkeyStart, organization: "org-1" } as any);
+
+        expect(result).toEqual({ error: "sessionResolution.entryNotFound", sessionLost: true });
+        expect(cookieHelpers.createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      });
+
+      // the user is searched over all organizations: an organization with the setting off must not lift the protection
+      test("with the setting on for the instance, whatever organization the caller sends", async () => {
+        settings([undefined]);
+
+        const result = await updateOrCreateSession({ ...passkeyStart, organization: "org-with-the-setting-off" } as any);
+
+        expect(result).toEqual({ error: "sessionResolution.entryNotFound", sessionLost: true });
+        expect(cookieHelpers.createSessionAndUpdateCookie).not.toHaveBeenCalled();
+      });
+
+      test("still creates the session when the setting is off for both", async () => {
+        settings([]);
+
+        await updateOrCreateSession({ ...passkeyStart, organization: "org-1" } as any);
+
+        expect(cookieHelpers.createSessionAndUpdateCookie).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    test("replaces a failed session for the user of the cookie, not for a login name from the request", async () => {
+      cookieHelpers.setSessionAndUpdateCookie.mockRejectedValue(new Error("session terminated"));
+      sessionLib.resolveSession.mockResolvedValue({ reason: "server_session_not_found" });
+      zitadel.listUsers.mockResolvedValue({ details: { totalResult: BigInt(1) }, result: [{ userId: "user-1" }] });
+      cookieHelpers.createSessionAndUpdateCookie.mockResolvedValue({ session: authenticatedSession });
+
+      await updateOrCreateSession({ sessionId: "session-1", loginName: "victim@example.com" } as any);
+
+      expect(zitadel.listUsers).toHaveBeenCalledWith(
+        expect.objectContaining({ loginName: "user@example.com", organizationId: "org-1" }),
+      );
+    });
+
     test("binds the challenges of a new session to the request host too", async () => {
       vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
       cookies.getSessionCookieByLoginName.mockResolvedValue(undefined);
@@ -613,6 +795,7 @@ describe("updateOrCreateSession OTP SMS resend cooldown", () => {
   let getSessionCookieById: any;
   let createSessionAndUpdateCookie: any;
   let setSessionAndUpdateCookie: any;
+  let resolveSession: any;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -622,6 +805,11 @@ describe("updateOrCreateSession OTP SMS resend cooldown", () => {
     const zitadel = vi.mocked(await import("@/lib/server/zitadel"));
     const cookies = vi.mocked(await import("@/lib/server/cookies"));
     const cookieHelpers = vi.mocked(await import("@/lib/server/session-cookie"));
+    const sessionLib = vi.mocked(await import("@/lib/server/session"));
+    resolveSession = sessionLib.resolveSession;
+    resolveSession.mockResolvedValue({
+      session: { id: "session-1", factors: { user: { id: "user-1" }, password: { verifiedAt: { seconds: BigInt(1) } } } },
+    } as any);
     getSessionCookieById = cookies.getSessionCookieById;
     createSessionAndUpdateCookie = cookieHelpers.createSessionAndUpdateCookie;
     setSessionAndUpdateCookie = cookieHelpers.setSessionAndUpdateCookie;
@@ -640,6 +828,7 @@ describe("updateOrCreateSession OTP SMS resend cooldown", () => {
     const res = await updateOrCreateSession({ sessionId: "session-1", challenges: { otpSms: {} } as any });
 
     expect(res).toEqual({ retryAfterSeconds: 20 });
+    expect(resolveSession).not.toHaveBeenCalled();
     expect(setSessionAndUpdateCookie).not.toHaveBeenCalled();
   });
 

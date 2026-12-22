@@ -1,11 +1,9 @@
 "use client";
 
 import { lowerCaseValidator, numberValidator, symbolValidator, upperCaseValidator } from "@/helpers/validators";
-import { checkSessionAndSetPassword, sendPassword } from "@/lib/actions/password";
+import { checkSessionAndSetPassword } from "@/lib/actions/password";
 import { handleServerActionResponse } from "@/lib/client-utils";
 import { useSettledAction } from "@/lib/settled-action";
-import { create } from "@zitadel/client";
-import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -61,46 +59,25 @@ export function ChangePasswordForm({ passwordComplexitySettings, sessionId, logi
         sessionId,
         currentPassword: values.currentPassword,
         password: values.password,
-      }),
-    ).catch(() => {
-      setError(t("change.errors.couldNotChangePassword"));
-      setLoading(false);
-      return;
-    });
-
-    if (changeResponse && "error" in changeResponse && changeResponse.error) {
-      setError(typeof changeResponse.error === "string" ? changeResponse.error : t("change.errors.unknownError"));
-      setLoading(false);
-      return;
-    }
-
-    if (!changeResponse) {
-      setError(t("change.errors.couldNotChangePassword"));
-      setLoading(false);
-      return;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 1000)); // wait for a second, to prevent eventual consistency issues
-
-    const passwordResponse = await runAction(() =>
-      sendPassword({
-        loginName,
         organization,
-        checks: create(ChecksSchema, {
-          password: { password: values.password },
-        }),
         requestId,
       }),
     )
       .catch(() => {
-        setError(t("change.errors.couldNotVerifyPassword"));
+        setError(t("change.errors.couldNotChangePassword"));
         return;
       })
       .finally(() => {
         setLoading(false);
       });
 
-    handleServerActionResponse(passwordResponse as any, router, setError);
+    if (!changeResponse) {
+      setError(t("change.errors.couldNotChangePassword"));
+      return;
+    }
+
+    // the action completes the flow after the change, so its response is the next step of the login
+    handleServerActionResponse(changeResponse, router, setError);
 
     return;
   }

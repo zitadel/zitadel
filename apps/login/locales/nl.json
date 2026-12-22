@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Het huidige wachtwoord is onjuist.",
         "couldNotChangePassword": "Kon wachtwoord niet wijzigen",
-        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren",
-        "unknownError": "Onbekende fout"
+        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Kon mogelijke authenticators niet laden",
       "couldNotCreateSession": "Kon sessie niet aanmaken",
       "noHostFound": "Geen host gevonden",
-      "userAlreadyVerified": "Gebruiker is al geverifieerd!",
-      "couldNotResendInvite": "Kon uitnodiging niet opnieuw versturen",
       "inviteSendFailed": "Versturen van uitnodigingsmail mislukt",
       "emailSendFailed": "Versturen van verificatie-e-mail mislukt",
       "contextMissing": "Er is een fout opgetreden. Probeer het opnieuw."

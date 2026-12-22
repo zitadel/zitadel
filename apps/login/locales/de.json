@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Das aktuelle Passwort ist falsch.",
         "couldNotChangePassword": "Passwort konnte nicht geändert werden",
-        "couldNotVerifyPassword": "Passwort konnte nicht verifiziert werden",
-        "unknownError": "Unbekannter Fehler"
+        "couldNotVerifyPassword": "Passwort konnte nicht verifiziert werden"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Mögliche Authentifikatoren konnten nicht geladen werden",
       "couldNotCreateSession": "Sitzung konnte nicht erstellt werden",
       "noHostFound": "Kein Host gefunden",
-      "userAlreadyVerified": "Benutzer ist bereits verifiziert!",
-      "couldNotResendInvite": "Einladung konnte nicht erneut gesendet werden",
       "inviteSendFailed": "Einladungs-E-Mail konnte nicht gesendet werden",
       "emailSendFailed": "Verifizierungs-E-Mail konnte nicht gesendet werden",
       "contextMissing": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."

@@ -332,7 +332,10 @@ describe("sendPassword", () => {
     });
 
     expect(result).toEqual({ redirect: "/next-page" });
+    // the settings of the context (also read for enumeration protection) and of the user's org, each once
     expect(mockGetLoginSettings).toHaveBeenCalledTimes(2);
+    expect(mockGetLoginSettings).toHaveBeenCalledWith(expect.objectContaining({ organization: "orgA" }));
+    expect(mockGetLoginSettings).toHaveBeenCalledWith(expect.objectContaining({ organization: "orgB" }));
     expect(mockCheckMFAFactors).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),

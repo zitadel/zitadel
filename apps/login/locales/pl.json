@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Aktualne hasło jest nieprawidłowe.",
         "couldNotChangePassword": "Nie można zmienić hasła",
-        "couldNotVerifyPassword": "Nie można zweryfikować hasła",
-        "unknownError": "Nieznany błąd"
+        "couldNotVerifyPassword": "Nie można zweryfikować hasła"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Nie udało się wczytać dostępnych metod uwierzytelniania",
       "couldNotCreateSession": "Nie udało się utworzyć sesji",
       "noHostFound": "Nie znaleziono hosta",
-      "userAlreadyVerified": "Użytkownik jest już zweryfikowany!",
-      "couldNotResendInvite": "Nie udało się ponownie wysłać zaproszenia",
       "inviteSendFailed": "Nie udało się wysłać wiadomości e-mail z zaproszeniem",
       "emailSendFailed": "Nie udało się wysłać wiadomości e-mail weryfikacyjnej",
       "contextMissing": "Wystąpił błąd. Spróbuj ponownie."

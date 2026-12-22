@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "La password attuale non è corretta.",
         "couldNotChangePassword": "Impossibile modificare la password",
-        "couldNotVerifyPassword": "Impossibile verificare la password",
-        "unknownError": "Errore sconosciuto"
+        "couldNotVerifyPassword": "Impossibile verificare la password"
       }
     },
     "complexity": {
@@ -438,8 +437,6 @@
       "couldNotLoadAuthenticators": "Impossibile caricare gli autenticatori possibili",
       "couldNotCreateSession": "Impossibile creare la sessione",
       "noHostFound": "Nessun host trovato",
-      "userAlreadyVerified": "L'utente è già verificato!",
-      "couldNotResendInvite": "Impossibile reinviare l'invito",
       "inviteSendFailed": "Impossibile inviare l'email di invito",
       "emailSendFailed": "Impossibile inviare l'email di verifica",
       "contextMissing": "Si è verificato un errore. Riprova."

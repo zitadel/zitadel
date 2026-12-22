@@ -15,10 +15,13 @@ import (
 	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/zitadel/zitadel/internal/integration"
 	"github.com/zitadel/zitadel/pkg/grpc/admin"
 	metadata "github.com/zitadel/zitadel/pkg/grpc/metadata/v2"
+	object "github.com/zitadel/zitadel/pkg/grpc/object/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/org/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/user/v2"
 )
@@ -764,6 +767,219 @@ func TestServer_AddOrganizationDomain_ClaimDomain(t *testing.T) {
 			if u.GetUserId() == otherUser.GetUserId() {
 				assert.NotEqual(collect, otherUsername, u.GetPreferredLoginName())
 				assert.Contains(collect, u.GetPreferredLoginName(), "@temporary.")
+			}
+		}
+	}, 5*time.Second, time.Second, "user not updated in time")
+}
+
+func TestServer_AddOrganizationDomain_Verified(t *testing.T) {
+	// create an organization which requires the verification of its domains
+	createOrgRequiringVerification := func(t *testing.T) string {
+		organization, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+			Name: integration.OrganizationName(),
+		})
+		require.NoError(t, err)
+		_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+			OrgId:              organization.GetOrganizationId(),
+			ValidateOrgDomains: true,
+		})
+		require.NoError(t, err)
+		return organization.GetOrganizationId()
+	}
+	_, orgManagerPAT, err := Instance.CreateMachineUserPATWithMembership(CTX, "IAM_ORG_MANAGER")
+	require.NoError(t, err)
+	orgManagerCTX := integration.WithAuthorizationToken(CTX, orgManagerPAT)
+
+	t.Run("org manager adds verified domain", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+		_, err := Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+		awaitOrganizationDomainVerified(t, orgID, domain)
+
+		// adding the verified domain again fails
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.Equal(t, codes.AlreadyExists, status.Code(err))
+	})
+
+	t.Run("org manager marks pending domain as verified", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+		_, err := Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+		})
+		require.NoError(t, err)
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+		require.EventuallyWithT(t, func(collect *assert.CollectT) {
+			got := getOrganizationDomain(collect, orgID, domain)
+			if assert.NotNil(collect, got) {
+				assert.False(collect, got.GetIsVerified())
+			}
+		}, retryDuration, tick, "pending domain not found")
+
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+		awaitOrganizationDomainVerified(t, orgID, domain)
+	})
+
+	t.Run("verified domain claims users of other organizations", func(t *testing.T) {
+		orgID := createOrgRequiringVerification(t)
+		domain := integration.DomainName()
+
+		otherOrg, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+			Name: integration.OrganizationName(),
+		})
+		require.NoError(t, err)
+		_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+			OrgId:                 otherOrg.GetOrganizationId(),
+			UserLoginMustBeDomain: false,
+		})
+		require.NoError(t, err)
+		otherUsername := integration.Username() + "@" + domain
+		otherUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), otherUsername, "")
+
+		_, err = Client.AddOrganizationDomain(orgManagerCTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: orgID,
+			Domain:         domain,
+			IsVerified:     true,
+		})
+		require.NoError(t, err)
+
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+		require.EventuallyWithT(t, func(collect *assert.CollectT) {
+			u, err := Instance.Client.UserV2.GetUserByID(CTX, &user.GetUserByIDRequest{UserId: otherUser.GetUserId()})
+			require.NoError(collect, err)
+			assert.NotEqual(collect, otherUsername, u.GetUser().GetPreferredLoginName())
+			assert.Contains(collect, u.GetUser().GetPreferredLoginName(), "@temporary.")
+		}, retryDuration, tick, "user not claimed in time")
+	})
+
+	t.Run("org owner is not allowed to add verified domain", func(t *testing.T) {
+		_, err := Client.AddOrganizationDomain(Instance.WithAuthorizationToken(CTX, integration.UserTypeOrgOwner), &org.AddOrganizationDomainRequest{
+			OrganizationId: Instance.DefaultOrg.GetId(),
+			Domain:         integration.DomainName(),
+			IsVerified:     true,
+		})
+		require.Equal(t, codes.PermissionDenied, status.Code(err))
+	})
+}
+
+func getOrganizationDomain(t assert.TestingT, orgID, domain string) *org.Domain {
+	res, err := Client.ListOrganizationDomains(CTX, &org.ListOrganizationDomainsRequest{
+		OrganizationId: orgID,
+	})
+	if !assert.NoError(t, err) {
+		return nil
+	}
+	for _, d := range res.GetDomains() {
+		if d.GetDomain() == domain {
+			return d
+		}
+	}
+	return nil
+}
+
+func awaitOrganizationDomainVerified(t *testing.T, orgID, domain string) {
+	retryDuration, tick := integration.WaitForAndTickWithMaxDuration(CTX, time.Minute)
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		got := getOrganizationDomain(collect, orgID, domain)
+		if assert.NotNil(collect, got) {
+			assert.True(collect, got.GetIsVerified())
+		}
+	}, retryDuration, tick, "domain not verified in time")
+}
+
+func TestServer_AddOrganizationDomain_ClaimDomain_ExactMatch(t *testing.T) {
+	base := strings.ToLower(integration.DomainName())
+	// "_" is allowed in a domain, but would match any single character in a pattern
+	domain := "_" + base
+
+	organization, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+		Name: integration.OrganizationName(),
+	})
+	require.NoError(t, err)
+
+	// create another organization with globally unique usernames and two users:
+	// one with exactly the domain (must be claimed), one the domain would match as a pattern (must not be claimed)
+	otherOrg, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+		Name: integration.OrganizationName(),
+	})
+	require.NoError(t, err)
+	_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+		OrgId:                 otherOrg.GetOrganizationId(),
+		UserLoginMustBeDomain: false,
+	})
+	require.NoError(t, err)
+	// the email can't be used as username: "_" is not allowed in the host part of an email
+	exactUser, err := Instance.Client.UserV2.AddHumanUser(CTX, &user.AddHumanUserRequest{
+		Organization: &object.Organization{Org: &object.Organization_OrgId{OrgId: otherOrg.GetOrganizationId()}},
+		Username:     gu.Ptr(integration.Username() + "@" + domain),
+		Profile:      &user.SetHumanProfile{GivenName: "Mickey", FamilyName: "Mouse"},
+		Email: &user.SetHumanEmail{
+			Email:        integration.Email(),
+			Verification: &user.SetHumanEmail_IsVerified{IsVerified: true},
+		},
+	})
+	require.NoError(t, err)
+	patternUsername := integration.Username() + "@b" + base
+	patternUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), patternUsername, "")
+	// a user of the plain domain must not be claimed by a different spelling of it,
+	// which IDNA would map to the same host, but which is a different domain for the uniqueness check
+	spellingUsername := integration.Username() + "@" + base
+	spellingUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), spellingUsername, "")
+	for _, spelling := range []string{
+		base[:1] + "\u00AD" + base[1:],          // soft hyphen
+		strings.Replace(base, ".", "\u3002", 1), // ideographic full stop
+	} {
+		_, err = Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: organization.GetOrganizationId(),
+			Domain:         spelling,
+		})
+		require.NoError(t, err)
+	}
+
+	_, err = Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+		OrganizationId: organization.GetOrganizationId(),
+		Domain:         domain,
+	})
+	require.NoError(t, err)
+
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		users, err := Instance.Client.UserV2.ListUsers(CTX, &user.ListUsersRequest{
+			Queries: []*user.SearchQuery{
+				{
+					Query: &user.SearchQuery_InUserIdsQuery{
+						InUserIdsQuery: &user.InUserIDQuery{UserIds: []string{exactUser.GetUserId(), patternUser.GetUserId(), spellingUser.GetUserId()}},
+					},
+				},
+			},
+		})
+		require.NoError(collect, err)
+		require.Len(collect, users.GetResult(), 3)
+
+		for _, u := range users.GetResult() {
+			if u.GetUserId() == exactUser.GetUserId() {
+				assert.Contains(collect, u.GetPreferredLoginName(), "@temporary.")
+				continue
+			}
+			if u.GetUserId() == patternUser.GetUserId() {
+				assert.Equal(collect, patternUsername, u.GetPreferredLoginName())
+			}
+			if u.GetUserId() == spellingUser.GetUserId() {
+				assert.Equal(collect, spellingUsername, u.GetPreferredLoginName())
 			}
 		}
 	}, 5*time.Second, time.Second, "user not updated in time")

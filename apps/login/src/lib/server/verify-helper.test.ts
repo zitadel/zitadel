@@ -391,6 +391,17 @@ describe("checkPasswordChangeRequired", () => {
     });
   });
 
+  it("should not redirect for an outdated password without expiry settings", () => {
+    const humanUser: any = {
+      passwordChangeRequired: false,
+      passwordChanged: createTimestamp(400),
+    };
+
+    const result = checkPasswordChangeRequired(undefined, mockSession, humanUser);
+
+    expect(result).toBeUndefined();
+  });
+
   it("should redirect if password is expired based on maxAgeDays", () => {
     const expirySettings: any = {
       maxAgeDays: BigInt(30),
