@@ -132,9 +132,17 @@ func (wm *UserV2InviteWriteModel) Reduce() error {
 				wm.EmptyInviteCode()
 				wm.CodeReturned = false
 			}
-		case *user.HumanEmailVerifiedEvent:
-			wm.EmailVerified = true
+		case *user.HumanEmailChangedEvent:
+			// the invite code was sent to the previous address, so it must not
+			// stay usable once the address changes
+			wm.EmailVerified = false
 			wm.EmptyInviteCode()
+			wm.CodeReturned = false
+		case *user.HumanEmailVerifiedEvent:
+			// the code is not invalidated here: verifying the address does not
+			// consume the invitation. Redeeming it pushes a
+			// HumanInviteCheckSucceededEvent in the same batch, which does.
+			wm.EmailVerified = true
 		case *user.UserLockedEvent:
 			wm.UserState = domain.UserStateLocked
 		case *user.UserUnlockedEvent:
@@ -196,6 +204,8 @@ func (wm *UserV2InviteWriteModel) Query() *eventstore.SearchQueryBuilder {
 			user.HumanInviteCodeAddedType,
 			user.HumanInviteCheckSucceededType,
 			user.HumanInviteCheckFailedType,
+			user.UserV1EmailChangedType,
+			user.HumanEmailChangedType,
 			user.UserV1EmailVerifiedType,
 			user.HumanEmailVerifiedType,
 			user.UserLockedType,
