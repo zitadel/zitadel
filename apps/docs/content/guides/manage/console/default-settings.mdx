@@ -306,10 +306,32 @@ If you enable this setting, all loginnames will be suffixed with the Organizatio
 
 ### Validate Organization Domains
 
-If this is enabled all created domains on an organization must be verified per dns/acme challenge.
+If this setting is enabled, an organization owner must prove control of every domain they add to their organization via DNS or HTTP challenge before the domain is verified.
+Learn how to verify a domain in the [domain verification guide](/guides/manage/console/organizations-overview#domain-verification-guide).
 
-More about how to verify a domain [here](/guides/manage/console/organizations-overview#domain-verification-guide).
-If it is set to false, all registered domain will automatically be created as verified and the users will be able to use the domain for login.
+This setting is enabled by default for new instances.
+
+If this setting is disabled, every domain an organization owner adds is verified immediately, without any proof.
+Verifying a domain claims it for the organization: users of **other** organizations whose username ends in `@<domain>` are renamed to a temporary username and lose their login name, which can then be used by users of the claiming organization.
+Organizations with [Add Organization Domain as suffix to loginnames](#add-organization-domain-as-suffix-to-loginnames) enabled are not affected.
+
+<Callout type="warn">
+Disable this setting only if you trust every organization owner of your instance.
+With self-registration of organizations, anyone can become an organization owner.
+</Callout>
+
+If you run ZITADEL as a B2B provider and add your customers' domains on their behalf, keep this setting enabled and let your own instance-level automation add the domains instead.
+A service user with the permission `org.domain.verify` (included in the `IAM_OWNER` and `IAM_ORG_MANAGER` roles) can add a domain as verified without a challenge by setting `isVerified: true` when adding the domain, or `org.isDomainVerified: true` when setting up an organization with the Admin API.
+In the Console, users with this permission get the option to add a domain as verified, and can mark a pending domain as verified.
+Organization owners don't have this permission.
+
+Instances created before this default changed keep their stored setting; upgrading ZITADEL doesn't change it.
+To enable it on an existing instance, turn on **Validate Organization Domains** in the default settings.
+To use the API instead, read the current settings with `GET /admin/v1/policies/domain` and send all of them back with `PUT /admin/v1/policies/domain`, changing only `validateOrgDomains` to `true`.
+The update replaces all domain settings: a field you leave out is reset to `false`, which would, for example, turn off [Add Organization Domain as suffix to loginnames](#add-organization-domain-as-suffix-to-loginnames) and change the login names of your users.
+Organizations with custom domain settings override the instance default: enable the setting there as well (`GET` and `PUT /admin/v1/orgs/{org_id}/policies/domain`, again with all fields), or reset them to the instance default.
+Domains that are already verified stay verified.
+Self-hosted installations configure the default for new instances with `ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS`.
 
 ### SMTP Sender Address matches Custom Domain
 
