@@ -410,7 +410,7 @@ func TestQueries_SecretGeneratorByType(t *testing.T) {
 					},
 					defaultSecretGenerators: tt.defaultSecretGenerators,
 				}
-				got, err := q.SecretGeneratorByType(ctx, generatorType)
+				got, err := q.SecretGeneratorByType(ctx, false, generatorType)
 				if tt.wantErr != nil {
 					require.ErrorIs(t, err, tt.wantErr)
 				} else {
