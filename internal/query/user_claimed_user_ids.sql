@@ -9,5 +9,7 @@ FROM projections.login_names3_users u
             AND p_default.instance_id = $1 AND p_default.is_default IS TRUE
 WHERE u.instance_id = $1
     AND COALESCE(p_custom.must_be_domain, p_default.must_be_domain) = false
-    AND u.user_name_lower like $2
+    -- exact suffix match: the domain must not be interpreted as a LIKE pattern
+    -- the domain is compared as it is stored, without changing its case
+    AND right(u.user_name_lower, length($2::TEXT) + 1) = '@' || $2::TEXT
     AND u.resource_owner <> $3;

@@ -1332,7 +1332,9 @@ DefaultInstance:
     MaxAgeDays: 0 # ZITADEL_DEFAULTINSTANCE_PASSWORDAGEPOLICY_MAXAGEDAYS
   DomainPolicy:
     UserLoginMustBeDomain: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_USERLOGINMUSTBEDOMAIN
-    ValidateOrgDomains: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS
+    # Requires organization owners to prove control of a domain (DNS or HTTP challenge) before it is verified.
+    # Disable only if every organization owner is trusted: an unverified claim renames users of other organizations whose username ends in @<domain>.
+    ValidateOrgDomains: true # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS
     SMTPSenderAddressMatchesInstanceDomain: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_SMTPSENDERADDRESSMATCHESINSTANCEDOMAIN
   LoginPolicy:
     AllowUsernamePassword: true # ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWUSERNAMEPASSWORD
@@ -1703,6 +1705,7 @@ InternalAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -1819,6 +1822,7 @@ InternalAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -2302,6 +2306,7 @@ SystemAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -2418,6 +2423,7 @@ SystemAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"

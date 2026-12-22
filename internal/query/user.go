@@ -687,9 +687,16 @@ func (q *Queries) IsUserUnique(ctx context.Context, username, email, resourceOwn
 //go:embed user_claimed_user_ids.sql
 var userClaimedUserIDOfOrgDomain string
 
+// SearchClaimedUserIDsOfOrgDomain returns the IDs of users outside the given organization
+// whose username ends with "@" followed by exactly the given domain.
 func (q *Queries) SearchClaimedUserIDsOfOrgDomain(ctx context.Context, domain, orgID string) (userIDs []string, err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
+
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return nil, nil
+	}
 
 	err = q.client.QueryContext(ctx,
 		func(rows *sql.Rows) error {
@@ -706,7 +713,7 @@ func (q *Queries) SearchClaimedUserIDsOfOrgDomain(ctx context.Context, domain, o
 		},
 		userClaimedUserIDOfOrgDomain,
 		authz.GetInstance(ctx).InstanceID(),
-		"%@"+domain,
+		domain,
 		orgID,
 	)
 
