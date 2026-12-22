@@ -24,6 +24,7 @@ import (
 	"github.com/zitadel/zitadel/internal/repository/milestone"
 	"github.com/zitadel/zitadel/internal/repository/org"
 	"github.com/zitadel/zitadel/internal/repository/project"
+	"github.com/zitadel/zitadel/internal/repository/restrictions"
 	"github.com/zitadel/zitadel/internal/repository/user"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
@@ -37,6 +38,7 @@ func instanceSetupZitadelIDs() ZitadelConfig {
 		authAppID:              "auth-id",
 		mgmtAppID:              "mgmt-id",
 		adminAppID:             "admin-id",
+		restrictionsID:         "RESTRICTIONS",
 	}
 }
 
@@ -392,6 +394,10 @@ func setupInstanceEvents(
 		orgEvents(ctx, instanceID, orgID, orgName, projectID, domain, externalSecure, true, true, true),
 		generatedDomainEvents(ctx, instanceID, orgID, projectID, appID, domain),
 		generatedTrustedDomainEvents(ctx, instanceID, trustedDomains),
+		[]eventstore.Command{restrictions.NewSetEvent(
+			eventstore.NewBaseEventForPush(ctx, &restrictions.NewAggregate("RESTRICTIONS", instanceID, instanceID).Aggregate, restrictions.SetEventType),
+			restrictions.ChangeDisallowPublicOrgRegistration(true),
+		)},
 		instanceCreatedMilestoneEvent(ctx, instanceID),
 	)
 }

@@ -32,18 +32,22 @@ func TestServer_Restrictions_DisallowPublicOrgRegistration(t *testing.T) {
 	var csrfToken string
 	iamOwnerCtx := instance.WithAuthorization(CTX, integration.UserTypeIAMOwner)
 
-	t.Run("public org registration is allowed by default", func(tt *testing.T) {
+	t.Run("public org registration is disallowed by default", func(tt *testing.T) {
+		// No CSRF token is available yet, so a POST would not reach the handler.
+		awaitGetSSRGetResponse(tt, iamOwnerCtx, browserSession, regOrgUrl, http.StatusNotFound)
+		restrictions, err := instance.Client.Admin.GetRestrictions(iamOwnerCtx, &admin.GetRestrictionsRequest{})
+		require.NoError(tt, err)
+		require.True(tt, restrictions.DisallowPublicOrgRegistration)
+	})
+	t.Run("allowing public org registration enables the endpoints", func(tt *testing.T) {
+		_, err = instance.Client.Admin.SetRestrictions(iamOwnerCtx, &admin.SetRestrictionsRequest{DisallowPublicOrgRegistration: gu.Ptr(false)})
+		require.NoError(tt, err)
 		csrfToken = awaitPubOrgRegAllowed(tt, iamOwnerCtx, instance.Client, browserSession, regOrgUrl)
 	})
-	t.Run("disallowing public org registration disables the endpoints", func(tt *testing.T) {
+	t.Run("disallowing public org registration again disables the endpoints", func(tt *testing.T) {
 		_, err = instance.Client.Admin.SetRestrictions(iamOwnerCtx, &admin.SetRestrictionsRequest{DisallowPublicOrgRegistration: gu.Ptr(true)})
 		require.NoError(tt, err)
 		awaitPubOrgRegDisallowed(tt, iamOwnerCtx, instance.Client, browserSession, regOrgUrl, csrfToken)
-	})
-	t.Run("allowing public org registration again re-enables the endpoints", func(tt *testing.T) {
-		_, err = instance.Client.Admin.SetRestrictions(iamOwnerCtx, &admin.SetRestrictionsRequest{DisallowPublicOrgRegistration: gu.Ptr(false)})
-		require.NoError(tt, err)
-		awaitPubOrgRegAllowed(tt, iamOwnerCtx, instance.Client, browserSession, regOrgUrl)
 	})
 }
 
