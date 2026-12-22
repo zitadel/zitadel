@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "A senha atual está incorreta.",
         "couldNotChangePassword": "Não foi possível alterar a senha",
-        "couldNotVerifyPassword": "Não foi possível verificar a senha",
-        "unknownError": "Erro desconhecido"
+        "couldNotVerifyPassword": "Não foi possível verificar a senha"
       }
     },
     "complexity": {

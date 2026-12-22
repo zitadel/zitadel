@@ -14,11 +14,12 @@ import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classifi
 import { getPublicHost, getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
 import { shouldEnforceMFA } from "@/lib/server/mfa-helper";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getServiceConfig } from "@/lib/server/service-url";
 import {
+  getSessionValidity,
   hasVerifiedPrimaryFactor,
-  isSessionValid,
   loadSession,
   reportMissingSessionCookie,
   resolveSession,
@@ -147,9 +148,14 @@ export async function continueWithSession({ sessionId, requestId }: ContinueWith
   const loginSettings = await getLoginSettings({ serviceConfig, organization: session.factors.user.organizationId });
 
   // Validate session (including MFA) before completing the flow
-  const valid = await isSessionValid({ serviceConfig, session });
+  const validity = await getSessionValidity({ serviceConfig, session });
 
-  if (!valid) {
+  if (!validity.valid && validity.passwordChange) {
+    // the session passed every check but the required password change: ask for it now
+    return passwordChangeRedirect(session, undefined, requestId);
+  }
+
+  if (!validity.valid) {
     logger.warn("continueWithSession: session is not valid (e.g. MFA not completed), redirecting to re-authenticate", {
       sessionId: session.id,
     });

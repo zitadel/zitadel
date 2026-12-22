@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Het huidige wachtwoord is onjuist.",
         "couldNotChangePassword": "Kon wachtwoord niet wijzigen",
-        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren",
-        "unknownError": "Onbekende fout"
+        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren"
       }
     },
     "complexity": {

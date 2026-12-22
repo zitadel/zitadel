@@ -25,6 +25,12 @@ func (l *Login) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		l.renderError(w, r, authReq, err)
 		return
 	}
+	// The change may only proceed once the flow has reached the change-password step;
+	// isChangePasswordStep documents why that also proves the second factor was passed.
+	if !isChangePasswordStep(authReq) {
+		l.renderError(w, r, authReq, nil)
+		return
+	}
 	userAgentID, _ := http_mw.UserAgentIDFromCtx(r.Context())
 	_, err = l.command.ChangePassword(setContext(r.Context(), authReq.UserOrgID), authReq.UserOrgID, authReq.UserID, data.OldPassword, data.NewPassword, userAgentID, false)
 	if err != nil {
@@ -32,6 +38,19 @@ func (l *Login) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	l.renderChangePasswordDone(w, r, authReq)
+}
+
+// isChangePasswordStep reports whether the login flow's current step is the change-password
+// step. ChangePasswordStep is appended in nextSteps only after the first factor and any
+// required MFA have succeeded, and only for a user who must change their password. Without
+// this gate anyone who knows the current password could change it while the flow still
+// waits for the second factor, and lock the owner out.
+func isChangePasswordStep(authReq *domain.AuthRequest) bool {
+	if authReq == nil || len(authReq.PossibleSteps) == 0 {
+		return false
+	}
+	_, ok := authReq.PossibleSteps[0].(*domain.ChangePasswordStep)
+	return ok
 }
 
 func (l *Login) renderChangePassword(w http.ResponseWriter, r *http.Request, authReq *domain.AuthRequest, err error) {

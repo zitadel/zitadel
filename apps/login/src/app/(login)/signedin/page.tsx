@@ -4,13 +4,15 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
 import { resolveRedirectUri } from "@/lib/server/next-url";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { getServiceConfig } from "@/lib/server/service-url";
-import { loadMostRecentSession, loadSessionById } from "@/lib/server/session";
+import { getSessionValidity, loadMostRecentSession, loadSessionById } from "@/lib/server/session";
 import { getBrandingSettings, getLoginSettings } from "@/lib/server/zitadel";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("signedin");
@@ -30,6 +32,23 @@ export default async function Page(props: { searchParams: Promise<any> }) {
   const sessionFactors = sessionId
     ? await loadSessionById(serviceConfig, sessionId, organization)
     : await loadMostRecentSession({ serviceConfig, sessionParams: { loginName, organization } });
+
+  // A login without a request ends here, so a required password change is asked for here: right away
+  // after a recent second factor, otherwise after signing in again. Logins with a request are checked
+  // when they complete (OIDC, SAML, device).
+  if (!requestId && sessionFactors?.factors?.user && sessionFactors.factors.password?.verifiedAt) {
+    const validity = await getSessionValidity({ serviceConfig, session: sessionFactors });
+    if (!validity.valid && validity.passwordChange !== undefined) {
+      if (validity.passwordChange) {
+        redirect(passwordChangeRedirect(sessionFactors, organization).redirect);
+      }
+      const passwordParams = new URLSearchParams({ loginName: sessionFactors.factors.user.loginName });
+      if (sessionFactors.factors.user.organizationId) {
+        passwordParams.append("organization", sessionFactors.factors.user.organizationId);
+      }
+      redirect(`/password?` + passwordParams);
+    }
+  }
 
   let loginSettings;
   if (!requestId) {

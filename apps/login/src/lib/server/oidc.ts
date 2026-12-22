@@ -3,8 +3,9 @@ import "server-only";
 import { isSafeRedirectUri } from "@/lib/client-utils";
 import { Cookie } from "@/lib/server/cookies";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
-import { isSessionValid } from "@/lib/server/session";
+import { getSessionValidity } from "@/lib/server/session";
 import { createCallback, getLoginSettings, ServiceConfig } from "@/lib/server/zitadel";
 import { Code, create } from "@zitadel/client";
 import { CreateCallbackRequestSchema, SessionSchema } from "@zitadel/proto/zitadel/oidc/v2/oidc_service_pb";
@@ -29,13 +30,18 @@ export async function loginWithOIDCAndSession({
   const selectedSession = sessions.find((s) => s.id === sessionId);
 
   if (selectedSession && selectedSession.id) {
-    const isValid = await isSessionValid({ serviceConfig, session: selectedSession });
+    const validity = await getSessionValidity({ serviceConfig, session: selectedSession });
+    const isValid = validity.valid;
 
     console.log("Session is valid:", isValid);
 
     if (!isValid) {
       // An invalid session (e.g. no verified factor, MFA missing or expired) must never be
       // linked to the auth request. Send the user to re-authenticate, or fail closed.
+      if (!validity.valid && validity.passwordChange) {
+        // the session passed every check but the required password change: ask for it now
+        return passwordChangeRedirect(selectedSession, undefined, `oidc_${authRequest}`);
+      }
       return (
         (await reauthenticate(serviceConfig, selectedSession, `oidc_${authRequest}`)) ?? {
           error: "Session not found or invalid",
