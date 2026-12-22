@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
         "couldNotChangePassword": "تعذر تغيير كلمة المرور",
-        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور",
-        "unknownError": "خطأ غير معروف"
+        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور"
       }
     },
     "complexity": {

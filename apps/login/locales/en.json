@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Current password is incorrect.",
         "couldNotChangePassword": "Could not change password",
-        "couldNotVerifyPassword": "Could not verify password",
-        "unknownError": "Unknown error"
+        "couldNotVerifyPassword": "Could not verify password"
       }
     },
     "complexity": {

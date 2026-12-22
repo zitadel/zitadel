@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Mevcut şifre yanlış.",
         "couldNotChangePassword": "Şifre değiştirilemedi",
-        "couldNotVerifyPassword": "Şifre doğrulanamadı",
-        "unknownError": "Bilinmeyen hata"
+        "couldNotVerifyPassword": "Şifre doğrulanamadı"
       }
     },
     "complexity": {
