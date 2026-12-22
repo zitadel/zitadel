@@ -309,8 +309,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "intent invalid",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     externalUserID,
 				nameID:       externalUserID,
@@ -327,8 +327,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "response invalid",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     externalUserID,
 				nameID:       externalUserID,
@@ -344,8 +344,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "saml flow redirect, ok",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     externalUserID,
 				nameID:       externalUserID,
@@ -360,8 +360,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "saml flow redirect with link, ok",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     linkedExternalUserID,
 				nameID:       linkedExternalUserID,
@@ -376,8 +376,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "saml flow redirect (transient), ok",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     externalUserID,
 				nameID:       "genericID",
@@ -392,8 +392,8 @@ func TestServer_SAMLACS(t *testing.T) {
 			name: "saml flow redirect with link (transient), ok",
 			args: args{
 				ctx:          CTX,
-				successURL:   "https://example.com/success",
-				failureURL:   "https://example.com/failure",
+				successURL:   "https://" + Instance.Domain + "/success",
+				failureURL:   "https://" + Instance.Domain + "/failure",
 				idpID:        samlRedirectIdpID,
 				username:     linkedExternalUserID,
 				nameID:       "genericID",
@@ -478,10 +478,8 @@ func TestServer_SAMLACSIntentIDPMismatch(t *testing.T) {
 	idp, err := getIDP(baseURL, []string{idpA, idpB}, externalUserID, externalUserID+"-2")
 	require.NoError(t, err)
 
-	const (
-		successURL = "https://example.com/success"
-		failureURL = "https://example.com/failure"
-	)
+	successURL := "https://" + Instance.Domain + "/success"
+	failureURL := "https://" + Instance.Domain + "/failure"
 
 	// Start a genuine intent for IdP-B and keep its RelayState; this is the intent the attacker confuses.
 	intentB, err := Client.StartIdentityProviderIntent(CTX, &user.StartIdentityProviderIntentRequest{

@@ -531,6 +531,7 @@ Errors:
     MissingSingleMappingAttribute: "Bevat kenmerk toewijzing niet of heeft meer dan één waarde"
     SuccessURLMissing: "Success URL ontbreekt in het verzoek"
     FailureURLMissing: "Failure URL ontbreekt in het verzoek"
+    RedirectURLNotAllowed: "De success- en failure-URL moeten absolute http- of https-URL's zijn op een domein van de instantie of een van haar vertrouwde domeinen"
     StateMissing: "Staat parameter ontbreekt in het verzoek"
     NotStarted: "Intentie is niet gestart of was al beëindigd"
     NotSucceeded: "Intentie is niet geslaagd"

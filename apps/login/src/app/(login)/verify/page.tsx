@@ -3,6 +3,7 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
 import { VerifyForm } from "@/components/verify-form";
+import { resolveMailLinkRequestId } from "@/lib/server/mail-request-proof";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession } from "@/lib/server/session";
 import { getBrandingSettings, getLoginSettings, getUserByID, searchUsers } from "@/lib/server/zitadel";
@@ -18,9 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page(props: { searchParams: Promise<any> }) {
-  const searchParams = await props.searchParams;
+  const rawSearchParams = await props.searchParams;
 
-  const { userId, loginName, code, organization, requestId, invite } = searchParams;
+  // the request of a mail link is only kept in the browser that asked for that mail
+  const requestId = await resolveMailLinkRequestId({
+    code: rawSearchParams.code,
+    requestId: rawSearchParams.requestId,
+    mailId: rawSearchParams.mailId,
+  });
+  const searchParams: typeof rawSearchParams = { ...rawSearchParams, requestId };
+
+  const { userId, loginName, code, organization, invite } = searchParams;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);

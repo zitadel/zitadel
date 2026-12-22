@@ -101,6 +101,34 @@ export default [
       "login/module-boundaries": "error",
     },
   },
+  // Finishing an OIDC or SAML request is only allowed through finish-request.ts, so every way to
+  // finish a request stays in one place.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/server/finish-request.ts", "src/lib/server/zitadel.ts", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/image",
+              message:
+                "Use of next/image is forbidden. Use regular <img> elements instead.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["**/server/zitadel", "./zitadel"],
+              importNames: ["createCallback", "createResponse"],
+              message:
+                "Use finishOIDCRequest / finishSAMLRequest from @/lib/server/finish-request, the only module that finishes a request.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Server components and server actions: must use logger, not console.*
   {
     files: [
