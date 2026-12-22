@@ -14,9 +14,15 @@ import (
 )
 
 type mapCache[I, K comparable, V cache.Entry[I, K]] struct {
-	config   *cache.Config
+	config *cache.Config
+	logger *slog.Logger
+
+	// mutex guards the entries of all indices.
+	// An object must be set on all its indices at once. With a lock per index,
+	// concurrent calls to Set can leave each index with another entry for the same object.
+	// Invalidate through one index would then not affect the entry returned by the other index.
+	mutex    sync.RWMutex
 	indexMap map[I]*index[K, V]
-	logger   *slog.Logger
 }
 
 // NewCache returns an in-memory Cache implementation based on the builtin go map type.
@@ -50,7 +56,9 @@ func (c *mapCache[I, K, V]) Get(ctx context.Context, index I, key K) (value V, o
 		c.logger.ErrorContext(ctx, "map cache get", "err", cache.NewIndexUnknownErr(index), "index", index, "key", key)
 		return value, false
 	}
+	c.mutex.RLock()
 	entry, err := i.Get(key)
+	c.mutex.RUnlock()
 	if err == nil {
 		c.logger.DebugContext(ctx, "map cache get", "index", index, "key", key)
 		return entry.value, true
@@ -71,6 +79,8 @@ func (c *mapCache[I, K, V]) Set(ctx context.Context, value V) {
 	}
 	entry.lastUse.Store(now.UnixMicro())
 
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
 	for name, i := range c.indexMap {
 		keys := value.Keys(name)
 		i.Set(keys, entry)
@@ -83,7 +93,9 @@ func (c *mapCache[I, K, V]) Invalidate(ctx context.Context, index I, keys ...K) 
 	if !ok {
 		return cache.NewIndexUnknownErr(index)
 	}
+	c.mutex.RLock()
 	i.Invalidate(keys)
+	c.mutex.RUnlock()
 	c.logger.DebugContext(ctx, "map cache invalidate", "index", index, "keys", keys)
 	return nil
 }
@@ -93,12 +105,16 @@ func (c *mapCache[I, K, V]) Delete(ctx context.Context, index I, keys ...K) erro
 	if !ok {
 		return cache.NewIndexUnknownErr(index)
 	}
+	c.mutex.Lock()
 	i.Delete(keys)
+	c.mutex.Unlock()
 	c.logger.DebugContext(ctx, "map cache delete", "index", index, "keys", keys)
 	return nil
 }
 
 func (c *mapCache[I, K, V]) Prune(ctx context.Context) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
 	for name, index := range c.indexMap {
 		index.Prune()
 		c.logger.DebugContext(ctx, "map cache prune", "index", name)
@@ -107,6 +123,8 @@ func (c *mapCache[I, K, V]) Prune(ctx context.Context) error {
 }
 
 func (c *mapCache[I, K, V]) Truncate(ctx context.Context) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
 	for name, index := range c.indexMap {
 		index.Truncate()
 		c.logger.DebugContext(ctx, "map cache truncate", "index", name)
@@ -114,60 +132,53 @@ func (c *mapCache[I, K, V]) Truncate(ctx context.Context) error {
 	return nil
 }
 
+// index maps keys to entries. It must be guarded by the mutex of the [mapCache].
 type index[K comparable, V any] struct {
-	mutex   sync.RWMutex
 	config  *cache.Config
 	entries map[K]*entry[V]
 }
 
 func (i *index[K, V]) Get(key K) (*entry[V], error) {
-	i.mutex.RLock()
 	entry, ok := i.entries[key]
-	i.mutex.RUnlock()
 	if ok && entry.isValid(i.config) {
 		return entry, nil
 	}
 	return nil, cache.ErrCacheMiss
 }
 
-func (c *index[K, V]) Set(keys []K, entry *entry[V]) {
-	c.mutex.Lock()
+// Set the entry for all keys and invalidate the entries it replaces,
+// as they may still be reachable by other keys.
+func (i *index[K, V]) Set(keys []K, entry *entry[V]) {
 	for _, key := range keys {
-		c.entries[key] = entry
+		if replaced, ok := i.entries[key]; ok && replaced != entry {
+			replaced.invalid.Store(true)
+		}
+		i.entries[key] = entry
 	}
-	c.mutex.Unlock()
 }
 
 func (i *index[K, V]) Invalidate(keys []K) {
-	i.mutex.RLock()
 	for _, key := range keys {
 		if entry, ok := i.entries[key]; ok {
 			entry.invalid.Store(true)
 		}
 	}
-	i.mutex.RUnlock()
 }
 
-func (c *index[K, V]) Delete(keys []K) {
-	c.mutex.Lock()
+func (i *index[K, V]) Delete(keys []K) {
 	for _, key := range keys {
-		delete(c.entries, key)
+		delete(i.entries, key)
 	}
-	c.mutex.Unlock()
 }
 
-func (c *index[K, V]) Prune() {
-	c.mutex.Lock()
-	maps.DeleteFunc(c.entries, func(_ K, entry *entry[V]) bool {
-		return !entry.isValid(c.config)
+func (i *index[K, V]) Prune() {
+	maps.DeleteFunc(i.entries, func(_ K, entry *entry[V]) bool {
+		return !entry.isValid(i.config)
 	})
-	c.mutex.Unlock()
 }
 
-func (c *index[K, V]) Truncate() {
-	c.mutex.Lock()
-	c.entries = make(map[K]*entry[V])
-	c.mutex.Unlock()
+func (i *index[K, V]) Truncate() {
+	i.entries = make(map[K]*entry[V])
 }
 
 type entry[V any] struct {
