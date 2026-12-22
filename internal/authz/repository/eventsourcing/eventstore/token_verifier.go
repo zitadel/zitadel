@@ -324,8 +324,23 @@ func (repo *TokenVerifierRepo) getTokenIDAndSubject(ctx context.Context, accessT
 }
 
 func (repo *TokenVerifierRepo) jwtTokenVerifier(ctx context.Context) *op.AccessTokenVerifier {
-	keySet := &openIDKeySet{repo.Query}
-	return op.NewAccessTokenVerifier(http_util.DomainContext(ctx).Origin(), keySet)
+	return newJWTAccessTokenVerifier(http_util.DomainContext(ctx).Origin(), &openIDKeySet{repo.Query})
+}
+
+// supportedSigningAlgs are the algorithms of the web keys ZITADEL can sign
+// access tokens with. Without them the verifier only accepts RS256.
+var supportedSigningAlgs = []string{
+	string(jose.EdDSA),
+	string(jose.RS256),
+	string(jose.RS384),
+	string(jose.RS512),
+	string(jose.ES256),
+	string(jose.ES384),
+	string(jose.ES512),
+}
+
+func newJWTAccessTokenVerifier(issuer string, keySet oidc.KeySet) *op.AccessTokenVerifier {
+	return op.NewAccessTokenVerifier(issuer, keySet, op.WithSupportedAccessTokenSigningAlgorithms(supportedSigningAlgs...))
 }
 
 func verifyAudience(audience []string, verifierClientID, projectID string) error {
