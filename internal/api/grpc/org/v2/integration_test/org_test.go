@@ -21,6 +21,7 @@ import (
 	"github.com/zitadel/zitadel/internal/integration"
 	"github.com/zitadel/zitadel/pkg/grpc/admin"
 	metadata "github.com/zitadel/zitadel/pkg/grpc/metadata/v2"
+	object "github.com/zitadel/zitadel/pkg/grpc/object/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/org/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/user/v2"
 )
@@ -899,6 +900,89 @@ func awaitOrganizationDomainVerified(t *testing.T, orgID, domain string) {
 			assert.True(collect, got.GetIsVerified())
 		}
 	}, retryDuration, tick, "domain not verified in time")
+}
+
+func TestServer_AddOrganizationDomain_ClaimDomain_ExactMatch(t *testing.T) {
+	base := strings.ToLower(integration.DomainName())
+	// "_" is allowed in a domain, but would match any single character in a pattern
+	domain := "_" + base
+
+	organization, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+		Name: integration.OrganizationName(),
+	})
+	require.NoError(t, err)
+
+	// create another organization with globally unique usernames and two users:
+	// one with exactly the domain (must be claimed), one the domain would match as a pattern (must not be claimed)
+	otherOrg, err := Client.AddOrganization(CTX, &org.AddOrganizationRequest{
+		Name: integration.OrganizationName(),
+	})
+	require.NoError(t, err)
+	_, err = Instance.Client.Admin.AddCustomDomainPolicy(CTX, &admin.AddCustomDomainPolicyRequest{
+		OrgId:                 otherOrg.GetOrganizationId(),
+		UserLoginMustBeDomain: false,
+	})
+	require.NoError(t, err)
+	// the email can't be used as username: "_" is not allowed in the host part of an email
+	exactUser, err := Instance.Client.UserV2.AddHumanUser(CTX, &user.AddHumanUserRequest{
+		Organization: &object.Organization{Org: &object.Organization_OrgId{OrgId: otherOrg.GetOrganizationId()}},
+		Username:     gu.Ptr(integration.Username() + "@" + domain),
+		Profile:      &user.SetHumanProfile{GivenName: "Mickey", FamilyName: "Mouse"},
+		Email: &user.SetHumanEmail{
+			Email:        integration.Email(),
+			Verification: &user.SetHumanEmail_IsVerified{IsVerified: true},
+		},
+	})
+	require.NoError(t, err)
+	patternUsername := integration.Username() + "@b" + base
+	patternUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), patternUsername, "")
+	// a user of the plain domain must not be claimed by a different spelling of it,
+	// which IDNA would map to the same host, but which is a different domain for the uniqueness check
+	spellingUsername := integration.Username() + "@" + base
+	spellingUser := Instance.CreateHumanUserVerified(CTX, otherOrg.GetOrganizationId(), spellingUsername, "")
+	for _, spelling := range []string{
+		base[:1] + "\u00AD" + base[1:],          // soft hyphen
+		strings.Replace(base, ".", "\u3002", 1), // ideographic full stop
+	} {
+		_, err = Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+			OrganizationId: organization.GetOrganizationId(),
+			Domain:         spelling,
+		})
+		require.NoError(t, err)
+	}
+
+	_, err = Client.AddOrganizationDomain(CTX, &org.AddOrganizationDomainRequest{
+		OrganizationId: organization.GetOrganizationId(),
+		Domain:         domain,
+	})
+	require.NoError(t, err)
+
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		users, err := Instance.Client.UserV2.ListUsers(CTX, &user.ListUsersRequest{
+			Queries: []*user.SearchQuery{
+				{
+					Query: &user.SearchQuery_InUserIdsQuery{
+						InUserIdsQuery: &user.InUserIDQuery{UserIds: []string{exactUser.GetUserId(), patternUser.GetUserId(), spellingUser.GetUserId()}},
+					},
+				},
+			},
+		})
+		require.NoError(collect, err)
+		require.Len(collect, users.GetResult(), 3)
+
+		for _, u := range users.GetResult() {
+			if u.GetUserId() == exactUser.GetUserId() {
+				assert.Contains(collect, u.GetPreferredLoginName(), "@temporary.")
+				continue
+			}
+			if u.GetUserId() == patternUser.GetUserId() {
+				assert.Equal(collect, patternUsername, u.GetPreferredLoginName())
+			}
+			if u.GetUserId() == spellingUser.GetUserId() {
+				assert.Equal(collect, spellingUsername, u.GetPreferredLoginName())
+			}
+		}
+	}, 5*time.Second, time.Second, "user not updated in time")
 }
 
 func TestServer_DeleteOrganizationDomain(t *testing.T) {
