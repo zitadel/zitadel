@@ -6,6 +6,7 @@ import {
   RequestChallenges,
   RequestChallenges_OTPEmail_SendCodeSchema,
 } from "@zitadel/proto/zitadel/session/v2/challenge_pb";
+import type { Checks } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 
 /**
  * Strips the `returnCode` delivery type from a client-supplied challenge request.
@@ -53,6 +54,7 @@ export type OTPSentTimestamps = {
 };
 
 type OTPChallenges = Pick<RequestChallenges, "otpSms" | "otpEmail">;
+type OTPChecks = Pick<Checks, "otpSms" | "otpEmail">;
 
 /**
  * The OTP challenges that send a code, each with the cookie field that records when it was last
@@ -129,17 +131,29 @@ export function getOTPRetryAfterSeconds(
 
 /**
  * Returns the timestamps a session cookie entry carries after an update: now for each OTP challenge
- * requested, the previous value for the others. They are carried over on every update, otherwise any
- * other update of the session would reset the resend cooldown.
+ * requested, none for an OTP whose code was verified by the update, the previous value for the others.
+ * They are carried over on every other update, otherwise any update of the session would reset the
+ * resend cooldown.
+ *
+ * A verified code is used up, so the cooldown ends with it: the next request for that OTP has to send
+ * a new code at once, a refusal would leave the user without any code that still works.
+ *
+ * @param checks the checks of an update that succeeded
  */
 export function getOTPSentTimestamps(
   challenges: OTPChallenges | undefined,
+  checks?: OTPChecks,
   previous: OTPSentTimestamps = {},
   now: number = Date.now(),
 ): OTPSentTimestamps {
   const timestamps: OTPSentTimestamps = {};
   for (const channel of OTP_CHANNELS) {
-    const sentTs = challenges?.[channel.challenge] ? `${now}` : previous[channel.sentTsField];
+    let sentTs = previous[channel.sentTsField];
+    if (challenges?.[channel.challenge]) {
+      sentTs = `${now}`;
+    } else if (checks?.[channel.challenge]) {
+      sentTs = undefined;
+    }
     if (sentTs) {
       timestamps[channel.sentTsField] = sentTs;
     }

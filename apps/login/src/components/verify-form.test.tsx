@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { VerifyForm } from "./verify-form";
 
 let mockSearchParams = new URLSearchParams();
+const mockReplace = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
   usePathname: () => "/verify",
   useSearchParams: () => mockSearchParams,
 }));
@@ -120,6 +121,33 @@ describe("VerifyForm", () => {
         expect(screen.getByTestId("error")).toBeInTheDocument();
       });
       expect(screen.getByTestId("resend-button")).not.toBeDisabled();
+    });
+
+    test("should not signal a sent code when the resend throws", async () => {
+      const { resendVerification } = await import("@/lib/actions/verify");
+      vi.mocked(resendVerification).mockRejectedValue(new Error("network"));
+
+      render(<VerifyForm userId="user-1" code="" isInvite={false} submit={false} />);
+      fireEvent.click(screen.getByTestId("resend-button"));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("error")).toHaveTextContent("errors.couldNotResendEmail");
+      });
+      // `codeSent=true` in the URL would show the "code sent" alert and start the cooldown
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(screen.getByTestId("resend-button")).not.toBeDisabled();
+    });
+
+    test("should signal a sent code in the URL after a successful resend", async () => {
+      const { resendVerification } = await import("@/lib/actions/verify");
+      vi.mocked(resendVerification).mockResolvedValue({});
+
+      render(<VerifyForm userId="user-1" code="" isInvite={false} submit={false} />);
+      fireEvent.click(screen.getByTestId("resend-button"));
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith("/verify?codeSent=true");
+      });
     });
   });
 });

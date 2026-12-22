@@ -89,7 +89,12 @@ export function PasswordForm({ loginSettings, loginName, organization, defaultOr
         setLoading(false);
       });
 
-    if (response && "error" in response) {
+    // the action threw and its error is shown: no code was sent, so the set page is not opened as if one was
+    if (!response) {
+      return;
+    }
+
+    if ("error" in response) {
       setError(response.error as string);
       return;
     }

@@ -69,14 +69,17 @@ export function VerifyForm({ userId, loginName, organization, requestId, code, i
         setLoading(false);
       });
 
-    if (response && "error" in response && response?.error) {
+    // the action threw and its error is shown: no code was sent, so nothing below may signal one
+    if (!response) {
+      return;
+    }
+
+    if ("error" in response && response.error) {
       setError(response.error);
       return;
     }
 
-    if (response) {
-      resendCooldown.start();
-    }
+    resendCooldown.start();
 
     // Signal success via URL search param so the "code sent" alert is shown
     const params = new URLSearchParams(searchParams.toString());

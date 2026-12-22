@@ -263,7 +263,8 @@ export async function setSessionAndUpdateCookie(command: {
               newCookie.requestId = sessionCookie.requestId;
             }
 
-            Object.assign(newCookie, getOTPSentTimestamps(command.challenges, command.recentCookie));
+            // the update succeeded, so an OTP check among its checks was verified
+            Object.assign(newCookie, getOTPSentTimestamps(command.challenges, command.checks, command.recentCookie));
 
             const securitySettings = await getSecuritySettings({ serviceConfig });
             const iFrameEnabled = !!securitySettings?.embeddedIframe?.enabled;

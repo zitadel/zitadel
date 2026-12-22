@@ -178,17 +178,40 @@ describe("getOTPSentTimestamps", () => {
   const now = 1_000_000;
 
   it("stamps the channels requested and carries the others over", () => {
-    expect(getOTPSentTimestamps(email, { otpSmsSentTs: "999000", otpEmailSentTs: "998000" }, now)).toEqual({
+    expect(getOTPSentTimestamps(email, undefined, { otpSmsSentTs: "999000", otpEmailSentTs: "998000" }, now)).toEqual({
       otpSmsSentTs: "999000",
       otpEmailSentTs: "1000000",
     });
   });
 
   it("stamps both channels when both are requested", () => {
-    expect(getOTPSentTimestamps(both, {}, now)).toEqual({ otpSmsSentTs: "1000000", otpEmailSentTs: "1000000" });
+    expect(getOTPSentTimestamps(both, undefined, {}, now)).toEqual({ otpSmsSentTs: "1000000", otpEmailSentTs: "1000000" });
   });
 
   it("adds no field for a channel that was never requested", () => {
-    expect(getOTPSentTimestamps(undefined, {}, now)).toEqual({});
+    expect(getOTPSentTimestamps(undefined, undefined, {}, now)).toEqual({});
+  });
+
+  it("drops the timestamp of a channel whose code was verified and carries the other over", () => {
+    const previous = { otpSmsSentTs: "999000", otpEmailSentTs: "998000" };
+    const emailCheck = { otpEmail: { code: "123456" } } as any;
+    const smsCheck = { otpSms: { code: "123456" } } as any;
+
+    expect(getOTPSentTimestamps(undefined, emailCheck, previous, now)).toEqual({ otpSmsSentTs: "999000" });
+    expect(getOTPSentTimestamps(undefined, smsCheck, previous, now)).toEqual({ otpEmailSentTs: "998000" });
+  });
+
+  it("keeps the timestamps on updates with other checks", () => {
+    const previous = { otpSmsSentTs: "999000", otpEmailSentTs: "998000" };
+
+    expect(getOTPSentTimestamps(undefined, { totp: { code: "123456" } } as any, previous, now)).toEqual(previous);
+  });
+
+  it("stamps a channel that is verified and requested again by the same update", () => {
+    const emailCheck = { otpEmail: { code: "123456" } } as any;
+
+    expect(getOTPSentTimestamps(email, emailCheck, { otpEmailSentTs: "998000" }, now)).toEqual({
+      otpEmailSentTs: "1000000",
+    });
   });
 });

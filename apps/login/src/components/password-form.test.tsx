@@ -1,11 +1,13 @@
-import { sendPassword } from "@/lib/actions/password";
+import { resetPassword, sendPassword } from "@/lib/actions/password";
 import { handleServerActionResponse } from "@/lib/client-utils";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { PasswordForm } from "./password-form";
 
+const mockPush = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 vi.mock("next-intl", () => ({
@@ -22,6 +24,10 @@ vi.mock("@/lib/client-utils", () => ({
 }));
 
 describe("PasswordForm", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   afterEach(cleanup);
 
   test("should autofocus the password input on mount", () => {
@@ -47,5 +53,28 @@ describe("PasswordForm", () => {
     expect(sendPassword).toHaveBeenCalledWith(
       expect.objectContaining({ loginName: "test@example.com", requestId: "oidc_123" }),
     );
+  });
+
+  test("should open the set password page with codeSent once the reset code was sent", async () => {
+    vi.mocked(resetPassword).mockResolvedValue({});
+
+    const { getByTestId } = render(<PasswordForm loginSettings={undefined} loginName="test@example.com" />);
+    fireEvent.click(getByTestId("reset-button"));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+    const params = new URLSearchParams(mockPush.mock.calls[0][0].split("?")[1]);
+    expect(mockPush.mock.calls[0][0]).toMatch(/^\/password\/set\?/);
+    expect(params.get("codeSent")).toBe("true");
+    expect(params.get("loginName")).toBe("test@example.com");
+  });
+
+  test("should stay on the page when requesting the reset code throws", async () => {
+    vi.mocked(resetPassword).mockRejectedValue(new Error("network"));
+
+    const { getByTestId } = render(<PasswordForm loginSettings={undefined} loginName="test@example.com" />);
+    fireEvent.click(getByTestId("reset-button"));
+
+    await waitFor(() => expect(getByTestId("error")).toHaveTextContent("errors.couldNotSendResetLink"));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });
