@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isSafeRedirectUri } from "@/lib/client-utils";
+import { getAuthorizationErrorMessage } from "@/lib/server/authorization-error";
 import { Cookie } from "@/lib/server/cookies";
 import { finishSAMLRequest, redirectWithoutRequest } from "@/lib/server/finish-request";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
@@ -91,7 +92,8 @@ export async function loginWithSAMLAndSession({
         if (isClassifiedError(error) && error.code === Code.FailedPrecondition) {
           return redirectWithoutRequest(serviceConfig, selectedSession);
         } else {
-          return { error: "Unknown error occurred" };
+          const authorizationError = await getAuthorizationErrorMessage(error);
+          return { error: authorizationError ?? "Unknown error occurred" };
         }
       }
     }
