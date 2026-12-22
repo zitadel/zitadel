@@ -530,6 +530,7 @@ Errors:
     MissingSingleMappingAttribute: "Neobsahuje atribut mapování nebo má více než jednu hodnotu"
     SuccessURLMissing: "V požadavku chybí úspěšná URL"
     FailureURLMissing: "V požadavku chybí URL selhání"
+    RedirectURLNotAllowed: "URL pro úspěch a selhání musí být absolutní URL http nebo https na doméně instance nebo na některé z jejích důvěryhodných domén"
     StateMissing: "V požadavku chybí parametr stavu"
     NotStarted: "Záměr nebyl zahájen nebo již byl ukončen"
     NotSucceeded: "Záměr nebyl úspěšný"
