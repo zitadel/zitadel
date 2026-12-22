@@ -15,6 +15,7 @@
 
 import * as cookiesModule from "@/lib/server/cookies";
 import {
+  getPendingPasswordChange,
   isSessionValid,
   loadMostRecentSession,
   loadSessionById,
@@ -48,6 +49,7 @@ vi.mock("@/lib/server/zitadel", () => ({
   listAuthenticationMethodTypes: vi.fn(),
   getLoginSettings: vi.fn(),
   getUserByID: vi.fn(),
+  getPasswordExpirySettings: vi.fn(),
   getSession: vi.fn(),
 }));
 
@@ -59,6 +61,7 @@ vi.mock("@/lib/server/cookies", () => ({
 
 vi.mock("@/lib/server/verify-helper", () => ({
   shouldEnforceMFA: vi.fn(),
+  checkPasswordChangeRequired: vi.fn(),
 }));
 
 const originalEnv = process.env;
@@ -73,6 +76,9 @@ describe("isSessionValid", () => {
     process.env = { ...originalEnv };
     // @ts-ignore - delete is OK for test environment variables
     delete process.env.EMAIL_VERIFICATION;
+
+    // clearAllMocks keeps return values: no password change is pending unless a test says so.
+    vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue(undefined);
 
     // Setup timestampDate mock to match actual behavior:
     // - Returns Invalid Date for malformed timestamps (empty object, invalid seconds)
@@ -939,7 +945,281 @@ describe("isSessionValid", () => {
       const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
 
       expect(result).toBe(true);
-      // getUserByID should not be called when EMAIL_VERIFICATION is disabled
+    });
+  });
+
+  describe("password change required", () => {
+    const humanUser = { passwordChangeRequired: true };
+    const expirySettings = { maxAgeDays: BigInt(30) };
+
+    const mockNoMfa = () => {
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({ authMethodTypes: [] } as any);
+      vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({ forceMfa: false, forceMfaLocalOnly: false } as any);
+      vi.mocked(verifyHelperModule.shouldEnforceMFA).mockReturnValue(false);
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValue({
+        user: { type: { case: "human", value: humanUser } },
+      } as any);
+      vi.mocked(zitadelModule.getPasswordExpirySettings).mockResolvedValue(expirySettings as any);
+    };
+
+    const verifiedAt = createMockTimestamp();
+    const sessionWithFactors = (factors: Record<string, unknown>) =>
+      createMockSession({ factors: { user: createMockSession().factors.user, ...factors } });
+
+    test("should return false when a password session has a pending password change", async () => {
+      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const session = createMockSession();
+      mockNoMfa();
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(false);
+      expect(consoleSpy).toHaveBeenCalledWith("[Session] Password change is required");
+      // The check runs on the user's own data and the expiry policy of the user's organization.
+      expect(zitadelModule.getPasswordExpirySettings).toHaveBeenCalledWith(
+        expect.objectContaining({ orgId: mockOrganizationId }),
+      );
+      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalledWith(
+        expirySettings,
+        session,
+        humanUser,
+        undefined,
+        undefined,
+      );
+      consoleSpy.mockRestore();
+    });
+
+    test("should return true when a password session has no pending password change", async () => {
+      const session = createMockSession();
+      mockNoMfa();
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(true);
+      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalled();
+    });
+
+    test("should return false when a session with a password and an IDP factor has a pending password change", async () => {
+      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const session = sessionWithFactors({ password: { verifiedAt }, intent: { verifiedAt } });
+      mockNoMfa();
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(false);
+      consoleSpy.mockRestore();
+    });
+
+    // The user verification flag of a WebAuthN check is set by the authenticator, also for a U2F
+    // second factor (e.g. Touch ID or Windows Hello), so it does not prove a passkey sign-in.
+    test.each([true, false])(
+      "should return false when a session with a password and a U2F check (userVerified: %s) has a pending password change",
+      async (userVerified) => {
+        const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const session = sessionWithFactors({
+          password: { verifiedAt },
+          webAuthN: { verifiedAt, userVerified },
+        });
+        mockNoMfa();
+        vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.U2F],
+        } as any);
+        vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+        const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+        expect(result).toBe(false);
+        expect(consoleSpy).toHaveBeenCalledWith("[Session] Password change is required");
+        consoleSpy.mockRestore();
+      },
+    );
+
+    // A password change removes the password check from the user's sessions. After an admin forces
+    // a change, a session from a sign-in with password and U2F only has its WebAuthN check left.
+    test.each([
+      ["with", true],
+      ["without", false],
+    ])(
+      "should return false when a session left with a U2F check %s user verification has a forced password change",
+      async (_, userVerified) => {
+        const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const session = sessionWithFactors({ webAuthN: { verifiedAt, userVerified } });
+        mockNoMfa();
+        vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.U2F],
+        } as any);
+        vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+        const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+        expect(result).toBe(false);
+        expect(consoleSpy).toHaveBeenCalledWith("[Session] Password change is required");
+        // Only the change required flag is checked, not the password expiry policy.
+        expect(zitadelModule.getPasswordExpirySettings).not.toHaveBeenCalled();
+        expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalledWith(
+          undefined,
+          session,
+          humanUser,
+          undefined,
+          undefined,
+        );
+        consoleSpy.mockRestore();
+      },
+    );
+
+    test("should return false for a passkey session of a user with a passkey and U2F when a change is forced", async () => {
+      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const session = sessionWithFactors({ webAuthN: { verifiedAt, userVerified: true } });
+      mockNoMfa();
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.PASSKEY, AuthenticationMethodType.U2F],
+      } as any);
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(false);
+      consoleSpy.mockRestore();
+    });
+
+    test("should return true for a session left with a U2F check when no change is forced", async () => {
+      const session = sessionWithFactors({ webAuthN: { verifiedAt, userVerified: false } });
+      mockNoMfa();
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.U2F],
+      } as any);
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(true);
+      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalled();
+    });
+
+    test("should not check for a password change on a passkey session of a user without U2F", async () => {
+      const session = sessionWithFactors({ webAuthN: { verifiedAt, userVerified: true } });
+      mockNoMfa();
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.PASSKEY],
+      } as any);
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(true);
+      expect(verifyHelperModule.checkPasswordChangeRequired).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ["passkey", { webAuthN: { verifiedAt, userVerified: true } }],
+      ["IDP", { intent: { verifiedAt } }],
+    ])("should not check for a password change on a %s session without a password factor", async (_, factors) => {
+      const session = sessionWithFactors(factors);
+      mockNoMfa();
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?" });
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
+
+      expect(result).toBe(true);
+      expect(verifyHelperModule.checkPasswordChangeRequired).not.toHaveBeenCalled();
+      expect(zitadelModule.getPasswordExpirySettings).not.toHaveBeenCalled();
+      expect(zitadelModule.getUserByID).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("getPendingPasswordChange", () => {
+    const serviceConfig = { baseUrl: mockServiceUrl };
+    const humanUser = { passwordChangeRequired: true };
+    const expirySettings = { maxAgeDays: BigInt(30) };
+
+    test("returns the password change redirect for a session with a verified password", async () => {
+      const session = createMockSession();
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValue({
+        user: { type: { case: "human", value: humanUser } },
+      } as any);
+      vi.mocked(zitadelModule.getPasswordExpirySettings).mockResolvedValue(expirySettings as any);
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?x" });
+
+      const result = await getPendingPasswordChange({ serviceConfig, session, requestId: "oidc_123" });
+
+      expect(result).toEqual({ redirect: "/password/change?x" });
+      expect(zitadelModule.getUserByID).toHaveBeenCalledWith({ serviceConfig, userId: mockUserId });
+      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalledWith(
+        expirySettings,
+        session,
+        humanUser,
+        undefined,
+        "oidc_123",
+      );
+    });
+
+    test("does not load the user again when it is passed in", async () => {
+      vi.mocked(zitadelModule.getPasswordExpirySettings).mockResolvedValue(expirySettings as any);
+
+      await getPendingPasswordChange({ serviceConfig, session: createMockSession(), humanUser: humanUser as any });
+
+      expect(zitadelModule.getUserByID).not.toHaveBeenCalled();
+    });
+
+    const webAuthNSession = () =>
+      createMockSession({
+        factors: { user: createMockSession().factors.user, webAuthN: { verifiedAt: createMockTimestamp() } },
+      });
+
+    test("checks only the change required flag for a WebAuthN session of a user with U2F", async () => {
+      const session = webAuthNSession();
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.U2F],
+      } as any);
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValue({
+        user: { type: { case: "human", value: humanUser } },
+      } as any);
+      vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue({ redirect: "/password/change?x" });
+
+      const result = await getPendingPasswordChange({ serviceConfig, session, requestId: "oidc_123" });
+
+      expect(result).toEqual({ redirect: "/password/change?x" });
+      // The user's methods are loaded when the caller does not pass them.
+      expect(zitadelModule.listAuthenticationMethodTypes).toHaveBeenCalledWith({ serviceConfig, userId: mockUserId });
+      // No expiry settings: the password expiry policy does not apply to these sessions.
+      expect(zitadelModule.getPasswordExpirySettings).not.toHaveBeenCalled();
+      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalledWith(
+        undefined,
+        session,
+        humanUser,
+        undefined,
+        "oidc_123",
+      );
+    });
+
+    test("returns undefined without loading the user for a passkey session of a user without U2F", async () => {
+      const result = await getPendingPasswordChange({
+        serviceConfig,
+        session: webAuthNSession(),
+        authMethods: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.PASSKEY],
+      });
+
+      expect(result).toBeUndefined();
+      expect(zitadelModule.listAuthenticationMethodTypes).not.toHaveBeenCalled();
+      expect(zitadelModule.getPasswordExpirySettings).not.toHaveBeenCalled();
+      expect(zitadelModule.getUserByID).not.toHaveBeenCalled();
+      expect(verifyHelperModule.checkPasswordChangeRequired).not.toHaveBeenCalled();
+    });
+
+    test("returns undefined without an API call for a session with an IDP and a WebAuthN check", async () => {
+      const session = createMockSession({
+        factors: {
+          user: createMockSession().factors.user,
+          intent: { verifiedAt: createMockTimestamp() },
+          webAuthN: { verifiedAt: createMockTimestamp() },
+        },
+      });
+
+      const result = await getPendingPasswordChange({ serviceConfig, session });
+
+      expect(result).toBeUndefined();
+      expect(zitadelModule.listAuthenticationMethodTypes).not.toHaveBeenCalled();
       expect(zitadelModule.getUserByID).not.toHaveBeenCalled();
     });
   });
