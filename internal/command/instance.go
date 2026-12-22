@@ -131,11 +131,36 @@ type InstanceSetup struct {
 
 type SMTPConfiguration struct {
 	Description    string
-	SMTP           smtp.SMTP
+	SMTP           SMTPConfigurationSMTP
 	Tls            bool
 	From           string
 	FromName       string
 	ReplyToAddress string
+}
+
+// SMTPConfigurationSMTP is the server and the authentication of the default SMTP provider.
+// It is not the [smtp.SMTP] used to send emails,
+// so the keys and environment variables of the configuration do not change with it.
+type SMTPConfigurationSMTP struct {
+	Host      string
+	PlainAuth *smtp.PlainAuthConfig
+	// User and Password are the former keys of the plain authentication.
+	// They are only used if PlainAuth has no user.
+	User     string
+	Password string
+}
+
+// plainAuth returns the credentials of the default SMTP provider.
+// The password is nil if none is configured, so no empty password is stored.
+func (c SMTPConfigurationSMTP) plainAuth() (user string, password []byte) {
+	user, pw := c.User, c.Password
+	if c.PlainAuth != nil && c.PlainAuth.User != "" {
+		user, pw = c.PlainAuth.User, c.PlainAuth.Password
+	}
+	if pw == "" {
+		return user, nil
+	}
+	return user, []byte(pw)
 }
 
 type OIDCSettings struct {
@@ -488,14 +513,7 @@ func setupSMTPSettings(commands *Commands, validations *[]preparation.Validation
 	if smtpConfig == nil {
 		return
 	}
-	var username string
-	var pwd []byte
-	if smtpConfig.SMTP.PlainAuth != nil {
-		username = smtpConfig.SMTP.PlainAuth.User
-		if smtpConfig.SMTP.PlainAuth != nil {
-			pwd = []byte(smtpConfig.SMTP.PlainAuth.Password)
-		}
-	}
+	username, pwd := smtpConfig.SMTP.plainAuth()
 	*validations = append(*validations,
 		commands.prepareAddAndActivateSMTPConfig(
 			instanceAgg,

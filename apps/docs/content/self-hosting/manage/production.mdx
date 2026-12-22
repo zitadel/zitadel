@@ -185,8 +185,9 @@ DefaultInstance:
     SMTP:
       #for example smtp.mailtrap.io:2525
       Host:
-      User:
-      Password:
+      PlainAuth:
+        User:
+        Password:
     TLS:
     # if the host of the sender is different from ExternalDomain set DefaultInstance.DomainPolicy.SMTPSenderAddressMatchesInstanceDomain to false
     From:
