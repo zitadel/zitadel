@@ -19,10 +19,12 @@ RUN mkdir -p /.env-file && touch /.env-file/.env && chown -R 1001:0 /.env-file
 COPY --chown=1001:0 .next/standalone ./
 
 USER 1001
+# Do not add --enable-fips to NODE_OPTIONS: Red Hat's Node.js build exits when it is set. OpenSSL follows the FIPS mode
+# of the host instead, and entrypoint.sh stops the container if ZITADEL_FIPS_REQUIRED is true and FIPS is not active.
 ENV HOSTNAME="::" \
     PORT="3000" \
     NODE_ENV="production" \
-    NODE_OPTIONS="--use-openssl-ca --openssl-shared-config --enable-fips --require /app/load-ssl-cert-dir.cjs" \
+    NODE_OPTIONS="--use-openssl-ca --openssl-shared-config --require /app/load-ssl-cert-dir.cjs" \
     SSL_CERT_FILE="/etc/pki/tls/certs/ca-bundle.crt" \
     ZITADEL_TLS_ENABLED="false" \
     ZITADEL_FIPS_REQUIRED="true" \
