@@ -8,14 +8,15 @@ import (
 )
 
 type Caches struct {
-	milestones cache.Cache[milestoneIndex, string, *MilestonesReached]
+	milestones *cache.ReadThrough[milestoneIndex, string, *MilestonesReached]
 }
 
 func startCaches(background context.Context, connectors connector.Connectors) (_ *Caches, err error) {
 	caches := new(Caches)
-	caches.milestones, err = connector.StartCache[milestoneIndex, string, *MilestonesReached](background, []milestoneIndex{milestoneIndexInstanceID}, cache.PurposeMilestones, connectors.Config.Milestones, connectors)
+	milestones, err := connector.StartCache[milestoneIndex, string, *MilestonesReached](background, []milestoneIndex{milestoneIndexInstanceID}, cache.PurposeMilestones, connectors.Config.Milestones, connectors)
 	if err != nil {
 		return nil, err
 	}
+	caches.milestones = cache.NewReadThrough(milestones)
 	return caches, nil
 }

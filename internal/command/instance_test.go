@@ -13,6 +13,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
+	"github.com/zitadel/zitadel/internal/cache"
 	"github.com/zitadel/zitadel/internal/cache/connector/noop"
 	"github.com/zitadel/zitadel/internal/command/preparation"
 	"github.com/zitadel/zitadel/internal/crypto"
@@ -1796,7 +1797,7 @@ func TestCommandSide_RemoveInstance(t *testing.T) {
 			r := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+					milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
 				},
 			}
 			got, err := r.RemoveInstance(tt.args.ctx, tt.args.instanceID, tt.args.errorIfNotFound)

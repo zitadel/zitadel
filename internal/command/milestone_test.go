@@ -7,12 +7,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/cache"
 	"github.com/zitadel/zitadel/internal/cache/connector/gomap"
 	"github.com/zitadel/zitadel/internal/cache/connector/noop"
 	"github.com/zitadel/zitadel/internal/eventstore"
+	"github.com/zitadel/zitadel/internal/eventstore/repository/mock"
 	"github.com/zitadel/zitadel/internal/repository/milestone"
 )
 
@@ -180,17 +182,17 @@ func TestCommands_GetMilestonesReached(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cache := gomap.NewCache[milestoneIndex, string, *MilestonesReached](
+			milestones := gomap.NewCache[milestoneIndex, string, *MilestonesReached](
 				context.Background(),
 				[]milestoneIndex{milestoneIndexInstanceID},
 				cache.Config{Connector: cache.ConnectorMemory},
 			)
-			cache.Set(context.Background(), cached)
+			milestones.Set(context.Background(), cached)
 
 			c := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: cache,
+					milestones: cache.NewReadThrough(milestones),
 				},
 			}
 			got, err := c.GetMilestonesReached(tt.args.ctx)
@@ -200,14 +202,64 @@ func TestCommands_GetMilestonesReached(t *testing.T) {
 	}
 }
 
-func TestCommands_milestonesCompleted(t *testing.T) {
+// Milestones are reached and invalidated by another request, while a request is still loading their previous state.
+// The previous state must not be returned to later requests.
+func TestCommands_GetMilestonesReached_invalidatedMeanwhile(t *testing.T) {
+	ctx := authz.WithInstanceID(context.Background(), "instanceID")
+	aggregate := milestone.NewAggregate(ctx)
 	c := &Commands{
 		caches: &Caches{
-			milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+			milestones: cache.NewReadThrough(gomap.NewCache[milestoneIndex, string, *MilestonesReached](
+				ctx,
+				[]milestoneIndex{milestoneIndexInstanceID},
+				cache.Config{Connector: cache.ConnectorMemory},
+			)),
 		},
 	}
+	c.eventstore = expectEventstore(
+		func(m *mock.MockRepository) {
+			m.MockQuerier.EXPECT().FilterToReducer(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+				func(context.Context, *eventstore.SearchQueryBuilder, eventstore.Reducer) error {
+					c.invalidateMilestoneCachePostCommit("instanceID")(ctx)
+					return nil
+				},
+			)
+		},
+		expectFilter(
+			eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.ProjectCreated)),
+		),
+	)(t)
+
+	got, err := c.GetMilestonesReached(ctx)
+	require.NoError(t, err)
+	assert.False(t, got.ProjectCreated)
+
+	for range 2 { // the second request must use the cache
+		got, err = c.GetMilestonesReached(ctx)
+		require.NoError(t, err)
+		assert.True(t, got.ProjectCreated, "outdated milestones are still returned")
+	}
+}
+
+func TestCommands_milestonesCompleted(t *testing.T) {
 	ctx := authz.WithInstanceID(context.Background(), "instanceID")
-	arg := &MilestonesReached{
+	aggregate := milestone.NewAggregate(ctx)
+	c := &Commands{
+		// the events must only be queried once, even if there is no cache
+		eventstore: expectEventstore(
+			expectFilter(
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.InstanceCreated)),
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.AuthenticationSucceededOnInstance)),
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.ProjectCreated)),
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.ApplicationCreated)),
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.AuthenticationSucceededOnApplication)),
+			),
+		)(t),
+		caches: &Caches{
+			milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
+		},
+	}
+	want := &MilestonesReached{
 		InstanceID:                           "instanceID",
 		InstanceCreated:                      true,
 		AuthenticationSucceededOnInstance:    true,
@@ -216,10 +268,11 @@ func TestCommands_milestonesCompleted(t *testing.T) {
 		AuthenticationSucceededOnApplication: true,
 		InstanceDeleted:                      false,
 	}
-	c.setCachedMilestonesReached(ctx, arg)
-	got, ok := c.getCachedMilestonesReached(ctx)
-	assert.True(t, ok)
-	assert.Equal(t, arg, got)
+	for range 2 {
+		got, err := c.GetMilestonesReached(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
+	}
 }
 
 func TestCommands_MilestonePushed(t *testing.T) {
@@ -424,7 +477,7 @@ func TestOIDCSessionEvents_SetMilestones(t *testing.T) {
 			c := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+					milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
 				},
 			}
 			s := &OIDCSessionEvents{
@@ -519,7 +572,7 @@ func TestCommands_projectCreatedMilestone(t *testing.T) {
 			c := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+					milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
 				},
 			}
 			var cmds []eventstore.Command
@@ -612,7 +665,7 @@ func TestCommands_applicationCreatedMilestone(t *testing.T) {
 			c := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+					milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
 				},
 			}
 			var cmds []eventstore.Command
@@ -695,7 +748,7 @@ func TestSAMLSessionEvents_SetMilestones(t *testing.T) {
 			c := &Commands{
 				eventstore: tt.fields.eventstore(t),
 				caches: &Caches{
-					milestones: noop.NewCache[milestoneIndex, string, *MilestonesReached](),
+					milestones: cache.NewReadThrough(noop.NewCache[milestoneIndex, string, *MilestonesReached]()),
 				},
 			}
 			s := &SAMLSessionEvents{
