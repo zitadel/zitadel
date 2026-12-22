@@ -532,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "Ne contient pas l'attribut de mappage ou a plus d'une valeur"
     SuccessURLMissing: "Success URL absent de la requête"
     FailureURLMissing: "Failure URL absent de la requête"
+    RedirectURLNotAllowed: "Les URL de succès et d'échec doivent être des URL http ou https absolues sur un domaine de l'instance ou l'un de ses domaines de confiance"
     StateMissing: "Paramètre d'état manquant dans la requête"
     NotStarted: "Intent n'a pas démarré ou s'est déjà terminé"
     NotSucceeded: "l'intention n'a pas abouti"

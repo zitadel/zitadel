@@ -948,8 +948,9 @@ func (i *Instance) CreateIntent(ctx context.Context, idpID string) *user_v2.Star
 		IdpId: idpID,
 		Content: &user_v2.StartIdentityProviderIntentRequest_Urls{
 			Urls: &user_v2.RedirectURLs{
-				SuccessUrl: "https://example.com/success",
-				FailureUrl: "https://example.com/failure",
+				// URLs on a domain of the instance are accepted from any caller
+				SuccessUrl: "https://" + i.Domain + "/success",
+				FailureUrl: "https://" + i.Domain + "/failure",
 			},
 		},
 	})
