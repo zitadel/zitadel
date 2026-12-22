@@ -1,6 +1,6 @@
 <div mat-dialog-title>
   <div class="dialog-title">
-    <h2>{{ 'ORG.PAGES.ORGDOMAIN.TITLE' | translate: { value: domain?.domainName } }}</h2>
+    <h2>{{ 'ORG.PAGES.ORGDOMAIN.TITLE' | translate: { value: $safeNavigationMigration(domain?.domainName) } }}</h2>
     <a
       mat-icon-button
       href="https://zitadel.com/docs/guides/manage/console/organizations-overview#domain-verification-guide"
@@ -43,7 +43,11 @@
   @if (showNew) {
     @if (http) {
       <div>
-        <p class="desc">{{ 'ORG.PAGES.ORGDOMAIN.VERIFICATION_HTTP_DESC' | translate: { value: domain?.domainName } }}</p>
+        <p class="desc">
+          {{
+            'ORG.PAGES.ORGDOMAIN.VERIFICATION_HTTP_DESC' | translate: { value: $safeNavigationMigration(domain?.domainName) }
+          }}
+        </p>
         <p class="desc">{{ 'ORG.PAGES.ORGDOMAIN.VERIFICATION_HTTP_URL_LABEL' | translate }}</p>
         @if (http.url) {
           <div class="domain-entry">
@@ -72,7 +76,11 @@
     }
     @if (dns) {
       <div>
-        <p class="desc">{{ 'ORG.PAGES.ORGDOMAIN.VERIFICATION_DNS_DESC' | translate: { value: domain?.domainName } }}</p>
+        <p class="desc">
+          {{
+            'ORG.PAGES.ORGDOMAIN.VERIFICATION_DNS_DESC' | translate: { value: $safeNavigationMigration(domain?.domainName) }
+          }}
+        </p>
         <p class="desc">{{ 'ORG.PAGES.ORGDOMAIN.VERIFICATION_DNS_HOST_LABEL' | translate }}</p>
         <div class="domain-line">
           @if (dns.token) {

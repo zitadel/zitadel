@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { KeyType } from 'src/app/proto/generated/zitadel/auth_n_key_pb';
@@ -12,6 +12,7 @@ export enum AddKeyDialogType {
   selector: 'cnsl-add-key-dialog',
   templateUrl: './add-key-dialog.component.html',
   styleUrls: ['./add-key-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AddKeyDialogComponent {

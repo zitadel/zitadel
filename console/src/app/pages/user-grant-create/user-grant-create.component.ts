@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, effect, OnDestroy } from '@angular/core';
+import { Component, effect, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Params } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ProjectType } from 'src/app/modules/project-members/project-members-datasource';
@@ -16,6 +16,7 @@ import { NewOrganizationService } from '../../services/new-organization.service'
   selector: 'cnsl-user-grant-create',
   templateUrl: './user-grant-create.component.html',
   styleUrls: ['./user-grant-create.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserGrantCreateComponent implements OnDestroy {

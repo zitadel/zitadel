@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { map, switchMap, firstValueFrom, mergeWith, Observable, defer, of, shareReplay, combineLatestWith } from 'rxjs';
@@ -17,6 +17,7 @@ import { PasswordComplexityValidatorFactoryService } from 'src/app/services/pass
   selector: 'cnsl-password',
   templateUrl: './password.component.html',
   styleUrls: ['./password.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class PasswordComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 import { ToastService } from 'src/app/services/toast.service';
@@ -15,6 +15,7 @@ export type MetadataDialogData = {
   selector: 'cnsl-metadata-dialog',
   templateUrl: './metadata-dialog.component.html',
   styleUrls: ['./metadata-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MetadataDialogComponent {
