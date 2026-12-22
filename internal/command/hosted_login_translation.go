@@ -2,13 +2,11 @@ package command
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
-	"fmt"
 
 	"golang.org/x/text/language"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/repository/instance"
 	"github.com/zitadel/zitadel/internal/repository/org"
@@ -51,9 +49,8 @@ func (c *Commands) SetHostedLoginTranslation(ctx context.Context, req *settings.
 		return nil, err
 	}
 
-	etag := md5.Sum(fmt.Append(nil, wm.Translation))
 	return &settings.SetHostedLoginTranslationResponse{
-		Etag: hex.EncodeToString(etag[:]),
+		Etag: domain.HostedLoginTranslationEtag(wm.Translation),
 	}, nil
 }
 

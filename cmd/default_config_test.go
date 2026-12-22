@@ -73,3 +73,17 @@ func TestLoadDefaultConfig_FIPSVerifierKeysEmpty(t *testing.T) {
 	assert.Empty(t, v.GetStringSlice("SystemDefaults.PasswordHasher.Verifiers"))
 	assert.Empty(t, v.GetStringSlice("SystemDefaults.SecretHasher.Verifiers"))
 }
+
+func TestLoadDefaultConfig_NonFIPSLegacyToken(t *testing.T) {
+	v := testViper(t)
+	loadBaseDefaultConfig(t, v)
+	assert.True(t, v.GetBool("EncryptionKeys.OIDC.LegacyToken"))
+}
+
+func TestLoadDefaultConfig_FIPSLegacyToken(t *testing.T) {
+	v := testViper(t)
+	loadBaseDefaultConfig(t, v)
+	require.NoError(t, applyFipsDefaultOverlay(v))
+	assert.False(t, v.GetBool("EncryptionKeys.OIDC.LegacyToken"))
+	assert.Equal(t, "oidcKey", v.GetString("EncryptionKeys.OIDC.EncryptionKeyID"), "overlay must keep the other key settings")
+}
