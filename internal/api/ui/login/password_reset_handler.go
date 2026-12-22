@@ -51,7 +51,9 @@ func passwordResetDoneURL(pathPrefix, authReqID string) string {
 	return pathPrefix + EndpointPasswordResetDone + "?" + url.Values{QueryAuthRequestID: {authReqID}}.Encode()
 }
 
-// handlePasswordResetDone only renders the confirmation page and never sends a code.
+// handlePasswordResetDone renders the confirmation page and does not request a new code itself.
+// Loading the auth request can still send the initial code to a user without a password who never received one,
+// as on any other login page. After [Login.handlePasswordReset] a code already exists, so nothing is sent.
 func (l *Login) handlePasswordResetDone(w http.ResponseWriter, r *http.Request) {
 	authReq, err := l.ensureAuthRequest(r)
 	if err != nil {
