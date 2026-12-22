@@ -61,6 +61,7 @@ vi.mock("@/lib/actions/flow", () => ({
 vi.mock("@/lib/server/session", async () => {
   const actual = await vi.importActual<typeof import("@/lib/server/session")>("@/lib/server/session");
   return {
+    getPendingPasswordChange: vi.fn(),
     isSessionValid: vi.fn(),
     loadSession: vi.fn(),
     reportMissingSessionCookie: vi.fn(),

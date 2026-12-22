@@ -36,7 +36,11 @@ export async function loginWithOIDCAndSession({
     if (!isValid) {
       // An invalid session (e.g. no verified factor, MFA missing or expired) must never be
       // linked to the auth request. Send the user to re-authenticate, or fail closed.
-      return (await reauthenticate(selectedSession, `oidc_${authRequest}`)) ?? { error: "Session not found or invalid" };
+      return (
+        (await reauthenticate(serviceConfig, selectedSession, `oidc_${authRequest}`)) ?? {
+          error: "Session not found or invalid",
+        }
+      );
     }
 
     const cookie = sessionCookies.find((cookie) => cookie.id === selectedSession?.id);

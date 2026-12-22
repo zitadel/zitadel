@@ -1,8 +1,8 @@
 "use server";
 
-import { sendLoginname } from "@/lib/actions/loginname";
 import { getSessionCookieById } from "@/lib/server/cookies";
 import { checkDeviceCodeCheckCookie, deleteDeviceCodeCheckCookie } from "@/lib/server/device-code-check";
+import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { isSessionValid, loadSession } from "@/lib/server/session";
 import { authorizeOrDenyDeviceAuthorization, getDeviceAuthorizationRequest } from "@/lib/server/zitadel";
@@ -39,7 +39,7 @@ async function resolveConsentSession({ userCode, sessionId, organization }: Devi
     return { error: t("sessionExpired") };
   }
 
-  return { serviceConfig, t, cookie, session, user: session.factors.user };
+  return { serviceConfig, t, cookie, session };
 }
 
 /**
@@ -58,18 +58,14 @@ export async function approveDeviceAuthorization(command: DeviceAuthorizationCom
   }
 
   const { userCode, organization } = command;
-  const { serviceConfig, t, cookie, session, user } = consent;
+  const { serviceConfig, t, cookie, session } = consent;
 
   // Validate the session (including MFA) before handing out a token to the device.
   const valid = await isSessionValid({ serviceConfig, session });
 
   if (!valid) {
-    // Send the user through the login funnel, the same way continueWithSession does.
-    const res = await sendLoginname({
-      loginName: user.loginName,
-      organization: user.organizationId,
-      requestId: `device_${userCode}`,
-    });
+    // Send the user to re-authenticate, the same way continueWithSession does.
+    const res = await reauthenticate(serviceConfig, session, `device_${userCode}`);
 
     if (res && "redirect" in res && res.redirect) {
       return { redirect: res.redirect };
