@@ -530,6 +530,7 @@ Errors:
     MissingSingleMappingAttribute: "Não contém o atributo de mapeamento ou tem mais de um valor"
     SuccessURLMissing: "A URL de sucesso está faltando na solicitação"
     FailureURLMissing: "A URL de falha está faltando na solicitação"
+    RedirectURLNotAllowed: "As URLs de sucesso e de falha devem ser URLs http ou https absolutas em um domínio da instância ou em um de seus domínios confiáveis"
     StateMissing: "O parâmetro de estado está faltando na solicitação"
     NotStarted: "A intenção não foi iniciada ou já foi encerrada"
     NotSucceeded: "A intenção não teve sucesso"

@@ -532,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "IDP yanıtı eşleme özniteliğini içermiyor veya birden fazla değeri var"
     SuccessURLMissing: "İstekte Başarı URL'si eksik"
     FailureURLMissing: "İstekte Hata URL'si eksik"
+    RedirectURLNotAllowed: "Başarı ve hata URL'leri, instance'ın bir domain'inde veya güvenilir domain'lerinden birinde bulunan mutlak http veya https URL'leri olmalıdır"
     StateMissing: "İstekte State parametresi eksik"
     NotStarted: "Niyet başlatılmamış veya zaten sonlandırılmış"
     NotSucceeded: "Niyet başarılı olmamış"

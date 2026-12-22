@@ -531,6 +531,7 @@ Errors:
     MissingSingleMappingAttribute: "Enthält das Zuordnungsattribut nicht oder hat mehr als einen Wert"
     SuccessURLMissing: "Success URL fehlt im Request"
     FailureURLMissing: "Failure URL fehlt im Request"
+    RedirectURLNotAllowed: "Success und Failure URL müssen absolute http- oder https-URLs auf einer Domain der Instanz oder einer ihrer vertrauenswürdigen Domains sein"
     StateMissing: "State parameter fehlt im Request"
     NotStarted: "Intent wurde nicht gestartet oder wurde bereits beendet"
     NotSucceeded: "Intent war nicht erfolgreich"

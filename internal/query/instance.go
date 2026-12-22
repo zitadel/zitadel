@@ -523,6 +523,14 @@ func (i *authzInstance) SecurityPolicyAllowedOrigins() []string {
 	return i.CSP.AllowedOrigins
 }
 
+func (i *authzInstance) InstanceDomains() []string {
+	return i.ExternalDomains
+}
+
+func (i *authzInstance) InstanceTrustedDomains() []string {
+	return i.TrustedDomains
+}
+
 func (i *authzInstance) EnableImpersonation() bool {
 	return i.Impersonation
 }

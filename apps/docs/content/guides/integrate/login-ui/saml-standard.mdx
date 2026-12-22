@@ -95,6 +95,7 @@ The latest session token has to be sent to the following request:
 Read more about the [Finalize SAML Request Documentation](/reference/api/saml/zitadel.saml.v2.SAMLService.CreateResponse)
 
 Make sure that the authorization header is from an account which is permitted to finalize the SAML Request through the `IAM_LOGIN_CLIENT` role.
+
 ```bash
 curl --request POST \
   --url ${CUSTOM_DOMAIN}/v2/saml/saml_requests/V2_224908753244265546 \
@@ -156,6 +157,16 @@ Example Response Redirect-binding:
 ```
 
 Which expects your application to redirect to the url 'https://myapp.example.com/acs?RelayState=...&SAMLResponse=...' with all information as URL parameters.
+
+#### Only continue a request from a mail link in the browser that requested the mail
+
+Anyone can start a SAML request and make your login UI send a genuine mail that carries its ID, for example through the `url_template` of a password reset.
+If your login UI finishes that request for whoever opens the link, the sign-in of that user goes to whoever started the request.
+Only continue with a request ID from a mail link in the browser that requested the mail:
+give every mail a random value, put it into the link and remember it in that browser when it requests the mail, for example in an HttpOnly cookie, and check it when the link is opened.
+Remembering the request ID alone is not enough: the browser must accept only the mails it requested itself, not any mail that carries the same request.
+Keep in mind that a `url_template` is limited to 200 characters.
+Otherwise continue without the request, for example to your default redirect.
 
 ### SAML Endpoints
 

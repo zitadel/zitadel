@@ -2,13 +2,13 @@ import "server-only";
 
 import { isSafeRedirectUri } from "@/lib/client-utils";
 import { Cookie } from "@/lib/server/cookies";
+import { finishOIDCRequest, redirectWithoutRequest } from "@/lib/server/finish-request";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getSessionValidity } from "@/lib/server/session";
-import { createCallback, getLoginSettings, ServiceConfig } from "@/lib/server/zitadel";
-import { Code, create } from "@zitadel/client";
-import { CreateCallbackRequestSchema, SessionSchema } from "@zitadel/proto/zitadel/oidc/v2/oidc_service_pb";
+import { ServiceConfig } from "@/lib/server/zitadel";
+import { Code } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 
 type LoginWithOIDCAndSession = {
@@ -58,16 +58,7 @@ export async function loginWithOIDCAndSession({
       };
 
       try {
-        const { callbackUrl } = await createCallback({
-          serviceConfig,
-          req: create(CreateCallbackRequestSchema, {
-            authRequestId: authRequest,
-            callbackKind: {
-              case: "session",
-              value: create(SessionSchema, session),
-            },
-          }),
-        });
+        const { callbackUrl } = await finishOIDCRequest({ serviceConfig, authRequestId: authRequest, session });
         if (callbackUrl) {
           if (!isSafeRedirectUri(callbackUrl)) {
             console.warn("loginWithOIDCAndSession: Blocked unsafe OIDC callback URL:", callbackUrl);
@@ -81,27 +72,7 @@ export async function loginWithOIDCAndSession({
         // handle already handled gracefully as these could come up if old emails with requestId are used (reset password, register emails etc.)
         console.error(error);
         if (isClassifiedError(error) && error.code === Code.FailedPrecondition) {
-          const loginSettings = await getLoginSettings({
-            serviceConfig,
-            organization: selectedSession.factors?.user?.organizationId,
-          });
-
-          if (loginSettings?.defaultRedirectUri && isSafeRedirectUri(loginSettings.defaultRedirectUri)) {
-            return { redirect: loginSettings.defaultRedirectUri };
-          } else if (loginSettings?.defaultRedirectUri) {
-            console.warn("loginWithOIDCAndSession: Unsafe defaultRedirectUri prevented:", loginSettings.defaultRedirectUri);
-          }
-
-          const signedinUrl = "/signedin";
-
-          const params = new URLSearchParams();
-          if (selectedSession.factors?.user?.loginName) {
-            params.append("loginName", selectedSession.factors?.user?.loginName);
-          }
-          if (selectedSession.factors?.user?.organizationId) {
-            params.append("organization", selectedSession.factors?.user?.organizationId);
-          }
-          return { redirect: signedinUrl + "?" + params.toString() };
+          return redirectWithoutRequest(serviceConfig, selectedSession);
         } else {
           return { error: "Unknown error occurred" };
         }
