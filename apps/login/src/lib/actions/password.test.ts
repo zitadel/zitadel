@@ -50,6 +50,12 @@ vi.mock("@/lib/server/cookies", () => ({
   getSessionCookieByLoginName: vi.fn(),
 }));
 
+vi.mock("@/lib/server/mail-request-proof", () => ({
+  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
+    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
+  ),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(() => (key: string) => key),
 }));
@@ -936,6 +942,55 @@ describe("resetPassword", () => {
 
     expect(result).toEqual({});
     expect(mockPasswordReset).not.toHaveBeenCalled();
+  });
+
+  test("should add the URL-encoded request to the reset link", async () => {
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockGetLoginSettings.mockResolvedValue({});
+    mockPasswordReset.mockResolvedValue({});
+
+    await resetPassword({ loginName: "user@example.com", requestId: "oidc_1&code=injected" });
+
+    expect(mockPasswordReset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        urlTemplate: expect.stringMatching(
+          /\/password\/set\?code={{\.Code}}&userId={{\.UserID}}&organization={{\.OrgID}}&requestId=oidc_1%26code%3Dinjected&mailId=MAIL-ID-12ch$/,
+        ),
+      }),
+    );
+  });
+
+  test("should keep the reset link within the 200 characters the API accepts for a link template", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+    mockHeaders.mockResolvedValue({ get: vi.fn(() => "login.customer-company.example.com") });
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockGetLoginSettings.mockResolvedValue({});
+    mockPasswordReset.mockResolvedValue({});
+
+    await resetPassword({ loginName: "user@example.com", requestId: "oidc_V2_329474821345098765" });
+    vi.unstubAllEnvs();
+
+    const { urlTemplate } = mockPasswordReset.mock.calls[0][0];
+    expect(urlTemplate).toContain("login.customer-company.example.com/ui/v2/login/password/set?");
+    expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+    expect(urlTemplate.length).toBeLessThanOrEqual(200);
+  });
+
+  test("should bind the browser before the user is looked up, so the cookie does not reveal whether the user exists", async () => {
+    const { mailLinkRequestParams } = await import("@/lib/server/mail-request-proof");
+    mockSearchUsers.mockResolvedValue({ result: [] });
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+
+    await resetPassword({ loginName: "unknown@example.com", requestId: "oidc_1" });
+
+    expect(mailLinkRequestParams).toHaveBeenCalledWith("oidc_1");
+    expect(vi.mocked(mailLinkRequestParams).mock.invocationCallOrder[0]).toBeLessThan(
+      mockSearchUsers.mock.invocationCallOrder[0],
+    );
   });
 
   describe("answers the same for every outcome when ignoreUnknownUsernames is true", () => {
