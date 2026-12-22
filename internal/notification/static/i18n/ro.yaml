@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inițializare Utilizator"
   Subject: "Inițializare Utilizator"
   Greeting: "Bună ziua, {{.DisplayName}},"
-  Text: "Acest utilizator a fost creat. Folosiți numele de utilizator {{.PreferredLoginName}} pentru a vă autentifica. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de inițializare. (Cod {{.Code}}) Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
+  Text: "Acest utilizator a fost creat. Folosiți numele de utilizator {{.PreferredLoginName}} pentru a vă autentifica. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de inițializare.<br>(Cod <strong>{{.Code}}</strong>)<br>Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
   ButtonText: "Finalizare inițializare"
 PasswordReset:
   Title: "Resetare parolă"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Verificare e-mail"
   Subject: "Verificare e-mail"
   Greeting: "Bună ziua, {{.DisplayName}},"
-  Text: "A fost adăugat un e-mail nou. Vă rugăm să folosiți butonul de mai jos pentru a vă verifica e-mailul. (Cod {{.Code}}) Dacă nu ați adăugat un e-mail nou, vă rugăm să ignorați acest e-mail."
+  Text: "A fost adăugat un e-mail nou. Vă rugăm să folosiți butonul de mai jos pentru a vă verifica e-mailul.<br>(Cod <strong>{{.Code}}</strong>)<br>Dacă nu ați adăugat un e-mail nou, vă rugăm să ignorați acest e-mail."
   ButtonText: "Verificare e-mail"
 VerifyPhone:
   Title: "Verificare telefon"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Invitație la {{.ApplicationName}}"
   Subject: "Invitație la {{.ApplicationName}}"
   Greeting: "Bună ziua, {{.DisplayName}},"
-  Text: "Utilizatorul dvs. a fost invitat la {{.ApplicationName}}. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de invitație. Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
+  Text: "Utilizatorul dvs. a fost invitat la {{.ApplicationName}}. Vă rugăm să dați clic pe butonul de mai jos pentru a finaliza procesul de invitație.<br>(Cod <strong>{{.Code}}</strong>)<br>Dacă nu ați solicitat acest e-mail, vă rugăm să îl ignorați."
   ButtonText: "Acceptare invitație"
