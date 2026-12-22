@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "A jelenlegi jelszó helytelen.",
         "couldNotChangePassword": "Nem sikerült módosítani a jelszót",
-        "couldNotVerifyPassword": "Nem sikerült ellenőrizni a jelszót",
-        "unknownError": "Ismeretlen hiba"
+        "couldNotVerifyPassword": "Nem sikerült ellenőrizni a jelszót"
       }
     },
     "complexity": {

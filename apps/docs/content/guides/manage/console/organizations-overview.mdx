@@ -52,6 +52,10 @@ If you want to enable your customers to create organizations themselves, ZITADEL
 
 The customer simply fills in the organization name and contact details to get started.
 
+<Callout type="warn">
+New instances disable this form by default. To enable it, go to **Default settings** > [**Login Behavior and Security**](/guides/manage/console/default-settings#login-behavior-and-security), select **Organization Registration allowed** and save. When the form is enabled, anyone who can reach the URL can create an organization. Read more in [Feature Restrictions](/guides/manage/customize/restrictions).
+</Callout>
+
 <img
   width="400px"
   src="/docs/img/console_org_register.png"
@@ -101,10 +105,11 @@ If a user `coyote` exists in the global organization with the login name `coyote
 
 ## Domain Verification Guide
 
-If the **validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is set to `true`, you must prove ownership of your domain via DNS or HTTP challenge.
+If the **Validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is enabled (the default for new instances), you must prove ownership of your domain via DNS or HTTP challenge.
 
-<Callout type="info">
-You can disable domain verification requirements in the [default settings](/guides/manage/console/default-settings#domain-settings) if you are running a self-hosted instance and do not require strict validation.
+<Callout type="warn">
+You can disable domain verification in the [default settings](/guides/manage/console/default-settings#validate-organization-domains), but only do so if you trust every organization owner of your instance.
+Without verification, any organization owner can claim any domain and take over the login names of users in other organizations.
 </Callout>
 
 1.  Navigate to your **Organization Settings**.

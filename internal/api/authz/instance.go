@@ -25,6 +25,10 @@ type Instance interface {
 	AllowedLanguages() []language.Tag
 	DefaultOrganisationID() string
 	SecurityPolicyAllowedOrigins() []string
+	// InstanceDomains are the domains of the instance (generated and custom domains).
+	InstanceDomains() []string
+	// InstanceTrustedDomains are the additional domains the instance trusts, e.g. the domain of a custom login UI.
+	InstanceTrustedDomains() []string
 	EnableImpersonation() bool
 	// EnableDynamicClientRegistration states if the OAuth 2.0 Dynamic Client Registration
 	// endpoint (RFC 7591) is served and advertised in the discovery document.
@@ -58,6 +62,8 @@ type instance struct {
 	executionTargets        target.Router
 	enableDCR               bool
 	allowUnauthenticatedDCR bool
+	domains                 []string
+	trustedDomains          []string
 }
 
 func (i *instance) Block() *bool {
@@ -98,6 +104,14 @@ func (i *instance) DefaultOrganisationID() string {
 
 func (i *instance) SecurityPolicyAllowedOrigins() []string {
 	return nil
+}
+
+func (i *instance) InstanceDomains() []string {
+	return i.domains
+}
+
+func (i *instance) InstanceTrustedDomains() []string {
+	return i.trustedDomains
 }
 
 func (i *instance) EnableImpersonation() bool {
