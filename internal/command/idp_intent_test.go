@@ -38,10 +38,15 @@ import (
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
+// intentCTX is the context of a caller starting an intent: success.url is a domain of the instance, failure.url a trusted domain.
+var intentCTX = authz.NewMockContext("instance", "", "", authz.WithMockDomains([]string{"success.url"}, []string{"failure.url"}))
+
 func TestCommands_CreateIntent(t *testing.T) {
 	type fields struct {
 		eventstore  func(t *testing.T) *eventstore.Eventstore
 		idGenerator id.Generator
+		// checkPermission is the check for session.write on the instance, not granted by default
+		checkPermission domain.PermissionCheck
 	}
 	type args struct {
 		ctx          context.Context
@@ -71,7 +76,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.NewIDGeneratorExpectError(t, zerrors.ThrowInternal(nil, "", "error id")),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "",
 				successURL: "https://success.url",
 				failureURL: "https://failure.url",
@@ -87,7 +92,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "",
 				successURL: "https://success.url",
 				failureURL: "https://failure.url",
@@ -103,7 +108,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "idp",
 				successURL: ":",
 				failureURL: "https://failure.url",
@@ -119,7 +124,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "idp",
 				successURL: "https://success.url",
 				failureURL: ":",
@@ -138,7 +143,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "idp",
 				instanceID: "instance",
 				successURL: "https://success.url",
@@ -158,7 +163,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				idpID:      "idp",
 				instanceID: "instance",
 				successURL: "https://success.url",
@@ -166,6 +171,104 @@ func TestCommands_CreateIntent(t *testing.T) {
 			},
 			res{
 				err: zerrors.ThrowPreconditionFailed(nil, "COMMAND-39n221fs", "Errors.IDPConfig.NotExisting"),
+			},
+		},
+		{
+			"error successURL with custom scheme, without session.write",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				idpID:      "idp",
+				successURL: "myapp://success",
+				failureURL: "https://failure.url",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
+			},
+		},
+		{
+			"error failureURL on other host without scheme",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				idpID:      "idp",
+				successURL: "https://success.url",
+				failureURL: "//other.example/failure",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
+			},
+		},
+		{
+			"error successURL with user part",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				idpID:      "idp",
+				successURL: "https://success.url@other.example/",
+				failureURL: "https://failure.url",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
+			},
+		},
+		{
+			"error successURL without authority",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				idpID:      "idp",
+				successURL: "https:/\\\\other.example",
+				failureURL: "https://failure.url",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
+			},
+		},
+		{
+			"error successURL domain not trusted",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				instanceID: "instance",
+				idpID:      "idp",
+				successURL: "https://other.example/success",
+				failureURL: "https://failure.url",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
+			},
+		},
+		{
+			"error failureURL domain not trusted",
+			fields{
+				eventstore:  expectEventstore(),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				instanceID: "instance",
+				idpID:      "idp",
+				successURL: "https://success.url",
+				failureURL: "https://failure.url.other.example",
+			},
+			res{
+				err: zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed"),
 			},
 		},
 		{
@@ -206,6 +309,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 								"idp",
 								"",
 								nil,
+								false,
 							)
 						}(),
 					),
@@ -213,11 +317,126 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				instanceID: "instance",
 				idpID:      "idp",
 				successURL: "https://success.url",
 				failureURL: "https://failure.url",
+			},
+			res{
+				intentID: "id",
+				details:  &domain.ObjectDetails{ResourceOwner: "instance"},
+			},
+		},
+		{
+			"push, relative URLs",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOAuthIDPAddedEvent(context.Background(), &org.NewAggregate("org").Aggregate,
+								"idp",
+								"name",
+								"clientID",
+								&crypto.CryptoValue{
+									CryptoType: crypto.TypeEncryption,
+									Algorithm:  "enc",
+									KeyID:      "id",
+									Crypted:    []byte("clientSecret"),
+								},
+								"auth",
+								"token",
+								"user",
+								"idAttribute",
+								nil,
+								true,
+								rep_idp.Options{},
+							)),
+					),
+					expectPush(
+						func() eventstore.Command {
+							success, _ := url.Parse("/idp/success")
+							failure, _ := url.Parse("/idp/failure")
+							return idpintent.NewStartedEvent(
+								context.Background(),
+								&idpintent.NewAggregate("id", "instance").Aggregate,
+								success,
+								failure,
+								"idp",
+								"",
+								nil,
+								false,
+							)
+						}(),
+					),
+				),
+				idGenerator: mock.ExpectID(t, "id"),
+			},
+			args{
+				ctx:        intentCTX,
+				instanceID: "instance",
+				idpID:      "idp",
+				successURL: "/idp/success",
+				failureURL: "/idp/failure",
+			},
+			res{
+				intentID: "id",
+				details:  &domain.ObjectDetails{ResourceOwner: "instance"},
+			},
+		},
+		{
+			"push, any URL with session.write",
+			fields{
+				eventstore: expectEventstore(
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOAuthIDPAddedEvent(context.Background(), &org.NewAggregate("org").Aggregate,
+								"idp",
+								"name",
+								"clientID",
+								&crypto.CryptoValue{
+									CryptoType: crypto.TypeEncryption,
+									Algorithm:  "enc",
+									KeyID:      "id",
+									Crypted:    []byte("clientSecret"),
+								},
+								"auth",
+								"token",
+								"user",
+								"idAttribute",
+								nil,
+								true,
+								rep_idp.Options{},
+							)),
+					),
+					expectPush(
+						func() eventstore.Command {
+							success, _ := url.Parse("myapp://success")
+							failure, _ := url.Parse("https://other.example/failure")
+							return idpintent.NewStartedEvent(
+								context.Background(),
+								&idpintent.NewAggregate("id", "instance").Aggregate,
+								success,
+								failure,
+								"idp",
+								"",
+								nil,
+								true,
+							)
+						}(),
+					),
+				),
+				idGenerator:     mock.ExpectID(t, "id"),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args{
+				ctx:        intentCTX,
+				instanceID: "instance",
+				idpID:      "idp",
+				successURL: "myapp://success",
+				failureURL: "https://other.example/failure",
 			},
 			res{
 				intentID: "id",
@@ -264,6 +483,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 								map[string]interface{}{
 									"verifier": "pkceOAuthVerifier",
 								},
+								false,
 							)
 						}(),
 					),
@@ -271,7 +491,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				instanceID: "instance",
 				idpID:      "idp",
 				successURL: "https://success.url",
@@ -325,6 +545,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 								map[string]interface{}{
 									"verifier": "pkceOAuthVerifier",
 								},
+								false,
 							)
 						}(),
 					),
@@ -332,7 +553,7 @@ func TestCommands_CreateIntent(t *testing.T) {
 				idGenerator: mock.ExpectID(t, "id"),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				instanceID: "instance",
 				idpID:      "idp",
 				successURL: "https://success.url",
@@ -386,13 +607,14 @@ func TestCommands_CreateIntent(t *testing.T) {
 								map[string]interface{}{
 									"verifier": "pkceOAuthVerifier",
 								},
+								false,
 							)
 						}(),
 					),
 				),
 			},
 			args{
-				ctx:        context.Background(),
+				ctx:        intentCTX,
 				instanceID: "instance",
 				intentID:   "id",
 				idpID:      "idp",
@@ -410,9 +632,14 @@ func TestCommands_CreateIntent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			checkPermission := tt.fields.checkPermission
+			if checkPermission == nil {
+				checkPermission = newMockPermissionCheckNotAllowed()
+			}
 			c := &Commands{
-				eventstore:  tt.fields.eventstore(t),
-				idGenerator: tt.fields.idGenerator,
+				eventstore:      tt.fields.eventstore(t),
+				idGenerator:     tt.fields.idGenerator,
+				checkPermission: checkPermission,
 			}
 			intentWriteModel, details, err := c.CreateIntent(tt.args.ctx, tt.args.intentID, tt.args.idpID, tt.args.successURL, tt.args.failureURL, tt.args.instanceID, tt.args.loginHint, tt.args.idpArguments)
 			require.ErrorIs(t, err, tt.res.err)
@@ -859,6 +1086,7 @@ func TestCommands_AuthFromProvider_SAML(t *testing.T) {
 									"idp",
 									"hint@example.com",
 									nil,
+									false,
 								)
 							}(),
 						),
@@ -954,6 +1182,7 @@ func TestCommands_AuthFromProvider_SAML(t *testing.T) {
 									"idp",
 									"user123",
 									nil,
+									false,
 								)
 							}(),
 						),
@@ -1240,14 +1469,14 @@ func TestCommands_SucceedSAMLIDPIntent(t *testing.T) {
 					UserInfoProfile: oidc.UserInfoProfile{
 						PreferredUsername: "username",
 					},
-			}),
+				}),
+			},
+			res{
+				token: "id",
+			},
 		},
-		res{
-			token: "id",
-		},
-	},
-	{
-		"push with userID",
+		{
+			"push with userID",
 			fields{
 				idpConfigEncryption: crypto.CreateMockAuthEncryptionAlg(gomock.NewController(t)),
 				eventstore: expectEventstore(
@@ -1734,4 +1963,85 @@ func Test_tokensForSucceededIDPIntent(t *testing.T) {
 			assert.Equal(t, tt.res.idToken, gotIDToken)
 		})
 	}
+}
+
+func Test_isInstanceRedirectURL(t *testing.T) {
+	ctx := authz.NewMockContext("instance", "", "", authz.WithMockDomains([]string{"login.example.com"}, []string{"custom.example.org"}))
+	tests := []struct {
+		redirectURL string
+		want        bool
+	}{
+		// instance and trusted domains
+		{"https://login.example.com/idp/success", true},
+		{"https://login.example.com/any/other/path?param=value", true},
+		{"http://login.example.com:3000/ui/v2/login/idp/oidc/process", true},
+		{"https://LOGIN.example.com:8443/", true},
+		{"https://custom.example.org/idp/success", true},
+		// relative URLs resolve to the host of the IdP callback
+		{"", true},
+		{"/idp/success", true},
+		{"idp/success", true},
+		{"?param=value", true},
+		{`/\other.example/`, true},
+		{"////other.example/", true},
+		// other domains
+		{"https://other.example/idp/success", false},
+		{"https://sub.login.example.com/idp/success", false},
+		{"https://login.example.com.other.example/idp/success", false},
+		{"https://login.example.com./idp/success", false},
+		{"//other.example/idp/success", false},
+		// no scheme, but a host: checked like an absolute URL and rejected even on a domain of the instance
+		{"//login.example.com/idp/success", false},
+		// not http(s), some of these schemes open a web page
+		{"myapp://idp/success", false},
+		{"googlechromes://login.example.com/idp/success", false},
+		{"x-safari-https://login.example.com/idp/success", false},
+		{"intent://login.example.com/#Intent;scheme=https;end", false},
+		{"javascript:alert(1)", false},
+		// no host
+		{"https:login.example.com", false},
+		{"https:/login.example.com", false},
+		{"https:///idp/success", false},
+		// a browser navigates to another host than the one url.Parse returns
+		{"https://login.example.com@other.example/", false},
+		{"https://login.example.com:443@other.example/", false},
+		{"https://other.example@login.example.com/", false},
+		{"//@/idp/success", false},
+		{`https://other.example\@login.example.com/`, false},
+		{`https:/\other.example/`, false},
+		{`https:\\other.example/`, false},
+		// invalid hosts
+		{"https://login.example.com:port/", false},
+		{"https://login.example.com:0/", false},
+		{`https://other.example\.login.example.com/`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.redirectURL, func(t *testing.T) {
+			redirectURL, err := url.Parse(tt.redirectURL)
+			if err != nil {
+				// rejected by prepareCreateIntent before the URL is checked
+				assert.False(t, tt.want)
+				return
+			}
+			assert.Equal(t, tt.want, isInstanceRedirectURL(ctx, redirectURL))
+		})
+	}
+	t.Run("nil", func(t *testing.T) {
+		assert.False(t, isInstanceRedirectURL(ctx, nil))
+	})
+}
+
+func TestIDPIntentWriteModel_CheckRedirectURL(t *testing.T) {
+	ctx := authz.NewMockContext("instance", "", "", authz.WithMockDomains([]string{"login.example.com"}, nil))
+	instanceURL, _ := url.Parse("https://login.example.com/idp/success")
+	otherURL, _ := url.Parse("https://other.example/idp/success")
+
+	// an intent started before the URLs were checked, or by a caller without session.write
+	intent := NewIDPIntentWriteModel("id", "instance", 0)
+	assert.NoError(t, intent.CheckRedirectURL(ctx, instanceURL))
+	assert.ErrorIs(t, intent.CheckRedirectURL(ctx, otherURL), zerrors.ThrowPreconditionFailed(nil, "COMMAND-Ty4nR", "Errors.Intent.RedirectURLNotAllowed"))
+
+	// an intent started by a caller with session.write
+	intent.TrustedRedirectURLs = true
+	assert.NoError(t, intent.CheckRedirectURL(ctx, otherURL))
 }
