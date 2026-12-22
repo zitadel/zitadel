@@ -28,6 +28,7 @@ import {
   listAuthenticationMethodTypes,
   passwordReset,
   searchUsers,
+  ServiceConfig,
   setPassword,
   setUserPassword,
 } from "@/lib/server/zitadel";
@@ -151,6 +152,51 @@ export type UpdateSessionCommand = {
   requestId?: string;
 };
 
+/**
+ * True if the API rejected the credentials of a password check, as opposed to the session being unusable.
+ * A wrong password and a locked user come with CredentialsCheckError details, which
+ * `setSessionAndUpdateCookie` rethrows as an object carrying `failedAttempts` (0 for a user that
+ * was locked without failed attempts). A wrong password is always `InvalidArgument`,
+ * also if those details are missing.
+ */
+function isCredentialsRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  return "failedAttempts" in error || (isClassifiedError(error) && error.code === Code.InvalidArgument);
+}
+
+/**
+ * True if the session of a cookie entry still belongs to the user the login name stands for.
+ *
+ * The cookie finds a session by the login name the user had when the entry was written. The
+ * user can have been renamed since and the name be taken by another user. The API returns the
+ * current login name of the session's user, which tells the two apart before the password is
+ * checked: on the session of the former owner it would be checked against the wrong account
+ * and count as a failed attempt there.
+ *
+ * A session that cannot be read is not used either, and neither is one the API returns with
+ * another login name of the same user (a user can have several). The caller then looks the
+ * user up by the login name and signs in with a new session, as without a session in the cookie.
+ */
+async function isSessionOfLoginName(
+  serviceConfig: ServiceConfig,
+  sessionCookie: { id: string; token: string },
+  loginName: string,
+): Promise<boolean> {
+  try {
+    const { session } = await getSession({
+      serviceConfig,
+      sessionId: sessionCookie.id,
+      sessionToken: sessionCookie.token,
+    });
+    return session?.factors?.user?.loginName === loginName;
+  } catch {
+    logger.warn("[Password] Could not read the session of the cookie");
+    return false;
+  }
+}
+
 export async function sendPassword(
   command: UpdateSessionCommand,
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {
@@ -175,10 +221,42 @@ export async function sendPassword(
     return { error: t(ignoreUnknownUsernames ? "errors.failedToAuthenticateNoLimit" : messageKey) };
   };
 
+  // A password check that failed, on the existing or on a new session.
+  const failPasswordCheck = async (error: unknown) => {
+    const failedAttempts =
+      error && typeof error === "object" && "failedAttempts" in error ? Number(error.failedAttempts) : undefined;
+
+    if (!failedAttempts) {
+      return fail("session_creation_failed", "errors.couldNotCreateSessionForUser");
+    }
+    if (ignoreUnknownUsernames) {
+      return fail("invalid_password", "errors.failedToAuthenticateNoLimit");
+    }
+    recordAuthFailure("password", "invalid_password", command.organization);
+    const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId: command.organization });
+
+    const hasLimit = lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
+    const locked = hasLimit && failedAttempts >= lockoutSettings?.maxPasswordAttempts;
+    const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
+
+    return {
+      error: t(messageKey, {
+        failedAttempts,
+        maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
+        lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
+      }),
+    };
+  };
+
   let sessionCookie = await getSessionCookieByLoginName({
     loginName: command.loginName,
     organization: command.organization,
   });
+
+  if (sessionCookie && !(await isSessionOfLoginName(serviceConfig, sessionCookie, command.loginName))) {
+    // the user is looked up by the login name instead, as without a session in the cookie
+    sessionCookie = undefined;
+  }
 
   let session;
   let user: User | undefined;
@@ -230,9 +308,21 @@ export async function sendPassword(
         // Force fallback if settings can't be loaded
         throw new Error("Could not load login settings");
       }
-    } catch {
+    } catch (error) {
+      // Every password check counts towards the lockout policy, so a password the API rejected
+      // on the existing session must not be checked a second time on a new session.
+      if (isCredentialsRejection(error)) {
+        // same answer as on a new session, where the password is not checked without these settings
+        if (!(await loadLoginSettings(command.organization ?? command.defaultOrganization))) {
+          recordAuthFailure("password", "settings_unavailable", command.organization);
+          return { error: t("errors.couldNotVerifyPassword") };
+        }
+
+        return failPasswordCheck(error);
+      }
+
       logger.warn("[Password] Could not update session");
-      // If the session was terminated or any other error occurred during update,
+      // The session can no longer be used (terminated, expired, removed, ...),
       // we fall back to creating a new session.
       sessionCookie = undefined;
       session = undefined;
@@ -294,28 +384,8 @@ export async function sendPassword(
         });
         session = result.session;
         sessionCookie = result.sessionCookie;
-      } catch (error: any) {
-        if ("failedAttempts" in error && error.failedAttempts) {
-          if (ignoreUnknownUsernames) {
-            return fail("invalid_password", "errors.failedToAuthenticateNoLimit");
-          }
-          recordAuthFailure("password", "invalid_password", command.organization);
-          const lockoutSettings = await getLockoutSettings({ serviceConfig, orgId: command.organization });
-
-          const hasLimit =
-            lockoutSettings?.maxPasswordAttempts !== undefined && lockoutSettings?.maxPasswordAttempts > BigInt(0);
-          const locked = hasLimit && error.failedAttempts >= lockoutSettings?.maxPasswordAttempts;
-          const messageKey = hasLimit ? "errors.failedToAuthenticate" : "errors.failedToAuthenticateNoLimit";
-
-          return {
-            error: t(messageKey, {
-              failedAttempts: error.failedAttempts,
-              maxPasswordAttempts: hasLimit ? String(lockoutSettings?.maxPasswordAttempts ?? 0) : "?",
-              lockoutMessage: locked ? t("errors.accountLockedContactAdmin") : "",
-            }),
-          };
-        }
-        return fail("session_creation_failed", "errors.couldNotCreateSessionForUser");
+      } catch (error) {
+        return failPasswordCheck(error);
       }
     } else {
       return fail("user_not_found", "errors.couldNotVerifyPassword");
