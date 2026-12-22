@@ -49,9 +49,9 @@
         <button type="submit" name="resend" value="true" class="lgn-stroked-button" formnovalidate>{{t "EmailVerification.ResendButtonText"}}</button>
         {{ end }}
 
-        <a class="lgn-icon-button lgn-left-action" name="resetlinking" value="true" href="{{ loginUrl }}"
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" name="resetlinking" value="true" href="{{ loginUrl }}"
             formnovalidate>
-            <i class="lgn-icon-arrow-left-solid"></i>
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
     </div>
 </form>

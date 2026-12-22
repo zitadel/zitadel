@@ -24,8 +24,8 @@
 
     <div class="lgn-actions">
         <!-- position element in header -->
-        <a class="lgn-icon-button lgn-left-action" href="{{ loginNameChangeUrl .AuthReqID }}">
-            <i class="lgn-icon-arrow-left-solid"></i>
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" href="{{ loginNameChangeUrl .AuthReqID }}">
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
         <span class="fill-space"></span>
         <button class="lgn-raised-button lgn-primary" id="submit-button" type="submit">{{t "VerifyMFAOTP.NextButtonText"}}</button>

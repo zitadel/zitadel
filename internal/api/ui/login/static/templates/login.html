@@ -33,8 +33,8 @@
     {{template "error-message" .}}
 
     <div class="lgn-actions lgn-reverse-order">
-        <a class="lgn-icon-button lgn-left-action" id="back-button" href="#">
-            <i class="lgn-icon-arrow-left-solid"></i>
+        <a class="lgn-icon-button lgn-left-action" aria-label="{{t "Password.BackButtonText"}}" id="back-button" href="#">
+            <i class="lgn-icon-arrow-left-solid" aria-hidden="true"></i>
         </a>
         {{if hasUsernamePasswordLogin}}
         <button class="lgn-raised-button lgn-primary lgn-initial-focus" id="submit-button" type="submit">{{t "Login.NextButtonText"}}</button>
