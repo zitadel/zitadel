@@ -1,9 +1,12 @@
 import * as loginnameModule from "@/lib/actions/loginname";
+import { readAppRedirectCookieValue } from "@/lib/server/app-success-page";
 import { loginWithOIDCAndSession } from "@/lib/server/oidc";
 import * as sessionModule from "@/lib/server/session";
 import * as zitadelModule from "@/lib/server/zitadel";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const cookieSet = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: cookieSet }) }));
 vi.mock("@/lib/server/session");
 vi.mock("@/lib/server/zitadel");
 vi.mock("@/lib/actions/loginname");
@@ -342,5 +345,106 @@ describe("loginWithOIDCAndSession", () => {
       expect(result.redirect).not.toContain("data:");
       expect(result.redirect).toContain("/signedin");
     }
+  });
+
+  describe("native app success page", () => {
+    const nativeApp = {
+      configuration: {
+        case: "oidcConfiguration",
+        value: { applicationType: 2, skipNativeAppSuccessPage: false },
+      },
+    } as any;
+    const callbackUrl = "com.example.app://callback?code=abc";
+
+    beforeEach(() => {
+      vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
+      vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: true });
+      vi.mocked(zitadelModule.getAuthRequest).mockResolvedValue({
+        authRequest: { clientId: "client-1", prompt: [] },
+      } as any);
+      vi.mocked(zitadelModule.createCallback).mockResolvedValue({ callbackUrl } as any);
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("completes the request and sends a native app to the success page with the callback in a cookie", async () => {
+      vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
+
+      const result = await loginWithOIDCAndSession({
+        serviceConfig: { baseUrl: mockServiceUrl },
+        authRequest: mockAuthRequest,
+        sessionId: mockSessionId,
+        sessions: mockSessions,
+        sessionCookies: mockCookies,
+      });
+
+      expect(result).toEqual({
+        redirect: `/signedin?requestId=oidc_${mockAuthRequest}&sessionId=${mockSessionId}&organization=org-123`,
+      });
+      expect(zitadelModule.createCallback).toHaveBeenCalled();
+      expect(zitadelModule.getApplicationByClientId).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
+      expect(cookieSet).toHaveBeenCalledTimes(1);
+      const cookie = cookieSet.mock.calls[0][0];
+      expect(cookie.name).toBe(`zitadel.app-redirect.oidc_${mockAuthRequest}`);
+      expect(
+        readAppRedirectCookieValue(cookie.value, { requestId: `oidc_${mockAuthRequest}`, sessionId: mockSessionId }),
+      ).toBe(callbackUrl);
+    });
+
+    it("decides before the callback is created, since an implicit flow request is gone afterwards", async () => {
+      vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
+
+      await loginWithOIDCAndSession({
+        serviceConfig: { baseUrl: mockServiceUrl },
+        authRequest: mockAuthRequest,
+        sessionId: mockSessionId,
+        sessions: mockSessions,
+        sessionCookies: mockCookies,
+      });
+
+      const lookupOrder = vi.mocked(zitadelModule.getAuthRequest).mock.invocationCallOrder[0];
+      const callbackOrder = vi.mocked(zitadelModule.createCallback).mock.invocationCallOrder[0];
+      expect(lookupOrder).toBeLessThan(callbackOrder);
+    });
+
+    it("redirects directly when the native app skips the success page", async () => {
+      vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue({
+        configuration: {
+          case: "oidcConfiguration",
+          value: { applicationType: 2, skipNativeAppSuccessPage: true },
+        },
+      } as any);
+
+      const result = await loginWithOIDCAndSession({
+        serviceConfig: { baseUrl: mockServiceUrl },
+        authRequest: mockAuthRequest,
+        sessionId: mockSessionId,
+        sessions: mockSessions,
+        sessionCookies: mockCookies,
+      });
+
+      expect(result).toEqual({ redirect: callbackUrl });
+      expect(cookieSet).not.toHaveBeenCalled();
+    });
+
+    it("does not complete the request or show the page for an invalid session", async () => {
+      vi.mocked(sessionModule.getSessionValidity).mockResolvedValue({ valid: false });
+      vi.mocked(loginnameModule.sendLoginname).mockResolvedValue({ redirect: "/password" });
+      vi.mocked(zitadelModule.getApplicationByClientId).mockResolvedValue(nativeApp);
+
+      const result = await loginWithOIDCAndSession({
+        serviceConfig: { baseUrl: mockServiceUrl },
+        authRequest: mockAuthRequest,
+        sessionId: mockSessionId,
+        sessions: mockSessions,
+        sessionCookies: mockCookies,
+      });
+
+      expect(result).toEqual({ redirect: "/password" });
+      expect(zitadelModule.createCallback).not.toHaveBeenCalled();
+      expect(cookieSet).not.toHaveBeenCalled();
+    });
   });
 });

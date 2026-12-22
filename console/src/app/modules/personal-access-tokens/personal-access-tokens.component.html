@@ -1,7 +1,7 @@
 <cnsl-refresh-table
   [loading]="loading$ | async"
   (refreshed)="refreshPage()"
-  [timestamp]="keyResult?.details?.viewTimestamp"
+  [timestamp]="$safeNavigationMigration(keyResult?.details?.viewTimestamp)"
   [selection]="selection"
 >
   <div actions>
@@ -48,7 +48,7 @@
       <ng-container matColumnDef="creationDate">
         <th mat-header-cell *matHeaderCellDef>{{ 'USER.MACHINE.CREATIONDATE' | translate }}</th>
         <td mat-cell *cnslCellDef="let key; dataSource: dataSource">
-          {{ key.details?.creationDate | timestampToDate | localizedDate: 'fromNow' }}
+          {{ $safeNavigationMigration(key.details?.creationDate) | timestampToDate | localizedDate: 'fromNow' }}
         </td>
       </ng-container>
 
@@ -83,7 +83,7 @@
     <cnsl-paginator
       #paginator
       class="paginator"
-      [timestamp]="keyResult?.details?.viewTimestamp"
+      [timestamp]="$safeNavigationMigration(keyResult?.details?.viewTimestamp)"
       [length]="keyResult?.details?.totalResult || 0"
       [pageSize]="10"
       [pageSizeOptions]="[5, 10, 20]"

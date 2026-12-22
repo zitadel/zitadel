@@ -54,12 +54,12 @@ export const getButtonClasses = (
   );
 
 // Helper function to get default button roundness from theme
-function getDefaultButtonRoundness(): string {
+export function getDefaultButtonRoundness(): string {
   return getComponentRoundness("button");
 }
 
 // Helper function to get default button appearance from centralized theme system
-function getDefaultButtonAppearance(): string {
+export function getDefaultButtonAppearance(): string {
   const themeConfig = getThemeConfig();
   const appearance = APPEARANCE_STYLES[themeConfig.appearance];
   return appearance?.button || "border border-button-light-border dark:border-button-dark-border"; // Fallback to flat design

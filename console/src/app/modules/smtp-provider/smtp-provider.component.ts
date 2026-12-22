@@ -1,5 +1,14 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, linkedSignal, Signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  Signal,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { requiredValidator } from '../form-field/validators/validators';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -24,6 +33,7 @@ type State = SMTPProviderComponent['state'] extends Signal<infer T> ? NonNullabl
   selector: 'cnsl-smtp-provider',
   templateUrl: './smtp-provider.component.html',
   styleUrls: ['./smtp-provider.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SMTPProviderComponent {

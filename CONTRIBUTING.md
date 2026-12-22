@@ -11,7 +11,7 @@ Zitadel is an open-source identity and access management platform built with a m
 
 1. Clone the repository: `git clone https://github.com/zitadel/zitadel` or [open it in a local Dev Container](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/zitadel/zitadel) or [create a GitHub Codespace](https://codespaces.new/zitadel/zitadel)
 2. If you cloned the repository to your local machine, install the required development dependencies
-   - [Node.js v22.x](https://nodejs.org/en/download/) - Required for UI development and to run development commands `pnpm nx ...`
+   - [Node.js v22.x](https://nodejs.org/en/download/) (22.22.3 or newer) - Required for UI development and to run development commands `pnpm nx ...`
    - [Go](https://go.dev/doc/install) - Required for API development. Use the version declared in `go.mod`.
    - [Docker](https://docs.docker.com/engine/install/) - Required for supporting services like the development database and for tests.
    - [Cypress runtime dependencies](https://docs.cypress.io/guides/continuous-integration/introduction#Dependencies) - Required for Browser UI tests

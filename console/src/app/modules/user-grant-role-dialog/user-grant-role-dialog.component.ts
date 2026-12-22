@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 export type UserGrantRoleDialogData = {
@@ -14,6 +14,7 @@ export type UserGrantRoleDialogResult = { roles: string[] };
   selector: 'cnsl-user-grant-role-dialog',
   templateUrl: './user-grant-role-dialog.component.html',
   styleUrls: ['./user-grant-role-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserGrantRoleDialogComponent {

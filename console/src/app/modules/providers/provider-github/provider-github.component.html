@@ -105,7 +105,7 @@
               <span class="name-hint cnsl-secondary-text" cnslHint>{{ 'IDP.NAMEHINT' | translate }}</span>
             </cnsl-form-field>
             <cnsl-provider-options
-              [initialOptions]="provider?.config?.options"
+              [initialOptions]="$safeNavigationMigration(provider?.config?.options)"
               (optionsChanged)="options = $event"
             ></cnsl-provider-options>
           </div>
