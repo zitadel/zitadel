@@ -81,6 +81,12 @@ vi.mock("@/lib/server/host", () => ({
   getPublicHostWithProtocol: vi.fn(() => "https://test.com"),
 }));
 
+vi.mock("@/lib/server/mail-request-proof", () => ({
+  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
+    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
+  ),
+}));
+
 vi.mock("@/lib/actions/loginname", () => ({
   sendLoginname: vi.fn(),
 }));
@@ -118,17 +124,17 @@ describe("clearSession", () => {
     getSecuritySettings.mockResolvedValue({ embeddedIframe: { enabled: true } });
   });
 
-  test("deletes the session and prunes the cookie entry on success", async () => {
+  test("terminates the session and keeps the cookie entry by default", async () => {
     deleteSession.mockResolvedValue({ details: {} });
 
     const res = await clearSession({ sessionId: "session-1" });
 
     expect(res).toBeUndefined();
     expect(deleteSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session-1", sessionToken: "token-1" }));
-    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
+    expect(removeSessionFromCookie).not.toHaveBeenCalled();
   });
 
-  test("prunes the cookie entry when the server rejects the cookie token (session gone or token stale)", async () => {
+  test("prunes the cookie entry by default when the server rejects the cookie token (session gone or token stale)", async () => {
     deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
 
     const res = await clearSession({ sessionId: "session-1" });
@@ -137,10 +143,29 @@ describe("clearSession", () => {
     expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
   });
 
+  test("deletes the session and prunes the cookie entry when the account is removed", async () => {
+    deleteSession.mockResolvedValue({ details: {} });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
+
+    expect(res).toBeUndefined();
+    expect(deleteSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session-1", sessionToken: "token-1" }));
+    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
+  });
+
+  test("prunes the cookie entry of a removed account when the server rejects the cookie token (session gone or token stale)", async () => {
+    deleteSession.mockRejectedValue({ code: Code.PermissionDenied });
+
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
+
+    expect(res).toBeUndefined();
+    expect(removeSessionFromCookie).toHaveBeenCalledWith({ session: cookie, iFrameEnabled: true });
+  });
+
   test("keeps the cookie entry and reports an error on any other failure", async () => {
     deleteSession.mockRejectedValue({ code: Code.Unavailable });
 
-    const res = await clearSession({ sessionId: "session-1" });
+    const res = await clearSession({ sessionId: "session-1", keepAccount: false });
 
     expect(res).toEqual({ error: "couldNotClearSession" });
     expect(removeSessionFromCookie).not.toHaveBeenCalled();
@@ -150,7 +175,7 @@ describe("clearSession", () => {
     deleteSession.mockResolvedValue({ details: {} });
     getSecuritySettings.mockRejectedValue(new Error("settings unavailable"));
 
-    await expect(clearSession({ sessionId: "session-1" })).rejects.toThrow("settings unavailable");
+    await expect(clearSession({ sessionId: "session-1", keepAccount: false })).rejects.toThrow("settings unavailable");
 
     expect(deleteSession).toHaveBeenCalledTimes(1);
     expect(removeSessionFromCookie).not.toHaveBeenCalled();
@@ -690,10 +715,29 @@ describe("server actions resolve the session from the caller's cookie", () => {
         case: "sendCode",
         value: {
           urlTemplate:
-            "https://test.com/ui/v2/login/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}&requestId=oidc_123%26evil%3D1",
+            "https://test.com/ui/v2/login/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}&requestId=oidc_123%26evil%3D1&mailId=MAIL-ID-12ch",
         },
       });
       expect(command.challenges.webAuthN).toEqual({ domain: "test.com", userVerificationRequirement: 1 });
+    });
+
+    test("keeps the OTP email link within the 200 characters the API accepts for a link template", async () => {
+      const host = await import("@/lib/server/host");
+      vi.mocked(host.getPublicHostWithProtocol).mockReturnValueOnce("https://login.customer-company.example.com");
+      vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+      cookieHelpers.setSessionAndUpdateCookie.mockResolvedValue(authenticatedSession);
+
+      await updateOrCreateSession({
+        sessionId: "session-1",
+        requestId: "oidc_V2_329474821345098765",
+        challenges: { otpEmail: {} },
+      } as any);
+
+      const [command] = cookieHelpers.setSessionAndUpdateCookie.mock.calls[0];
+      const { urlTemplate } = command.challenges.otpEmail.deliveryType.value;
+      expect(urlTemplate).toContain("https://login.customer-company.example.com/ui/v2/login/otp/email?");
+      expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+      expect(urlTemplate.length).toBeLessThanOrEqual(200);
     });
 
     describe("no session from a login name while enumeration protection applies", () => {

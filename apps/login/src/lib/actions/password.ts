@@ -7,6 +7,7 @@ import { isEnumerationProtected, loginSettingsLoader, waitUntilElapsed } from "@
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
+import { mailLinkRequestParams } from "@/lib/server/mail-request-proof";
 import { recordAuthAttempt, recordAuthFailure, recordAuthSuccess } from "@/lib/server/metrics";
 import { hasRecentlyPassedRequiredSecondFactor } from "@/lib/server/mfa-helper";
 import { loadPasswordChangeState } from "@/lib/server/password-change";
@@ -58,6 +59,10 @@ export async function resetPassword(command: ResetPasswordCommand): Promise<{ er
   const { serviceConfig } = getServiceConfig(_headers);
 
   const t = await getTranslations("password");
+
+  // Resolved before the user is looked up: it may set the binding id cookie, which must not depend
+  // on whether the user exists.
+  const requestParams = await mailLinkRequestParams(command.requestId);
 
   // Get the original host that the user sees with protocol
   const hostWithProtocol = await getPublicHostWithProtocol(_headers);
@@ -127,7 +132,7 @@ export async function resetPassword(command: ResetPasswordCommand): Promise<{ er
     userId,
     urlTemplate:
       `${hostWithProtocol}${basePath}/password/set?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}` +
-      (command.requestId ? `&requestId=${command.requestId}` : ""),
+      requestParams,
   })
     .then(() => true)
     .catch((error) => {

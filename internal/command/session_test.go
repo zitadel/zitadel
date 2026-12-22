@@ -1076,6 +1076,7 @@ func TestCommands_updateSession(t *testing.T) {
 								"idpID",
 								"",
 								nil,
+								false,
 							),
 						),
 						eventFromEventPusher(

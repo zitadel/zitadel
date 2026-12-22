@@ -531,6 +531,7 @@ Errors:
     MissingSingleMappingAttribute: "Az IDP válasza nem tartalmazza a hozzárendelési attribútumot, vagy több értéke van"
     SuccessURLMissing: "A kérésből hiányzik a sikeres URL"
     FailureURLMissing: "A kérésből hiányzik a Failure URL"
+    RedirectURLNotAllowed: "A sikeres és a sikertelen URL-nek abszolút http vagy https URL-nek kell lennie az instance egyik domainjén vagy megbízható domainjén"
     StateMissing: "A kérésből hiányzik a State paraméter"
     NotStarted: "Az intent nem indult el, vagy már befejeződött"
     NotSucceeded: "Az intent nem sikerült"
