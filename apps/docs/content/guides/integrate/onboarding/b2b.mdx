@@ -136,17 +136,26 @@ If you want to start automating the process of onboarding your customers, the fo
 A basic form that allows a customer to enter an organization name and a user account is hosted on the following URL:
 `{custom-domain}/ui/login/register/org`
 
+<Callout type="warn">
+New instances disable this form by default. A user with the role IAM_OWNER has to enable it before your customers can use it. See [Enable or disable the built-in register organization form](#enable-or-disable-the-built-in-register-organization-form).
+</Callout>
+
 When a user registers through this form, an organization and a user are created.
 The user will automatically get the role "ORG_OWNER" withing ZITADEL and is able to manage the whole organization.
 You can read more about the administrators, roles and their meanings [here](/guides/manage/console/administrators)
 
 <img src="/docs/img/guides/solution-scenarios/register-organization.png" alt="Register Organization Form"/>
 
-#### Disable built-in register organization form
+#### Enable or disable the built-in register organization form
 
-If you do not want to allow users to register organizations with this form, you can disable it with the following request27: [Restrict the instance features](/reference/api/admin/zitadel.admin.v1.AdminService.SetRestrictions)
+New instances disable the form by default. While the form is disabled, the endpoint returns the HTTP status 404 on GET requests and 409 on POST requests.
 
-Disabling the form makes sense if your administrators manage new customers themselves or if you build your own form.
+You can enable or disable the form in one of these ways:
+
+- In the Console, go to **Default settings** > **Login Behavior and Security** and change **Organization Registration allowed**, then save.
+- Call [Restrict the instance features](/reference/api/admin/zitadel.admin.v1.AdminService.SetRestrictions). Set `disallowPublicOrgRegistration` to `false` to enable the form, or to `true` to disable it.
+
+When the form is enabled, anyone who can reach the URL can create an organization and its first user. Keep the form disabled if your administrators manage new customers themselves or if you build your own form.
 
 ### Build your own form with setup organization request
 

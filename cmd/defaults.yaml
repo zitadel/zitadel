@@ -1552,7 +1552,8 @@ DefaultInstance:
   Restrictions:
     # DisallowPublicOrgRegistration defines if ZITADEL should expose the endpoint /ui/login/register/org
     # If it is true, the endpoint returns the HTTP status 404 on GET requests, and 409 on POST requests.
-    DisallowPublicOrgRegistration: # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION
+    # If the key is missing or has no value, it is treated as true. Only false exposes the endpoint.
+    DisallowPublicOrgRegistration: true # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION
     # AllowedLanguages restricts the languages that can be used.
     # If the list is empty, all supported languages are allowed.
     AllowedLanguages: # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_ALLOWEDLANGUAGES
