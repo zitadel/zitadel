@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getUserByID, ServiceConfig } from "@/lib/server/zitadel";
-import { timestampDate } from "@zitadel/client";
+import { Duration, Timestamp, timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { LoginSettings } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { AuthenticationMethodType } from "@zitadel/proto/zitadel/user/v2/user_service_pb";
@@ -186,4 +186,69 @@ export function shouldEnforceMFA(session: Session, loginSettings: LoginSettings 
   }
 
   return false;
+}
+
+const DEFAULT_CHECK_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Reports whether the session has recently passed the second factor the login requires: one of the
+ * user's own second factors when they have any, any second factor when the login policy enforces MFA,
+ * and nothing otherwise. A user-verified passkey is multi-factor on its own.
+ *
+ * "Recently" is the check lifetime of the login policy: `secondFactorCheckLifetime` for TOTP, OTP-SMS,
+ * OTP-Email and U2F, `multiFactorCheckLifetime` for a passkey. A factor verified longer ago does not
+ * count. An unset lifetime counts as 24 hours, the default the login stores checks with. This is stricter than
+ * `isSessionValid`, for actions such as a password change that must not run on a session that still
+ * waits for its second factor, or whose second factor is old (for example on an unattended device).
+ *
+ * @param session - The session to check
+ * @param loginSettings - The login settings of the user's organization
+ * @param authMethods - The user's configured authentication methods
+ * @param now - The current time, for tests
+ * @returns true if no second factor is required or the session has recently passed one
+ */
+export function hasRecentlyPassedRequiredSecondFactor(
+  session: Session,
+  loginSettings: LoginSettings | undefined,
+  authMethods: AuthenticationMethodType[],
+  now: Date = new Date(),
+): boolean {
+  const factors = session.factors;
+  const withinLifetime = (verifiedAt: Timestamp | undefined, lifetime: Duration | undefined) => {
+    if (!verifiedAt) {
+      return false;
+    }
+    // the same default the login uses when it stores the check (see updateOrCreateSession)
+    const lifetimeMillis =
+      lifetime && lifetime.seconds
+        ? Number(lifetime.seconds) * 1000 + lifetime.nanos / 1_000_000
+        : DEFAULT_CHECK_LIFETIME_MS;
+    return timestampDate(verifiedAt).getTime() + lifetimeMillis > now.getTime();
+  };
+  const secondFactorLifetime = loginSettings?.secondFactorCheckLifetime;
+
+  if (
+    factors?.webAuthN?.userVerified &&
+    withinLifetime(factors.webAuthN.verifiedAt, loginSettings?.multiFactorCheckLifetime)
+  ) {
+    return true;
+  }
+
+  const verifiedSecondFactors = new Map<AuthenticationMethodType, boolean>([
+    [AuthenticationMethodType.TOTP, withinLifetime(factors?.totp?.verifiedAt, secondFactorLifetime)],
+    [AuthenticationMethodType.OTP_SMS, withinLifetime(factors?.otpSms?.verifiedAt, secondFactorLifetime)],
+    [AuthenticationMethodType.OTP_EMAIL, withinLifetime(factors?.otpEmail?.verifiedAt, secondFactorLifetime)],
+    [AuthenticationMethodType.U2F, withinLifetime(factors?.webAuthN?.verifiedAt, secondFactorLifetime)],
+  ]);
+
+  const userSecondFactors = authMethods.filter((method) => verifiedSecondFactors.has(method));
+  if (userSecondFactors.length > 0) {
+    return userSecondFactors.some((method) => verifiedSecondFactors.get(method));
+  }
+
+  if (shouldEnforceMFA(session, loginSettings)) {
+    return Array.from(verifiedSecondFactors.values()).some(Boolean);
+  }
+
+  return true;
 }

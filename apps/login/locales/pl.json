@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Aktualne hasło jest nieprawidłowe.",
         "couldNotChangePassword": "Nie można zmienić hasła",
-        "couldNotVerifyPassword": "Nie można zweryfikować hasła",
-        "unknownError": "Nieznany błąd"
+        "couldNotVerifyPassword": "Nie można zweryfikować hasła"
       }
     },
     "complexity": {

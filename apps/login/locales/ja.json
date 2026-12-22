@@ -113,8 +113,7 @@
       "errors": {
         "currentPasswordInvalid": "現在のパスワードが正しくありません。",
         "couldNotChangePassword": "パスワードを変更できませんでした",
-        "couldNotVerifyPassword": "パスワードを確認できませんでした",
-        "unknownError": "不明なエラー"
+        "couldNotVerifyPassword": "パスワードを確認できませんでした"
       }
     },
     "errors": {

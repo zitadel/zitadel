@@ -16,6 +16,7 @@
 import * as cookiesModule from "@/lib/server/cookies";
 import {
   getPendingPasswordChange,
+  getSessionValidity,
   isSessionValid,
   loadMostRecentSession,
   loadSessionById,
@@ -79,6 +80,9 @@ describe("isSessionValid", () => {
 
     // clearAllMocks keeps return values: no password change is pending unless a test says so.
     vi.mocked(verifyHelperModule.checkPasswordChangeRequired).mockReturnValue(undefined);
+    // a test that loads a user who must change the password must not leak it into the next tests
+    vi.mocked(zitadelModule.getUserByID).mockReset();
+    vi.mocked(zitadelModule.getPasswordExpirySettings).mockReset();
 
     // Setup timestampDate mock to match actual behavior:
     // - Returns Invalid Date for malformed timestamps (empty object, invalid seconds)
@@ -945,6 +949,102 @@ describe("isSessionValid", () => {
       const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
 
       expect(result).toBe(true);
+      // getUserByID is only called once, for the password change check, not for the email verification
+      expect(zitadelModule.getUserByID).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("required password change", () => {
+    const passwordSession = () => {
+      const verifiedTimestamp = createMockTimestamp();
+      return createMockSession({
+        factors: {
+          user: {
+            id: mockUserId,
+            organizationId: mockOrganizationId,
+            loginName: "test@example.com",
+            displayName: "Test User",
+            verifiedAt: verifiedTimestamp,
+          },
+          password: { verifiedAt: verifiedTimestamp },
+        },
+      });
+    };
+
+    beforeEach(() => {
+      vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({ authMethodTypes: [] } as any);
+      vi.mocked(zitadelModule.getLoginSettings).mockResolvedValue({ forceMfa: false } as any);
+      vi.mocked(verifyHelperModule.shouldEnforceMFA).mockReturnValue(false);
+    });
+
+    test("should return false for a password session of a user who must change the password", async () => {
+      // otherwise the session would complete a new flow before the change is made
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValueOnce({
+        user: { type: { case: "human", value: { passwordChangeRequired: true } } },
+      } as any);
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session: passwordSession() });
+
+      expect(result).toBe(false);
+    });
+
+    test("should load the user only once for the change check and the email verification", async () => {
+      vi.stubEnv("EMAIL_VERIFICATION", "true");
+      const user = {
+        userId: mockUserId,
+        type: { case: "human", value: { passwordChangeRequired: false, email: { isVerified: true } } },
+      } as any;
+      vi.mocked(zitadelModule.getUserByID).mockClear();
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValueOnce({ user } as any);
+
+      expect(await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session: passwordSession() })).toBe(true);
+      expect(zitadelModule.getUserByID).toHaveBeenCalledTimes(1);
+      vi.unstubAllEnvs();
+    });
+
+    describe("getSessionValidity", () => {
+      const hour = 60 * 60;
+      const totpSession = (totpAgeSeconds: number) => {
+        const session = passwordSession();
+        session.factors.totp = {
+          verifiedAt: { seconds: BigInt(Math.floor(Date.now() / 1000) - totpAgeSeconds), nanos: 0 },
+        };
+        return session;
+      };
+
+      beforeEach(() => {
+        vi.mocked(timestampDate).mockImplementation((ts: any) => new Date(Number(ts.seconds) * 1000));
+        vi.mocked(zitadelModule.listAuthenticationMethodTypes).mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.TOTP],
+        } as any);
+        vi.mocked(zitadelModule.getUserByID).mockResolvedValueOnce({
+          user: { userId: mockUserId, type: { case: "human", value: { passwordChangeRequired: true } } },
+        } as any);
+      });
+
+      test("asks for the change right away after a recent second factor", async () => {
+        const result = await getSessionValidity({ serviceConfig: { baseUrl: mockServiceUrl }, session: totpSession(hour) });
+
+        expect(result).toEqual({ valid: false, passwordChange: true });
+      });
+
+      test("asks to sign in again when the second factor is older than its check lifetime", async () => {
+        // e.g. a reused session from the account picker: the change action would refuse it
+        const result = await getSessionValidity({
+          serviceConfig: { baseUrl: mockServiceUrl },
+          session: totpSession(25 * hour),
+        });
+
+        expect(result).toEqual({ valid: false, passwordChange: false });
+      });
+    });
+
+    test("should return false when the password change check cannot be made", async () => {
+      vi.mocked(zitadelModule.getUserByID).mockRejectedValueOnce(new Error("unavailable"));
+
+      const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session: passwordSession() });
+
+      expect(result).toBe(false);
     });
   });
 
@@ -975,17 +1075,9 @@ describe("isSessionValid", () => {
       const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
 
       expect(result).toBe(false);
-      expect(consoleSpy).toHaveBeenCalledWith("[Session] Password change is required");
       // The check runs on the user's own data and the expiry policy of the user's organization.
       expect(zitadelModule.getPasswordExpirySettings).toHaveBeenCalledWith(
         expect.objectContaining({ orgId: mockOrganizationId }),
-      );
-      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalledWith(
-        expirySettings,
-        session,
-        humanUser,
-        undefined,
-        undefined,
       );
       consoleSpy.mockRestore();
     });
@@ -993,11 +1085,13 @@ describe("isSessionValid", () => {
     test("should return true when a password session has no pending password change", async () => {
       const session = createMockSession();
       mockNoMfa();
+      vi.mocked(zitadelModule.getUserByID).mockResolvedValue({
+        user: { type: { case: "human", value: { passwordChangeRequired: false } } },
+      } as any);
 
       const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
 
       expect(result).toBe(true);
-      expect(verifyHelperModule.checkPasswordChangeRequired).toHaveBeenCalled();
     });
 
     test("should return false when a session with a password and an IDP factor has a pending password change", async () => {
@@ -1031,7 +1125,6 @@ describe("isSessionValid", () => {
         const result = await isSessionValid({ serviceConfig: { baseUrl: mockServiceUrl }, session });
 
         expect(result).toBe(false);
-        expect(consoleSpy).toHaveBeenCalledWith("[Session] Password change is required");
         consoleSpy.mockRestore();
       },
     );

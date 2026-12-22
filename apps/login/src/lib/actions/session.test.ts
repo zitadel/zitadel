@@ -63,6 +63,7 @@ vi.mock("@/lib/server/session", async () => {
   return {
     getPendingPasswordChange: vi.fn(),
     isSessionValid: vi.fn(),
+    getSessionValidity: vi.fn(),
     loadSession: vi.fn(),
     reportMissingSessionCookie: vi.fn(),
     resolveSession: vi.fn(),
@@ -591,18 +592,41 @@ describe("server actions resolve the session from the caller's cookie", () => {
 
   describe("continueWithSession", () => {
     test("validates the session loaded from ZITADEL, not a session object from the request", async () => {
-      sessionLib.isSessionValid.mockResolvedValue(true);
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: true });
 
       await continueWithSession({
         sessionId: "session-1",
         factors: { user: { id: "victim-user", loginName: "victim@example.com" } },
       } as any);
 
-      expect(sessionLib.isSessionValid).toHaveBeenCalledWith(expect.objectContaining({ session: authenticatedSession }));
+      expect(sessionLib.getSessionValidity).toHaveBeenCalledWith(expect.objectContaining({ session: authenticatedSession }));
       expect(client.completeFlowOrGetUrl).toHaveBeenCalledWith(
         expect.objectContaining({ loginName: "user@example.com" }),
         undefined,
       );
+    });
+
+    test("asks for a required password change after a recent second factor", async () => {
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: false, passwordChange: true });
+
+      const res = (await continueWithSession({ sessionId: "session-1", requestId: "oidc_123" } as any)) as {
+        redirect: string;
+      };
+
+      expect(res.redirect).toMatch(/^\/password\/change\?/);
+      expect(new URLSearchParams(res.redirect.split("?")[1]).get("requestId")).toBe("oidc_123");
+      expect(client.completeFlowOrGetUrl).not.toHaveBeenCalled();
+    });
+
+    test("sends a required password change with an old second factor to sign in again", async () => {
+      sessionLib.getSessionValidity.mockResolvedValue({ valid: false, passwordChange: false });
+      const loginname = await import("@/lib/actions/loginname");
+      vi.mocked(loginname.sendLoginname).mockResolvedValue({ redirect: "/password?loginName=user%40example.com" } as any);
+
+      const res = await continueWithSession({ sessionId: "session-1", requestId: "oidc_123" } as any);
+
+      expect(res).toEqual({ redirect: "/password?loginName=user%40example.com" });
+      expect(client.completeFlowOrGetUrl).not.toHaveBeenCalled();
     });
 
     test("rejects a session id that is not in the caller's cookie", async () => {
@@ -611,7 +635,7 @@ describe("server actions resolve the session from the caller's cookie", () => {
       const res = await continueWithSession({ sessionId: "victim-session" });
 
       expect(res).toEqual({ error: "couldNotContinueSession" });
-      expect(sessionLib.isSessionValid).not.toHaveBeenCalled();
+      expect(sessionLib.getSessionValidity).not.toHaveBeenCalled();
     });
   });
 

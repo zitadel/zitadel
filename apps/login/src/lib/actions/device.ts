@@ -2,9 +2,10 @@
 
 import { getSessionCookieById } from "@/lib/server/cookies";
 import { checkDeviceCodeCheckCookie, deleteDeviceCodeCheckCookie } from "@/lib/server/device-code-check";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getServiceConfig } from "@/lib/server/service-url";
-import { isSessionValid, loadSession } from "@/lib/server/session";
+import { getSessionValidity, loadSession } from "@/lib/server/session";
 import { authorizeOrDenyDeviceAuthorization, getDeviceAuthorizationRequest } from "@/lib/server/zitadel";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -61,9 +62,14 @@ export async function approveDeviceAuthorization(command: DeviceAuthorizationCom
   const { serviceConfig, t, cookie, session } = consent;
 
   // Validate the session (including MFA) before handing out a token to the device.
-  const valid = await isSessionValid({ serviceConfig, session });
+  const validity = await getSessionValidity({ serviceConfig, session });
 
-  if (!valid) {
+  if (!validity.valid && validity.passwordChange) {
+    // the session passed every check but the required password change: ask for it now
+    return passwordChangeRedirect(session, organization, `device_${userCode}`);
+  }
+
+  if (!validity.valid) {
     // Send the user to re-authenticate, the same way continueWithSession does.
     const res = await reauthenticate(serviceConfig, session, `device_${userCode}`);
 
