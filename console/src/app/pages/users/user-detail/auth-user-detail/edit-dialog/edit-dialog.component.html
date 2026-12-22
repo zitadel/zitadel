@@ -11,7 +11,7 @@
           <cnsl-label>{{ 'USER.PROFILE.COUNTRY' | translate }}</cnsl-label>
           <mat-select [(value)]="selected" [compareWith]="compareCountries" (selectionChange)="setCountryCallingCode()">
             <mat-select-trigger>
-              <span class="fi fi-{{ selected?.countryCode | lowercase }}"></span>
+              <span class="fi fi-{{ $safeNavigationMigration(selected?.countryCode) | lowercase }}"></span>
               <span class="edit-dialog-phone-country-name">{{ selected?.countryName }}</span>
             </mat-select-trigger>
             @for (country of countryPhoneCodes; track country) {

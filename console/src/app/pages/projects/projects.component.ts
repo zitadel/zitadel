@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { BehaviorSubject, take } from 'rxjs';
 import { ProjectType } from 'src/app/modules/project-members/project-members-datasource';
@@ -9,6 +9,7 @@ import { ManagementService } from 'src/app/services/mgmt.service';
   selector: 'cnsl-projects',
   templateUrl: './projects.component.html',
   styleUrls: ['./projects.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectsComponent {

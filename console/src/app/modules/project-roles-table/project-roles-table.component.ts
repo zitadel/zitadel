@@ -1,5 +1,15 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output, ViewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTable } from '@angular/material/table';
 import { Router } from '@angular/router';
@@ -17,6 +27,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   selector: 'cnsl-project-roles-table',
   templateUrl: './project-roles-table.component.html',
   styleUrls: ['./project-roles-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectRolesTableComponent implements OnInit {

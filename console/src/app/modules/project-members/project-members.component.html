@@ -18,9 +18,9 @@
           [
             'project.member.write$',
             'project.member.write:' + (projectType === ProjectType.PROJECTTYPE_OWNED)
-              ? $any(project)?.id
+              ? $safeNavigationMigration($any(project)?.id)
               : projectType === ProjectType.PROJECTTYPE_GRANTED
-                ? $any(project)?.projectId
+                ? $safeNavigationMigration($any(project)?.projectId)
                 : '',
           ]
             | hasRole
@@ -30,9 +30,9 @@
           [
             'project.member.delete$',
             'project.member.delete:' + (projectType === ProjectType.PROJECTTYPE_OWNED)
-              ? $any(project)?.id
+              ? $safeNavigationMigration($any(project)?.id)
               : projectType === ProjectType.PROJECTTYPE_GRANTED
-                ? $any(project)?.projectId
+                ? $safeNavigationMigration($any(project)?.projectId)
                 : '',
           ]
             | hasRole
@@ -45,9 +45,9 @@
           selectactions
           [hasRole]="[
             'project.member.delete:' + (projectType === ProjectType.PROJECTTYPE_OWNED)
-              ? $any(project)?.id
+              ? $safeNavigationMigration($any(project)?.id)
               : projectType === ProjectType.PROJECTTYPE_GRANTED
-                ? $any(project)?.projectId
+                ? $safeNavigationMigration($any(project)?.projectId)
                 : '',
             'project.member.delete',
           ]"
@@ -69,9 +69,9 @@
           writeactions
           [hasRole]="[
             'project.member.write:' + (projectType === ProjectType.PROJECTTYPE_OWNED)
-              ? $any(project)?.id
+              ? $safeNavigationMigration($any(project)?.id)
               : projectType === ProjectType.PROJECTTYPE_GRANTED
-                ? $any(project)?.projectId
+                ? $safeNavigationMigration($any(project)?.projectId)
                 : '',
             'project.member.write',
           ]"

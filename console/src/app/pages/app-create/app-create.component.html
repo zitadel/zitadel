@@ -23,7 +23,7 @@
           <h1>{{ 'QUICKSTART.SELECT_FRAMEWORK' | translate }}</h1>
           @if (frameworks) {
             <cnsl-framework-autocomplete
-              [frameworkId]="framework()?.id"
+              [frameworkId]="$safeNavigationMigration(framework()?.id)"
               [frameworks]="frameworks"
               [withCustom]="true"
               (selectionChanged)="findFramework($event)"

@@ -1,4 +1,4 @@
-import { Component, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute } from '@angular/router';
@@ -22,6 +22,7 @@ import { ProjectGrantMembersDataSource } from './project-grant-members-datasourc
   selector: 'cnsl-project-grant-detail',
   templateUrl: './project-grant-detail.component.html',
   styleUrls: ['./project-grant-detail.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectGrantDetailComponent {

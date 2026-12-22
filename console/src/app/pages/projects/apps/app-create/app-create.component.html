@@ -43,7 +43,11 @@
             <input cnslInput cdkFocusInitial formControlName="name" />
           </cnsl-form-field>
           <p class="step-title">{{ 'APP.TYPETITLE' | translate }}</p>
-          <cnsl-type-radio [types]="appTypes" (selectedType)="appType?.setValue($event)" [selected]="appType?.value">
+          <cnsl-type-radio
+            [types]="appTypes"
+            (selectedType)="appType?.setValue($event)"
+            [selected]="$safeNavigationMigration(appType?.value)"
+          >
           </cnsl-type-radio>
           <div class="app-create-actions">
             <button
@@ -65,7 +69,7 @@
             <ng-template matStepLabel>{{ 'APP.AUTHMETHODSECTION' | translate }}</ng-template>
             <cnsl-auth-method-radio
               [authMethods]="authMethods"
-              [selected]="authMethod?.value"
+              [selected]="$safeNavigationMigration(authMethod?.value)"
               [isOIDC]="appType?.value?.createType === AppCreateType.OIDC"
               (selectedMethod)="authMethod?.setValue($event)"
             >

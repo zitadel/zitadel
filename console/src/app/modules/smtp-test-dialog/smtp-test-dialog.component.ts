@@ -1,4 +1,4 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 import { InfoSectionType } from '../info-section/info-section.component';
@@ -13,6 +13,7 @@ import { take } from 'rxjs';
   selector: 'cnsl-smtp-test-dialog',
   templateUrl: './smtp-test-dialog.component.html',
   styleUrls: ['./smtp-test-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SmtpTestDialogComponent {
