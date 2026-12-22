@@ -37,7 +37,11 @@ export async function loginWithSAMLAndSession({
     if (!isValid) {
       // An invalid session (e.g. no verified factor, MFA missing or expired) must never be
       // linked to the SAML request. Send the user to re-authenticate, or fail closed.
-      return (await reauthenticate(selectedSession, `saml_${samlRequest}`)) ?? { error: "Session not found or invalid" };
+      return (
+        (await reauthenticate(serviceConfig, selectedSession, `saml_${samlRequest}`)) ?? {
+          error: "Session not found or invalid",
+        }
+      );
     }
 
     const cookie = sessionCookies.find((cookie) => cookie.id === selectedSession?.id);

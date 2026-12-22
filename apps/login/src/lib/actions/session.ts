@@ -155,7 +155,7 @@ export async function continueWithSession({ sessionId, requestId }: ContinueWith
     });
 
     // Redirect user to re-authenticate (will route to MFA page if password is still valid)
-    return (await reauthenticate(session, requestId)) ?? { error: t("couldNotContinueSession") };
+    return (await reauthenticate(serviceConfig, session, requestId)) ?? { error: t("couldNotContinueSession") };
   }
 
   if (requestId && session.id) {

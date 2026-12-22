@@ -8,9 +8,10 @@ import {
   SessionCookieMiss,
 } from "@/lib/server/cookies";
 import { createLogger } from "@/lib/server/logger";
-import { shouldEnforceMFA } from "@/lib/server/verify-helper";
+import { checkPasswordChangeRequired, shouldEnforceMFA } from "@/lib/server/verify-helper";
 import {
   getLoginSettings,
+  getPasswordExpirySettings,
   getSession,
   getUserByID,
   listAuthenticationMethodTypes,
@@ -20,6 +21,7 @@ import { Timestamp, timestampDate } from "@zitadel/client";
 import { AuthRequest } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { SAMLRequest } from "@zitadel/proto/zitadel/saml/v2/authorization_pb";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
+import { HumanUser } from "@zitadel/proto/zitadel/user/v2/user_pb";
 import { AuthenticationMethodType } from "@zitadel/proto/zitadel/user/v2/user_service_pb";
 
 const logger = createLogger("session");
@@ -296,6 +298,85 @@ export function hasVerifiedSecondFactor(session: Partial<Session>, authMethods: 
   );
 }
 
+async function getHumanUser(serviceConfig: ServiceConfig, userId: string): Promise<HumanUser | undefined> {
+  const userResponse = await getUserByID({ serviceConfig, userId });
+  return userResponse?.user?.type.case === "human" ? userResponse.user.type.value : undefined;
+}
+
+/**
+ * Returns the redirect to /password/change when a session must not complete a flow because its
+ * user has to change the password. Undefined otherwise.
+ *
+ * The interactive password login enforces this with checkPasswordChangeRequired. An established
+ * session has to pass the same check before it completes a flow, otherwise a forced change is
+ * skipped for as long as the session lives (GHSA-4m83-xhx8-mmqq):
+ *
+ * - A session with a verified password is checked for the user's "change required" flag and for
+ *   the organization's password expiry policy, also when it has a WebAuthN factor: the user
+ *   verification flag of that factor is set by the authenticator for U2F checks too, so it does
+ *   not tell a passkey sign-in apart.
+ * - A session with a WebAuthN factor and neither a password nor an IDP check, of a user with U2F
+ *   configured, is checked for the "change required" flag only. A password change removes the
+ *   password check from the user's existing sessions, so after an admin forces a change, a
+ *   session from a sign-in with password and U2F is left with only the U2F check, and that cannot
+ *   be told apart from a passkey check. The expiry policy does not apply: a session only loses its
+ *   password check through a password change, which resets the password's age.
+ * - Other sessions (passkey sign-ins of users without U2F, IDP sign-ins) are not checked, as such
+ *   a sign-in does not use the password.
+ *
+ * `humanUser` and `authMethods` are loaded when the caller does not pass them.
+ */
+export async function getPendingPasswordChange({
+  serviceConfig,
+  session,
+  humanUser,
+  authMethods,
+  requestId,
+}: {
+  serviceConfig: ServiceConfig;
+  session: Session;
+  humanUser?: HumanUser;
+  authMethods?: AuthenticationMethodType[];
+  requestId?: string;
+}): Promise<{ redirect: string } | undefined> {
+  const factors = session.factors;
+  const user = factors?.user;
+  // A session without a user cannot be checked.
+  if (!user) {
+    return undefined;
+  }
+
+  // The session was signed in with a password: check the "change required" flag and the expiry policy.
+  const signedInWithPassword = !!factors.password?.verifiedAt;
+
+  // No password check: a WebAuthN check without an IDP check may be a U2F check whose password check
+  // was removed by a forced password change. That is only possible for a user with U2F.
+  let leftOverU2F = false;
+  if (!signedInWithPassword && factors.webAuthN?.verifiedAt && !factors.intent?.verifiedAt) {
+    const methods = authMethods ?? (await listAuthenticationMethodTypes({ serviceConfig, userId: user.id })).authMethodTypes;
+    leftOverU2F = !!methods?.includes(AuthenticationMethodType.U2F);
+  }
+
+  // Any other session (passkey sign-in of a user without U2F, IDP sign-in) did not use the password,
+  // so a pending change does not apply.
+  if (!signedInWithPassword && !leftOverU2F) {
+    return undefined;
+  }
+
+  // Without expiry settings, checkPasswordChangeRequired only checks the "change required" flag.
+  const expirySettings = signedInWithPassword
+    ? await getPasswordExpirySettings({ serviceConfig, orgId: user.organizationId })
+    : undefined;
+
+  return checkPasswordChangeRequired(
+    expirySettings,
+    session,
+    humanUser ?? (await getHumanUser(serviceConfig, user.id)),
+    undefined,
+    requestId,
+  );
+}
+
 /**
  * mfa is required, session is not valid anymore (e.g. session expired, user logged out, etc.)
  * to check for mfa for automatically selected session -> const response = await listAuthenticationMethodTypes(userId);
@@ -376,16 +457,21 @@ export async function isSessionValid({
     return false;
   }
 
-  // Check email verification if EMAIL_VERIFICATION environment variable is enabled
+  // Check email verification if EMAIL_VERIFICATION environment variable is enabled. The user is
+  // kept for the password change check, which loads it itself otherwise.
+  let humanUser: HumanUser | undefined;
   if (process.env.EMAIL_VERIFICATION === "true") {
-    const userResponse = await getUserByID({ serviceConfig, userId: session.factors.user.id });
-
-    const humanUser = userResponse?.user?.type.case === "human" ? userResponse?.user.type.value : undefined;
+    humanUser = await getHumanUser(serviceConfig, session.factors.user.id);
 
     if (humanUser && !humanUser.email?.isVerified) {
       console.warn("[Session] Email is not verified");
       return false;
     }
+  }
+
+  if (await getPendingPasswordChange({ serviceConfig, session, humanUser, authMethods })) {
+    console.warn("[Session] Password change is required");
+    return false;
   }
 
   return true;

@@ -104,6 +104,28 @@ describe("loginWithOIDCAndSession", () => {
     });
   });
 
+  it("should send the user to change the password when a password change is pending", async () => {
+    vi.mocked(sessionModule.isSessionValid).mockResolvedValue(false);
+    vi.mocked(sessionModule.getPendingPasswordChange).mockResolvedValueOnce({
+      redirect: "/password/change?loginName=test%40example.com",
+    });
+
+    const result = await loginWithOIDCAndSession({
+      serviceUrl: mockServiceUrl,
+      authRequest: mockAuthRequest,
+      sessionId: mockSessionId,
+      sessions: mockSessions,
+      sessionCookies: mockCookies,
+    });
+
+    expect(result).toEqual({ redirect: "/password/change?loginName=test%40example.com" });
+    expect(sessionModule.getPendingPasswordChange).toHaveBeenCalledWith(
+      expect.objectContaining({ session: mockSessions[0], requestId: `oidc_${mockAuthRequest}` }),
+    );
+    expect(loginnameModule.sendLoginname).not.toHaveBeenCalled();
+    expect(zitadelModule.createCallback).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["undefined", undefined],
     ["an error", { error: "errors.localAuthenticationNotAllowed" }],
