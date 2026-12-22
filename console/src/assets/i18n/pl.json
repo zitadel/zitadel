@@ -1440,7 +1440,14 @@
       },
       "ADD": {
         "TITLE": "Dodaj domenę",
-        "DESCRIPTION": "Zamierzasz dodać domenę dla swojej organizacji. Po pomyślnym procesie, twoi użytkownicy będą mogli używać domeny do logowania się."
+        "DESCRIPTION": "Zamierzasz dodać domenę dla swojej organizacji. Po pomyślnym procesie, twoi użytkownicy będą mogli używać domeny do logowania się.",
+        "VERIFIED": "Dodaj jako zweryfikowaną",
+        "VERIFIEDDESCRIPTION": "Pomiń weryfikację DNS lub HTTP i dodaj domenę jako zweryfikowaną."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Oznacz jako zweryfikowaną",
+        "TITLE": "Oznacz domenę jako zweryfikowaną",
+        "DESCRIPTION": "Zamierzasz oznaczyć tę domenę jako zweryfikowaną bez weryfikacji DNS lub HTTP."
       }
     },
     "STATE": {
@@ -1464,7 +1471,8 @@
       "SETPRIMARY": "Domena organizacji została ustawiona pomyślnie.",
       "DELETED": "Organizacja została usunięta pomyślnie",
       "DEFAULTORGNOTFOUND": "Nie znaleziono organizacji domyślnej",
-      "ORG_WAS_DELETED": "Organizacja została usunięta."
+      "ORG_WAS_DELETED": "Organizacja została usunięta.",
+      "DOMAINVERIFIED": "Domena oznaczona jako zweryfikowana."
     },
     "DIALOG": {
       "DEACTIVATE": {

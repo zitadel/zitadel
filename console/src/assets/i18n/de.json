@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Domain hinzufügen",
-        "DESCRIPTION": "Du bist im Begriff, Deiner Organisation eine Domain hinzuzufügen. Die Domain kann für Domain Discovery genutzt werden und als Suffix für deine Benutzernamen."
+        "DESCRIPTION": "Du bist im Begriff, Deiner Organisation eine Domain hinzuzufügen. Die Domain kann für Domain Discovery genutzt werden und als Suffix für deine Benutzernamen.",
+        "VERIFIED": "Als verifiziert hinzufügen",
+        "VERIFIEDDESCRIPTION": "Die DNS- oder HTTP-Verifizierung überspringen und die Domain als verifiziert hinzufügen."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Als verifiziert markieren",
+        "TITLE": "Domain als verifiziert markieren",
+        "DESCRIPTION": "Du bist im Begriff, diese Domain ohne DNS- oder HTTP-Verifizierung als verifiziert zu markieren."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Organisationsdomäne wurde erfolgreich festgelegt.",
       "DELETED": "Organisation erfolgreich gelöscht",
       "DEFAULTORGNOTFOUND": "Die Standardorganisation wurde nicht gefunden",
-      "ORG_WAS_DELETED": "Organisation wurde gelöscht."
+      "ORG_WAS_DELETED": "Organisation wurde gelöscht.",
+      "DOMAINVERIFIED": "Domain als verifiziert markiert."
     },
     "DIALOG": {
       "DEACTIVATE": {

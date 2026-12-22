@@ -8,6 +8,8 @@ import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classifi
 import { getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
 import { recordAuthAttempt, recordAuthFailure, recordAuthSuccess } from "@/lib/server/metrics";
+import { hasRecentlyPassedRequiredSecondFactor } from "@/lib/server/mfa-helper";
+import { loadPasswordChangeState } from "@/lib/server/password-change";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { createSessionAndUpdateCookie, setSessionAndUpdateCookie } from "@/lib/server/session-cookie";
 import {
@@ -345,19 +347,6 @@ export async function sendPassword(
     orgId: command.organization ?? session.factors?.user?.organizationId,
   });
 
-  // check if the user has to change password first
-  const passwordChangedCheck = checkPasswordChangeRequired(
-    expirySettings,
-    session,
-    humanUser,
-    command.organization,
-    command.requestId,
-  );
-
-  if (passwordChangedCheck?.redirect) {
-    return passwordChangedCheck;
-  }
-
   // throw error if user is in initial state here and do not continue
   if (user.state === UserState.INITIAL) {
     recordAuthFailure("password", "user_initial_state", command.organization);
@@ -396,6 +385,20 @@ export async function sendPassword(
 
   if (mfaFactorCheck?.redirect) {
     return mfaFactorCheck;
+  }
+
+  // ask for a required password change only after the second factor: the change page must not be
+  // reachable with the password alone. After a second factor, completing the flow asks for it.
+  const passwordChangedCheck = checkPasswordChangeRequired(
+    expirySettings,
+    session,
+    humanUser,
+    command.organization,
+    command.requestId,
+  );
+
+  if (passwordChangedCheck?.redirect) {
+    return passwordChangedCheck;
   }
 
   let result: Awaited<ReturnType<typeof completeFlowOrGetUrl>>;
@@ -537,13 +540,19 @@ type CheckSessionAndSetPasswordCommand = {
   sessionId: string;
   currentPassword: string;
   password: string;
+  organization?: string;
+  requestId?: string;
 };
 
 export async function checkSessionAndSetPassword({
   sessionId,
   currentPassword,
   password,
-}: CheckSessionAndSetPasswordCommand) {
+  organization,
+  requestId,
+}: CheckSessionAndSetPasswordCommand): Promise<
+  { error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }
+> {
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
   const t = await getTranslations("password");
@@ -579,6 +588,29 @@ export async function checkSessionAndSetPassword({
   // the session cookie carries the user's organization, so these are the user's org settings
   if (loginSettings && !loginSettings.allowLocalAuthentication) {
     return { error: t("errors.localAuthenticationNotAllowed") };
+  }
+
+  // The current password alone must not be enough to change it: the login only offers the change to a
+  // user who must change their password, and only once the session recently passed the second factor.
+  // Without this, anyone who knows the password could change it while the login waits for the second
+  // factor, or on a session whose second factor is old. A failed lookup refuses the change.
+  const userId = session.factors.user.id;
+  let mayChangePassword = false;
+  try {
+    const [changeState, authMethodsResponse] = await Promise.all([
+      loadPasswordChangeState({ serviceConfig, userId, orgId: sessionCookie.organization }),
+      listAuthenticationMethodTypes({ serviceConfig, userId }),
+    ]);
+
+    mayChangePassword =
+      changeState.required &&
+      hasRecentlyPassedRequiredSecondFactor(session, loginSettings, authMethodsResponse.authMethodTypes ?? []);
+  } catch (error) {
+    logger.error("Could not check whether the password may be changed", { error });
+  }
+
+  if (!mayChangePassword) {
+    return { error: t("errors.sessionNotValid") };
   }
 
   let lifetime = loginSettings?.passwordCheckLifetime;
@@ -633,11 +665,41 @@ export async function checkSessionAndSetPassword({
     },
   });
 
-  return setPassword({ serviceConfig, payload }).catch((error) => {
+  try {
+    await setPassword({ serviceConfig, payload });
+  } catch (error) {
     // throw error if failed precondition (ex. User is not yet initialized)
     if (isClassifiedError(error) && error.code === Code.FailedPrecondition && error.message) {
       return { error: t("errors.failedPrecondition") };
     }
     return { error: "Could not set password" };
-  });
+  }
+
+  // The change was the last step of the login: check the new password on the same session, which keeps
+  // the second factor this action has just confirmed as recent, and complete the flow. Asking for the
+  // second factor again is left to a new login.
+  let updatedSession;
+  try {
+    updatedSession = await setSessionAndUpdateCookie({
+      recentCookie: sessionCookie,
+      checks: create(ChecksSchema, { password: { password } }),
+      lifetime,
+      requestId,
+    });
+  } catch (error) {
+    logger.error("Could not check the new password on the session", { error });
+    return { error: t("change.errors.couldNotVerifyPassword") };
+  }
+
+  const userOrganization = organization ?? updatedSession?.factors?.user?.organizationId;
+  if (requestId && updatedSession?.id) {
+    return completeFlowOrGetUrl(
+      { sessionId: updatedSession.id, requestId, organization: userOrganization },
+      loginSettings?.defaultRedirectUri,
+    );
+  }
+  return completeFlowOrGetUrl(
+    { loginName: session.factors.user.loginName, organization: userOrganization },
+    loginSettings?.defaultRedirectUri,
+  );
 }

@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Поточний пароль невірний.",
         "couldNotChangePassword": "Не вдалося змінити пароль",
-        "couldNotVerifyPassword": "Не вдалося перевірити пароль",
-        "unknownError": "Невідома помилка"
+        "couldNotVerifyPassword": "Не вдалося перевірити пароль"
       }
     },
     "complexity": {

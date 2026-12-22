@@ -1,4 +1,5 @@
 @if (['org.write$'] | hasRole; as canwrite$) {
+  @let canVerify = (['org.domain.verify$'] | hasRole | async) === true;
   <div class="domain-top-view">
     <div>
       <div class="domain-title-row">
@@ -21,12 +22,12 @@
       mat-raised-button
       color="primary"
       class="cnsl-action-button"
-      (click)="addNewDomain()"
+      (click)="addNewDomain(canVerify)"
     >
       <div class="cnsl-action-button">
         <mat-icon>add</mat-icon>
         <span>{{ 'ACTIONS.NEW' | translate }}</span>
-        <cnsl-action-keys (actionTriggered)="addNewDomain()"> </cnsl-action-keys>
+        <cnsl-action-keys (actionTriggered)="addNewDomain(canVerify)"> </cnsl-action-keys>
       </div>
     </button>
   </div>
@@ -52,6 +53,17 @@
           >
             <i class="las la-pen"></i>
           </button>
+          @if (canVerify && !domain.isVerified) {
+            <button
+              mat-icon-button
+              [disabled]="(canwrite$ | async) === false"
+              [matTooltip]="'ORG.DOMAINS.MARKVERIFIED.ACTION' | translate"
+              [attr.aria-label]="'ORG.DOMAINS.MARKVERIFIED.ACTION' | translate"
+              (click)="markDomainAsVerified(domain)"
+            >
+              <i class="las la-check-double"></i>
+            </button>
+          }
         }
         <button
           class="domain-rem-button"

@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Domein toevoegen",
-        "DESCRIPTION": "U staat op het punt een domein toe te voegen voor uw organisatie. Na een succesvol proces kan het domein worden gebruikt voor domeinontdekking en als achtervoegsel voor uw gebruikers."
+        "DESCRIPTION": "U staat op het punt een domein toe te voegen voor uw organisatie. Na een succesvol proces kan het domein worden gebruikt voor domeinontdekking en als achtervoegsel voor uw gebruikers.",
+        "VERIFIED": "Toevoegen als geverifieerd",
+        "VERIFIEDDESCRIPTION": "Sla de DNS- of HTTP-verificatie over en voeg het domein toe als geverifieerd."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Markeren als geverifieerd",
+        "TITLE": "Domein markeren als geverifieerd",
+        "DESCRIPTION": "U staat op het punt dit domein als geverifieerd te markeren zonder DNS- of HTTP-verificatie."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Organisatiedomein is succesvol ingesteld.",
       "DELETED": "Organisatie succesvol verwijderd",
       "DEFAULTORGNOTFOUND": "De standaardorganisatie is niet gevonden",
-      "ORG_WAS_DELETED": "Organisatie is verwijderd."
+      "ORG_WAS_DELETED": "Organisatie is verwijderd.",
+      "DOMAINVERIFIED": "Domein gemarkeerd als geverifieerd."
     },
     "DIALOG": {
       "DEACTIVATE": {

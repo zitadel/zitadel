@@ -177,6 +177,12 @@ func (c *Commands) CheckPermissionOrganizationWrite(ctx context.Context, organiz
 	return c.newPermissionCheck(ctx, domain.PermissionOrganizationWrite, org.AggregateType)(organizationID, organizationID)
 }
 
+// checkPermissionOrganizationDomainVerify checks the permission to add an organization domain as verified
+// without DNS / HTTP verification. It's checked on the organization, so instance roles grant it for every organization.
+func (c *Commands) checkPermissionOrganizationDomainVerify(ctx context.Context, organizationID string) error {
+	return c.newPermissionCheck(ctx, domain.PermissionOrgDomainVerify, org.AggregateType)(organizationID, organizationID)
+}
+
 func (c *Commands) CheckPermissionOrganizationDelete(ctx context.Context, organizationID string) error {
 	return c.newPermissionCheck(ctx, domain.PermissionOrganizationDelete, org.AggregateType)(organizationID, organizationID)
 }

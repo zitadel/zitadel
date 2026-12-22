@@ -6,6 +6,7 @@
 >
   <div class="org-create-main-content">
     <ng-template cnslHasRole [hasRole]="['iam.write']">
+      @let canVerifyDomain = (['org.domain.verify$'] | hasRole | async) === true;
       <mat-slide-toggle
         [disabled]="currentCreateStep !== 1"
         class="example-margin"
@@ -29,6 +30,14 @@
                 <cnsl-label>{{ 'ORG_DETAIL.DETAIL.DOMAIN' | translate }}</cnsl-label>
                 <input cnslInput formControlName="domain" />
               </cnsl-form-field>
+              @if (canVerifyDomain && domain?.value?.trim()) {
+                <div class="domain-verified">
+                  <mat-checkbox color="primary" formControlName="domainVerified" data-e2e="org-domain-verified-checkbox">
+                    {{ 'ORG.DOMAINS.ADD.VERIFIED' | translate }}
+                  </mat-checkbox>
+                  <p class="desc cnsl-secondary-text">{{ 'ORG.DOMAINS.ADD.VERIFIEDDESCRIPTION' | translate }}</p>
+                </div>
+              }
             </div>
             <div class="org-create-btn-container">
               <button
@@ -150,7 +159,7 @@
                   <button
                     color="primary"
                     class="big-button"
-                    (click)="finish()"
+                    (click)="finish(canVerifyDomain)"
                     [disabled]="orgForm.invalid || userForm.invalid || (usePassword && pwdForm ? pwdForm.invalid : false)"
                     mat-raised-button
                   >

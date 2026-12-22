@@ -27,6 +27,7 @@ export class OrgCreateComponent {
   protected orgForm = this.fb.group({
     name: ['', [requiredValidator]],
     domain: [''],
+    domainVerified: [false],
   });
 
   protected userForm?: UntypedFormGroup;
@@ -66,11 +67,24 @@ export class OrgCreateComponent {
   public createSteps: number = 2;
   public currentCreateStep: number = 1;
 
-  public async finish(): Promise<void> {
-    const req: MessageInitShape<typeof SetUpOrgRequestSchema> = {
+  public async finish(canVerifyDomain: boolean = false): Promise<void> {
+    const req = this.buildSetupOrgRequest(canVerifyDomain);
+
+    try {
+      await this.setupOrgMutation.mutateAsync(req);
+      await this.router.navigate(['/orgs']);
+    } catch (error) {
+      this.toast.showError(error);
+    }
+  }
+
+  public buildSetupOrgRequest(canVerifyDomain: boolean): MessageInitShape<typeof SetUpOrgRequestSchema> {
+    const domain: string = this.domain?.value ?? '';
+    return {
       org: {
         name: this.name?.value,
-        domain: this.domain?.value,
+        domain,
+        isDomainVerified: canVerifyDomain && !!domain.trim() && this.domainVerified?.value === true,
       },
       user: {
         case: 'human',
@@ -91,13 +105,6 @@ export class OrgCreateComponent {
         },
       },
     };
-
-    try {
-      await this.setupOrgMutation.mutateAsync(req);
-      await this.router.navigate(['/orgs']);
-    } catch (error) {
-      this.toast.showError(error);
-    }
   }
 
   public next(): void {
@@ -150,6 +157,7 @@ export class OrgCreateComponent {
       this.orgForm = this.fb.group({
         name: ['', [requiredValidator]],
         domain: [''],
+        domainVerified: [false],
       });
     }
   }
@@ -172,6 +180,10 @@ export class OrgCreateComponent {
 
   public get domain(): AbstractControl | null {
     return this.orgForm.get('domain');
+  }
+
+  public get domainVerified(): AbstractControl | null {
+    return this.orgForm.get('domainVerified');
   }
 
   public get userName(): AbstractControl | null {
