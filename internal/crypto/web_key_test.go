@@ -60,6 +60,16 @@ func TestUnmarshalWebKeyConfig(t *testing.T) {
 			wantConfig: &WebKeyED25519Config{},
 		},
 		{
+			name: "mldsa",
+			args: args{
+				[]byte(`{"ParameterSet":"MLDSA65"}`),
+				WebKeyConfigTypeMLDSA,
+			},
+			wantConfig: &WebKeyMLDSAConfig{
+				ParameterSet: MLDSAParameterSetMLDSA65,
+			},
+		},
+		{
 			name: "unknown type error",
 			args: args{
 				[]byte(`{"curve":0}`),

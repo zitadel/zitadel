@@ -96,6 +96,10 @@ func (p *webKeyProjection) reduceWebKeyAdded(event eventstore.Event) (*handler.S
 	if !ok {
 		return nil, zerrors.ThrowInvalidArgumentf(nil, "PROJE-jei2K", "reduce.wrong.event.type %s", webkey.AddedEventType)
 	}
+	publicKey, err := e.PublicKeyJSON()
+	if err != nil {
+		return nil, zerrors.ThrowInternal(err, "PROJE-Ahqu5", "Errors.Internal")
+	}
 	return handler.NewCreateStatement(e,
 		[]handler.Column{
 			handler.NewCol(WebKeyInstanceIDCol, e.Agg.InstanceID),
@@ -105,7 +109,7 @@ func (p *webKeyProjection) reduceWebKeyAdded(event eventstore.Event) (*handler.S
 			handler.NewCol(WebKeySequenceCol, e.Sequence()),
 			handler.NewCol(WebKeyStateCol, domain.WebKeyStateInitial),
 			handler.NewCol(WebKeyPrivateKeyCol, e.PrivateKey),
-			handler.NewCol(WebKeyPublicKeyCol, e.PublicKey),
+			handler.NewCol(WebKeyPublicKeyCol, publicKey),
 			handler.NewCol(WebKeyConfigCol, e.Config),
 			handler.NewCol(WebKeyConfigTypeCol, e.ConfigType),
 		},
