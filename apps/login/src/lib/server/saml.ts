@@ -2,13 +2,13 @@ import "server-only";
 
 import { isSafeRedirectUri } from "@/lib/client-utils";
 import { Cookie } from "@/lib/server/cookies";
+import { finishSAMLRequest, redirectWithoutRequest } from "@/lib/server/finish-request";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getSessionValidity } from "@/lib/server/session";
-import { createResponse, getLoginSettings, ServiceConfig } from "@/lib/server/zitadel";
-import { Code, create } from "@zitadel/client";
-import { CreateResponseRequestSchema } from "@zitadel/proto/zitadel/saml/v2/saml_service_pb";
+import { ServiceConfig } from "@/lib/server/zitadel";
+import { Code } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 
 type LoginWithSAMLAndSession = {
@@ -60,16 +60,7 @@ export async function loginWithSAMLAndSession({
 
       // works not with _rsc request
       try {
-        const { url, binding } = await createResponse({
-          serviceConfig,
-          req: create(CreateResponseRequestSchema, {
-            samlRequestId: samlRequest,
-            responseKind: {
-              case: "session",
-              value: session,
-            },
-          }),
-        });
+        const { url, binding } = await finishSAMLRequest({ serviceConfig, samlRequestId: samlRequest, session });
         if (url && binding.case === "redirect") {
           if (!isSafeRedirectUri(url)) {
             console.warn("loginWithSAMLAndSession: Blocked unsafe SAML redirect URL:", url);
@@ -98,27 +89,7 @@ export async function loginWithSAMLAndSession({
         console.error(error);
 
         if (isClassifiedError(error) && error.code === Code.FailedPrecondition) {
-          const loginSettings = await getLoginSettings({
-            serviceConfig,
-            organization: selectedSession.factors?.user?.organizationId,
-          });
-
-          if (loginSettings?.defaultRedirectUri && isSafeRedirectUri(loginSettings.defaultRedirectUri)) {
-            return { redirect: loginSettings.defaultRedirectUri };
-          } else if (loginSettings?.defaultRedirectUri) {
-            console.warn("loginWithSAMLAndSession: Unsafe defaultRedirectUri prevented:", loginSettings.defaultRedirectUri);
-          }
-
-          const signedinUrl = "/signedin";
-
-          const params = new URLSearchParams();
-          if (selectedSession.factors?.user?.loginName) {
-            params.append("loginName", selectedSession.factors?.user?.loginName);
-          }
-          if (selectedSession.factors?.user?.organizationId) {
-            params.append("organization", selectedSession.factors?.user?.organizationId);
-          }
-          return { redirect: signedinUrl + "?" + params.toString() };
+          return redirectWithoutRequest(serviceConfig, selectedSession);
         } else {
           return { error: "Unknown error occurred" };
         }

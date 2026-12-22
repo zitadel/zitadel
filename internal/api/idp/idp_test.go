@@ -1,6 +1,7 @@
 package idp
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
@@ -8,10 +9,118 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/command"
 	"github.com/zitadel/zitadel/internal/form"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
+
+// instanceCTX is the context of an IdP callback: example.com is a domain of the instance, login.example.org a trusted domain.
+var instanceCTX = authz.NewMockContext("instance", "", "", authz.WithMockDomains([]string{"example.com"}, []string{"login.example.org"}))
+
+// The URLs of an intent are checked again before the redirect:
+// an intent started before the URLs were checked still holds the URLs it was given.
+func Test_redirect_checkURL(t *testing.T) {
+	tests := []struct {
+		name                string
+		redirectURL         string
+		trustedRedirectURLs bool
+		wantSuccess         string
+		wantFailure         string
+	}{
+		{
+			name:        "instance domain",
+			redirectURL: "https://example.com/return",
+			wantSuccess: "https://example.com/return?id=id&token=token",
+			wantFailure: "https://example.com/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:        "trusted domain",
+			redirectURL: "https://login.example.org/return",
+			wantSuccess: "https://login.example.org/return?id=id&token=token",
+			wantFailure: "https://login.example.org/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:        "relative, stays on the host of the callback",
+			redirectURL: "/return",
+			wantSuccess: "/return?id=id&token=token",
+			wantFailure: "/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:        "relative with backslash, stays on the host of the callback",
+			redirectURL: `/\other.example/return`,
+			wantSuccess: "/%5Cother.example/return?id=id&token=token",
+			wantFailure: "/%5Cother.example/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:        "relative with slashes, stays on the host of the callback",
+			redirectURL: "////other.example/return",
+			wantSuccess: "/other.example/return?id=id&token=token",
+			wantFailure: "/other.example/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:        "other domain, not redirected",
+			redirectURL: "https://other.example/return",
+		},
+		{
+			name:        "other domain without scheme, not redirected",
+			redirectURL: "//other.example/return",
+		},
+		{
+			name:        "custom scheme, not redirected",
+			redirectURL: "myapp://return",
+		},
+		{
+			name:        "scheme opening a web page, not redirected",
+			redirectURL: "googlechromes://example.com/return",
+		},
+		{
+			name:                "other domain, started with session.write",
+			redirectURL:         "https://other.example/return",
+			trustedRedirectURLs: true,
+			wantSuccess:         "https://other.example/return?id=id&token=token",
+			wantFailure:         "https://other.example/return?error=err&error_description=desc&id=id",
+		},
+		{
+			name:                "custom scheme, started with session.write",
+			redirectURL:         "myapp://return",
+			trustedRedirectURLs: true,
+			wantSuccess:         "myapp://return?id=id&token=token",
+			wantFailure:         "myapp://return?error=err&error_description=desc&id=id",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newIntent := func() *command.IDPIntentWriteModel {
+				wm := command.NewIDPIntentWriteModel("id", "instance", 0)
+				wm.SuccessURL, _ = url.Parse(tt.redirectURL)
+				wm.FailureURL, _ = url.Parse(tt.redirectURL)
+				wm.TrustedRedirectURLs = tt.trustedRedirectURLs
+				return wm
+			}
+			wantStatus := func(location string) int {
+				if location == "" {
+					return http.StatusBadRequest
+				}
+				return http.StatusFound
+			}
+			req := httptest.NewRequest("GET", "https://example.com/idps/callback", nil).WithContext(instanceCTX)
+
+			resp := httptest.NewRecorder()
+			redirectToSuccessURL(resp, req, newIntent(), "token", "")
+			assert.Equal(t, wantStatus(tt.wantSuccess), resp.Code)
+			assert.Equal(t, tt.wantSuccess, resp.Header().Get("Location"))
+			if tt.wantSuccess == "" {
+				assert.NotContains(t, resp.Body.String(), "token")
+			}
+
+			resp = httptest.NewRecorder()
+			redirectToFailureURL(resp, req, newIntent(), "err", "desc")
+			assert.Equal(t, wantStatus(tt.wantFailure), resp.Code)
+			assert.Equal(t, tt.wantFailure, resp.Header().Get("Location"))
+		})
+	}
+}
 
 func Test_redirectToSuccessURL(t *testing.T) {
 	type args struct {
@@ -58,7 +167,7 @@ func Test_redirectToSuccessURL(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest("GET", "http://example.com", nil)
+			req := httptest.NewRequest("GET", "http://example.com", nil).WithContext(instanceCTX)
 			resp := httptest.NewRecorder()
 
 			wm := command.NewIDPIntentWriteModel(tt.args.id, tt.args.id, tt.args.maxIdPIntentLifetime)
@@ -115,7 +224,7 @@ func Test_redirectToFailureURL(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest("GET", "http://example.com", nil)
+			req := httptest.NewRequest("GET", "http://example.com", nil).WithContext(instanceCTX)
 			resp := httptest.NewRecorder()
 
 			wm := command.NewIDPIntentWriteModel(tt.args.id, tt.args.id, tt.args.maxIdPIntentLifetime)
@@ -159,7 +268,7 @@ func Test_redirectToFailureURLErr(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest("GET", "http://example.com", nil)
+			req := httptest.NewRequest("GET", "http://example.com", nil).WithContext(instanceCTX)
 			resp := httptest.NewRecorder()
 
 			wm := command.NewIDPIntentWriteModel(tt.args.id, tt.args.id, tt.args.maxIdPIntentLifetime)

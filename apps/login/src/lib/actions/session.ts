@@ -13,6 +13,7 @@ import { isEnumerationProtected, loginSettingsLoader } from "@/lib/server/enumer
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHost, getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
+import { mailLinkRequestParams } from "@/lib/server/mail-request-proof";
 import { shouldEnforceMFA } from "@/lib/server/mfa-helper";
 import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
@@ -251,11 +252,11 @@ function pickSecondFactorChecks(checks?: Checks): Checks | undefined {
  * from the caller. Otherwise anyone could make ZITADEL send a genuine OTP email whose link points
  * to a host of their choice.
  */
-function bindChallengesToHost(
+async function bindChallengesToHost(
   challenges: RequestChallenges | undefined,
   hostWithProtocol: string,
   requestId?: string,
-): RequestChallenges | undefined {
+): Promise<RequestChallenges | undefined> {
   if (!challenges) {
     return undefined;
   }
@@ -268,11 +269,9 @@ function bindChallengesToHost(
 
   if (bound.otpEmail) {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    let urlTemplate = `${hostWithProtocol}${basePath}/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}`;
-
-    if (requestId) {
-      urlTemplate += `&requestId=${encodeURIComponent(requestId)}`;
-    }
+    const urlTemplate =
+      `${hostWithProtocol}${basePath}/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}` +
+      (await mailLinkRequestParams(requestId));
 
     bound.otpEmail = {
       ...bound.otpEmail,
@@ -307,7 +306,7 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     return { error: "Could not get host" }; // Technical error, maybe leave or translate if key exists
   }
 
-  const challenges = bindChallengesToHost(options.challenges, getPublicHostWithProtocol(_headers), requestId);
+  const challenges = await bindChallengesToHost(options.challenges, getPublicHostWithProtocol(_headers), requestId);
 
   let recentSession = sessionId
     ? await getSessionCookieById({ sessionId })
