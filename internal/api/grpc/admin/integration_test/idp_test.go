@@ -787,29 +787,32 @@ func Test_ListProviders(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Client.ListProviders(tt.ctx, tt.req)
-			if tt.wantErr != nil {
-				require.Error(t, err)
-				grpcStatus, ok := status.FromError(err)
-				require.True(t, ok)
-				assert.Equal(t, status.Code(tt.wantErr), grpcStatus.Code())
-				assert.Equal(t, status.Convert(tt.wantErr).Message(), grpcStatus.Message())
-				return
-			}
-			require.NoError(t, err)
-			assert.NotNil(t, got)
-			assert.Equal(t, tt.wantResp.GetDetails().GetTotalResult(), got.GetDetails().GetTotalResult())
-			gotByID := make(map[string]*idp_pb.Provider)
-			for _, p := range got.GetResult() {
-				gotByID[p.GetId()] = p
-			}
-			for _, want := range tt.wantResp.GetResult() {
-				actual, ok := gotByID[want.GetId()]
-				require.True(t, ok, "expected provider %s not found in results", want.GetId())
-				assert.Equal(t, want.GetDetails().GetCreationDate().AsTime(), actual.GetDetails().GetCreationDate().AsTime())
-				assert.Equal(t, Instance.ID(), actual.GetDetails().GetResourceOwner())
-				assertProvider(t, want, actual)
-			}
+			retryDuration, tick := integration.WaitForAndTickWithMaxDuration(tt.ctx, time.Minute)
+			require.EventuallyWithT(t, func(ct *assert.CollectT) {
+				got, err := Client.ListProviders(tt.ctx, tt.req)
+				if tt.wantErr != nil {
+					require.Error(ct, err)
+					grpcStatus, ok := status.FromError(err)
+					require.True(ct, ok)
+					assert.Equal(ct, status.Code(tt.wantErr), grpcStatus.Code())
+					assert.Equal(ct, status.Convert(tt.wantErr).Message(), grpcStatus.Message())
+					return
+				}
+				require.NoError(ct, err)
+				assert.NotNil(ct, got)
+				assert.Equal(ct, tt.wantResp.GetDetails().GetTotalResult(), got.GetDetails().GetTotalResult())
+				gotByID := make(map[string]*idp_pb.Provider)
+				for _, p := range got.GetResult() {
+					gotByID[p.GetId()] = p
+				}
+				for _, want := range tt.wantResp.GetResult() {
+					actual, ok := gotByID[want.GetId()]
+					require.True(ct, ok, "expected provider %s not found in results", want.GetId())
+					assert.Equal(ct, want.GetDetails().GetCreationDate().AsTime(), actual.GetDetails().GetCreationDate().AsTime())
+					assert.Equal(ct, Instance.ID(), actual.GetDetails().GetResourceOwner())
+					assertProvider(ct, want, actual)
+				}
+			}, retryDuration, tick, "timeout waiting for expected providers")
 		})
 	}
 }
@@ -879,7 +882,7 @@ func Test_DeleteZitadelProvider(t *testing.T) {
 	}
 }
 
-func assertProvider(t *testing.T, expected, actual *idp_pb.Provider) {
+func assertProvider(t assert.TestingT, expected, actual *idp_pb.Provider) {
 	assert.Equal(t, expected.GetId(), actual.GetId())
 	assert.Equal(t, expected.GetState(), actual.GetState())
 	assert.Equal(t, expected.GetName(), actual.GetName())
