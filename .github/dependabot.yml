@@ -8,8 +8,9 @@
 #   included, once one of its pull requests has been open 90 days with no one
 #   acting on any of them.
 #
-# The Dockerfiles have no entry: their floating tags (debian:latest,
-# node:24-alpine, ubi9/nodejs-24) only change at a major, which stays manual.
+# Most Dockerfiles have no entry: their floating tags (debian:latest,
+# node:24-alpine) only change at a major, which stays manual. The exception is
+# the login's FIPS image, whose base is pinned by digest.
 version: 2
 updates:
   # The whole pnpm workspace (pnpm-workspace.yaml): apps/*, console,
@@ -110,6 +111,21 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # The base image of the login's FIPS image (Dockerfile.fips). It is pinned by
+  # digest, so it gets its operating system security fixes only through these
+  # pull requests. The other Dockerfile in the folder has a floating tag that
+  # only changes at a major.
+  - package-ecosystem: docker
+    directory: /apps/login
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: chore
       include: scope

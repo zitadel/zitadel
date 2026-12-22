@@ -2,10 +2,8 @@ package projection
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
-	"fmt"
 
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	old_handler "github.com/zitadel/zitadel/internal/eventstore/handler"
 	"github.com/zitadel/zitadel/internal/eventstore/handler/v2"
@@ -107,7 +105,7 @@ func (hltp *hostedLoginTranslationProjection) reduceSet(e eventstore.Event) (*ha
 				handler.NewCol(HostedLoginTranslationSequenceCol, orgEvent.Sequence()),
 				handler.NewCol(HostedLoginTranslationLocaleCol, orgEvent.Language),
 				handler.NewCol(HostedLoginTranslationFileCol, orgEvent.Translation),
-				handler.NewCol(HostedLoginTranslationEtagCol, hltp.computeEtag(orgEvent.Translation)),
+				handler.NewCol(HostedLoginTranslationEtagCol, domain.HostedLoginTranslationEtag(orgEvent.Translation)),
 			},
 		), nil
 	case *instance.HostedLoginTranslationSetEvent:
@@ -129,16 +127,11 @@ func (hltp *hostedLoginTranslationProjection) reduceSet(e eventstore.Event) (*ha
 				handler.NewCol(HostedLoginTranslationSequenceCol, instanceEvent.Sequence()),
 				handler.NewCol(HostedLoginTranslationLocaleCol, instanceEvent.Language),
 				handler.NewCol(HostedLoginTranslationFileCol, instanceEvent.Translation),
-				handler.NewCol(HostedLoginTranslationEtagCol, hltp.computeEtag(instanceEvent.Translation)),
+				handler.NewCol(HostedLoginTranslationEtagCol, domain.HostedLoginTranslationEtag(instanceEvent.Translation)),
 			},
 		), nil
 	default:
 		return nil, zerrors.ThrowInvalidArgumentf(nil, "PROJE-AZshaa", "reduce.wrong.event.type %v", []eventstore.EventType{org.HostedLoginTranslationSet})
 	}
 
-}
-
-func (hltp *hostedLoginTranslationProjection) computeEtag(translation map[string]any) string {
-	hash := md5.Sum(fmt.Append(nil, translation))
-	return hex.EncodeToString(hash[:])
 }

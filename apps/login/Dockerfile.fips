@@ -1,6 +1,17 @@
-FROM registry.access.redhat.com/ubi9/nodejs-24
+# Pinned so that the OpenSSL FIPS provider only changes with a reviewed update. Dependabot proposes new digests.
+FROM registry.access.redhat.com/ubi9/nodejs-24:latest@sha256:ce95ff6e7015b767aab1be3345e7ad088f5ec4b1df3040b340bf5e04d2e6acc7
 USER root
 RUN update-crypto-policies --set FIPS
+# Fail the build if the base image has another provider version than the one validated by CMVP certificate #5573.
+# Before changing the version, check that it is listed on an active certificate:
+# https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5573
+RUN expected="3.0.7-cda111b5812c30d4"; \
+    providers="$(openssl list -providers -provider fips)"; \
+    if ! echo "$providers" | grep -qxF "    version: $expected"; then \
+        echo "OpenSSL FIPS provider $expected not found in the base image:" >&2; \
+        echo "$providers" >&2; \
+        exit 1; \
+    fi
 WORKDIR /app
 # If /.env-file/.env is mounted into the container, its variables are made available to the server before it starts up.
 RUN mkdir -p /.env-file && touch /.env-file/.env && chown -R 1001:0 /.env-file
