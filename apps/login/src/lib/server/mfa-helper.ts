@@ -89,16 +89,23 @@ export async function checkMFAFactors(
 
     // TODO: provide a way to setup passkeys on mfa page?
     return { redirect: `/mfa/set?` + params };
-    /* eslint-disable no-dupe-else-if -- TODO: this branch is unreachable, conditions overlap with the previous branch */
   } else if (
     loginSettings?.mfaInitSkipLifetime &&
     (loginSettings.mfaInitSkipLifetime.nanos > 0 || loginSettings.mfaInitSkipLifetime.seconds > 0) &&
+    (loginSettings?.secondFactors?.length ?? 0) > 0 &&
     !availableMultiFactors.length &&
+    // a registered passkey is inherently multi-factor, so MFA is already set up
+    !authMethods?.includes(AuthenticationMethodType.PASSKEY) &&
     session?.factors?.user?.id &&
-    shouldEnforceMFA(session, loginSettings)
+    !shouldEnforceMFA(session, loginSettings)
   ) {
-    /* eslint-enable no-dupe-else-if */
-    const userResponse = await getUserByID({ serviceConfig, userId: session.factors?.user?.id });
+    let userResponse: Awaited<ReturnType<typeof getUserByID>>;
+    try {
+      userResponse = await getUserByID({ serviceConfig, userId: session.factors?.user?.id });
+    } catch {
+      console.warn("[MFA] Failed to fetch user for MFA init skip check.");
+      return;
+    }
 
     const humanUser = userResponse?.user?.type.case === "human" ? userResponse?.user.type.value : undefined;
 
