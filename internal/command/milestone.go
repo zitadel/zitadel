@@ -14,7 +14,9 @@ import (
 type milestoneIndex int
 
 const (
-	milestoneIndexInstanceID milestoneIndex = iota
+	// The Postgres cache rejects 0 as index.
+	milestoneIndexUnspecified milestoneIndex = iota
+	milestoneIndexInstanceID
 )
 
 type MilestonesReached struct {

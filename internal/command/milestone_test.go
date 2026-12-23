@@ -3,16 +3,23 @@ package command
 import (
 	"context"
 	"io"
+	"os"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zitadel/logging" //nolint:staticcheck // deprecated, but required by cache.Config
 	"go.uber.org/mock/gomock"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/cache"
+	"github.com/zitadel/zitadel/internal/cache/connector"
 	"github.com/zitadel/zitadel/internal/cache/connector/gomap"
 	"github.com/zitadel/zitadel/internal/cache/connector/noop"
+	"github.com/zitadel/zitadel/internal/cache/connector/pg"
+	"github.com/zitadel/zitadel/internal/database/postgres"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/eventstore/repository/mock"
 	"github.com/zitadel/zitadel/internal/repository/milestone"
@@ -238,6 +245,58 @@ func TestCommands_GetMilestonesReached_invalidatedMeanwhile(t *testing.T) {
 		got, err = c.GetMilestonesReached(ctx)
 		require.NoError(t, err)
 		assert.True(t, got.ProjectCreated, "outdated milestones are still returned")
+	}
+}
+
+// The database has constraints on the cached keys, which the other connectors don't have.
+func TestCommands_GetMilestonesReached_postgresCache(t *testing.T) {
+	ctx := authz.WithInstanceID(context.Background(), "instanceID")
+	aggregate := milestone.NewAggregate(ctx)
+
+	config, cleanup := postgres.StartEmbedded()
+	t.Cleanup(cleanup)
+	pool, err := pgxpool.New(ctx, config.GetConnectionURL())
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	schema, err := os.ReadFile("../../cmd/setup/34/34_cache_schema.sql")
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, string(schema))
+	require.NoError(t, err)
+
+	caches, err := startCaches(ctx, connector.Connectors{
+		Config: connector.CachesConfig{
+			Milestones: &cache.Config{
+				Connector: cache.ConnectorPostgres,
+				MaxAge:    time.Hour,
+				Log:       &logging.Config{Level: "error"},
+			},
+		},
+		Postgres: &pg.Connector{PGXPool: pool},
+	})
+	require.NoError(t, err)
+	c := &Commands{
+		caches: caches,
+		eventstore: expectEventstore(
+			expectFilter(
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.InstanceCreated)),
+			),
+			expectFilter(
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.InstanceCreated)),
+				eventFromEventPusher(milestone.NewReachedEvent(ctx, aggregate, milestone.ProjectCreated)),
+			),
+		)(t),
+	}
+
+	for range 2 { // the second request must use the cache
+		got, err := c.GetMilestonesReached(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, &MilestonesReached{InstanceID: "instanceID", InstanceCreated: true}, got)
+	}
+	c.invalidateMilestoneCachePostCommit("instanceID")(ctx)
+	for range 2 {
+		got, err := c.GetMilestonesReached(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, &MilestonesReached{InstanceID: "instanceID", InstanceCreated: true, ProjectCreated: true}, got)
 	}
 }
 
