@@ -70,6 +70,29 @@ type Cache[I, K comparable, V Entry[I, K]] interface {
 	Truncate(ctx context.Context) error
 }
 
+// Lease is the permission to set an object that was loaded after a cache miss.
+// It is revoked by any invalidation, because the keys of an object are only known after it is loaded.
+// The zero value is not a valid lease.
+type Lease string
+
+// LeaseCache is a [Cache] which is shared by multiple processes.
+//
+// An object can change and be invalidated by another process while it is being loaded.
+// With a lease, the outdated object isn't set after that invalidation.
+type LeaseCache[I, K comparable, V Entry[I, K]] interface {
+	Cache[I, K, V]
+
+	// GetOrLease gets an object like Get.
+	// On a cache miss it returns a lease, which must be obtained before the object is loaded.
+	// The lease is empty if it could not be obtained.
+	GetOrLease(ctx context.Context, index I, key K) (value V, lease Lease, ok bool)
+
+	// SetWithLease sets an object like Set, unless the lease is empty or was revoked
+	// by a call to Invalidate or Truncate of any process.
+	// The check of the lease and the set are atomic with regard to these calls.
+	SetWithLease(ctx context.Context, value V, lease Lease)
+}
+
 // Entry contains a value of type `V` to be cached.
 //
 // `I` is the type by which indices are identified,

@@ -23,8 +23,14 @@ var (
 	createPartitionTmpl  = template.Must(template.New("create_partition").Parse(createPartitionQuery))
 	//go:embed set.sql
 	setQuery string
+	//go:embed set_with_lease.sql
+	setWithLeaseQuery string
 	//go:embed get.sql
 	getQuery string
+	//go:embed get_lease.sql
+	getLeaseQuery string
+	//go:embed revoke_lease.sql
+	revokeLeaseQuery string
 	//go:embed invalidate.sql
 	invalidateQuery string
 	//go:embed delete.sql
@@ -96,6 +102,30 @@ func (c *pgCache[I, K, V]) set(ctx context.Context, entry V) (err error) {
 	return nil
 }
 
+// SetWithLease implements [cache.LeaseCache].
+func (c *pgCache[I, K, V]) SetWithLease(ctx context.Context, entry V, lease cache.Lease) {
+	if lease == "" {
+		return
+	}
+	//nolint:errcheck
+	c.setWithLease(ctx, entry, lease)
+}
+
+func (c *pgCache[I, K, V]) setWithLease(ctx context.Context, entry V, lease cache.Lease) (err error) {
+	ctx, span := tracing.NewSpan(ctx)
+	defer func() { span.EndWithError(err) }()
+
+	keys := c.indexKeysFromEntry(entry)
+	c.logger.DebugContext(ctx, "pg cache set with lease", "index_key", keys)
+
+	_, err = c.connector.Exec(ctx, setWithLeaseQuery, c.purpose.String(), keys, entry, string(lease))
+	if err != nil {
+		c.logger.ErrorContext(ctx, "pg cache set with lease", "err", err)
+		return err
+	}
+	return nil
+}
+
 func (c *pgCache[I, K, V]) Get(ctx context.Context, index I, key K) (value V, ok bool) {
 	value, err := c.get(ctx, index, key)
 	if err == nil {
@@ -109,6 +139,33 @@ func (c *pgCache[I, K, V]) Get(ctx context.Context, index I, key K) (value V, ok
 	}
 	logger.ErrorContext(ctx, "pg cache get", "err", err)
 	return value, false
+}
+
+// GetOrLease implements [cache.LeaseCache].
+func (c *pgCache[I, K, V]) GetOrLease(ctx context.Context, index I, key K) (value V, lease cache.Lease, ok bool) {
+	value, ok = c.Get(ctx, index, key)
+	if ok {
+		return value, "", true
+	}
+	lease, err := c.getLease(ctx)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		c.logger.ErrorContext(ctx, "pg cache get lease", "err", err)
+	}
+	return value, lease, false
+}
+
+func (c *pgCache[I, K, V]) getLease(ctx context.Context) (lease cache.Lease, err error) {
+	ctx, span := tracing.NewSpan(ctx)
+	defer func() { span.EndWithError(err) }()
+
+	err = c.connector.QueryRow(ctx, getLeaseQuery, c.purpose.String()).Scan(&lease)
+	return lease, err
+}
+
+// revokeLease ensures that objects which are currently being loaded are not set afterwards.
+func (c *pgCache[I, K, V]) revokeLease(ctx context.Context) error {
+	_, err := c.connector.Exec(ctx, revokeLeaseQuery, c.purpose.String())
+	return err
 }
 
 func (c *pgCache[I, K, V]) get(ctx context.Context, index I, key K) (value V, err error) {
@@ -133,6 +190,9 @@ func (c *pgCache[I, K, V]) Invalidate(ctx context.Context, index I, keys ...K) (
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
+	if err = c.revokeLease(ctx); err != nil {
+		return err
+	}
 	versionedKeys := c.versionedKeys(keys)
 	_, err = c.connector.Exec(ctx, invalidateQuery, c.purpose.String(), index, versionedKeys)
 	c.logger.DebugContext(ctx, "pg cache invalidate", "index", index, "keys", keys)
@@ -162,6 +222,9 @@ func (c *pgCache[I, K, V]) Truncate(ctx context.Context) (err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
+	if err = c.revokeLease(ctx); err != nil {
+		return err
+	}
 	_, err = c.connector.Exec(ctx, truncateQuery, c.purpose.String())
 	c.logger.DebugContext(ctx, "pg cache truncate")
 	return err

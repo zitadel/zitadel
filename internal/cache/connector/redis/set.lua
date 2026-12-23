@@ -1,8 +1,14 @@
--- KEYS: [1]: object_id; [>1]: index keys.
+-- KEYS: [1]: object_id; [2]: lease key; [>2]: index keys.
 local object_id = KEYS[1]
 local object = ARGV[2]
 local usage_lifetime = tonumber(ARGV[3]) -- usage based lifetime in seconds
 local max_age = tonumber(ARGV[4]) -- max age liftime in seconds
+local lease = ARGV[5] -- empty to set the object unconditionally
+
+if lease ~= "" and redis.call("GET", KEYS[2]) ~= lease then
+    -- an object was invalidated since the lease was obtained, this one may be outdated
+    return
+end
 
 redis.call("HSET", object_id,"object", object)
 if usage_lifetime > 0 then
@@ -31,7 +37,7 @@ end
 
 local n = #KEYS
 local setKey = keySetKey(object_id)
-for i = 2, n do -- offset to the second element to skip object_id
+for i = 3, n do -- offset to the third element to skip object_id and the lease key
     redis.call("SADD", setKey, KEYS[i]) -- set of all keys used for housekeeping
     if keys_ttl > 0 then
         redis.call("SET", KEYS[i], object_id, "EX", keys_ttl) -- key to object_id mapping

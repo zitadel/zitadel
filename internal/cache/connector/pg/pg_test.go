@@ -271,6 +271,29 @@ func Test_pgCache_Get(t *testing.T) {
 	}
 }
 
+func Test_pgCache_GetOrLease_error(t *testing.T) {
+	c, pool := prepareCache(t, cache.Config{})
+	defer pool.Close()
+	pool.ExpectQuery(regexp.QuoteMeta(getQuery)).
+		WithArgs(cachePurpose.String(), testIndexID, "VERSION:id1", time.Duration(0), time.Duration(0)).
+		WillReturnError(pgx.ErrNoRows)
+	pool.ExpectQuery(regexp.QuoteMeta(getLeaseQuery)).
+		WithArgs(cachePurpose.String()).
+		WillReturnError(pgx.ErrTxClosed)
+
+	_, lease, ok := c.(cache.LeaseCache[testIndex, string, *testObject]).GetOrLease(context.Background(), testIndexID, "id1")
+	assert.False(t, ok)
+	assert.Empty(t, lease)
+	assert.NoError(t, pool.ExpectationsWereMet())
+}
+
+func Test_pgCache_SetWithLease_emptyLease(t *testing.T) {
+	c, pool := prepareCache(t, cache.Config{})
+	defer pool.Close()
+	c.(cache.LeaseCache[testIndex, string, *testObject]).SetWithLease(context.Background(), &testObject{ID: "id1"}, "")
+	assert.NoError(t, pool.ExpectationsWereMet(), "nothing must be executed")
+}
+
 func Test_pgCache_Invalidate(t *testing.T) {
 	queryExpect := regexp.QuoteMeta(invalidateQuery)
 	type args struct {
@@ -285,6 +308,19 @@ func Test_pgCache_Invalidate(t *testing.T) {
 		wantErr error
 	}{
 		{
+			name: "revoke lease error",
+			args: args{
+				index: testIndexID,
+				keys:  []string{"id1", "id2"},
+			},
+			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnError(pgx.ErrTxClosed)
+			},
+			wantErr: pgx.ErrTxClosed,
+		},
+		{
 			name: "error",
 			config: cache.Config{
 				MaxAge:     0,
@@ -295,6 +331,9 @@ func Test_pgCache_Invalidate(t *testing.T) {
 				keys:  []string{"id1", "id2"},
 			},
 			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
 				pci.ExpectExec(queryExpect).
 					WithArgs(cachePurpose.String(), testIndexID, []string{"VERSION:id1", "VERSION:id2"}).
 					WillReturnError(pgx.ErrTxClosed)
@@ -312,6 +351,9 @@ func Test_pgCache_Invalidate(t *testing.T) {
 				keys:  []string{"id1", "id2"},
 			},
 			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
 				pci.ExpectExec(queryExpect).
 					WithArgs(cachePurpose.String(), testIndexID, []string{"VERSION:id1", "VERSION:id2"}).
 					WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -453,12 +495,24 @@ func Test_pgCache_Truncate(t *testing.T) {
 		wantErr error
 	}{
 		{
+			name: "revoke lease error",
+			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnError(pgx.ErrTxClosed)
+			},
+			wantErr: pgx.ErrTxClosed,
+		},
+		{
 			name: "error",
 			config: cache.Config{
 				MaxAge:     0,
 				LastUseAge: 0,
 			},
 			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
 				pci.ExpectExec(queryExpect).
 					WithArgs(cachePurpose.String()).
 					WillReturnError(pgx.ErrTxClosed)
@@ -472,6 +526,9 @@ func Test_pgCache_Truncate(t *testing.T) {
 				LastUseAge: time.Second,
 			},
 			expect: func(pci pgxmock.PgxCommonIface) {
+				pci.ExpectExec(regexp.QuoteMeta(revokeLeaseQuery)).
+					WithArgs(cachePurpose.String()).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
 				pci.ExpectExec(queryExpect).
 					WithArgs(cachePurpose.String()).
 					WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -505,11 +562,13 @@ for values in ('authz_instance');
 `
 )
 
+var testLogConfig = &logging.Config{
+	Level:     "debug",
+	AddSource: true,
+}
+
 func prepareCache(t *testing.T, conf cache.Config) (cache.PrunerCache[testIndex, string, *testObject], pgxmock.PgxPoolIface) {
-	conf.Log = &logging.Config{
-		Level:     "debug",
-		AddSource: true,
-	}
+	conf.Log = testLogConfig
 	pool, err := pgxmock.NewPool()
 	require.NoError(t, err)
 

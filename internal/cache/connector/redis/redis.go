@@ -28,14 +28,21 @@ var (
 	setScript string
 	//go:embed get.lua
 	getScript string
+	//go:embed get_or_lease.lua
+	getOrLeaseScript string
 	//go:embed invalidate.lua
 	invalidateScript string
 
 	// Don't mind the creative "import"
 	setParsed        = redis.NewScript(strings.Join([]string{selectComponent, utilComponent, setScript}, "\n"))
 	getParsed        = redis.NewScript(strings.Join([]string{selectComponent, utilComponent, removeComponent, getScript}, "\n"))
+	getOrLeaseParsed = redis.NewScript(strings.Join([]string{selectComponent, utilComponent, removeComponent, "local function get()", getScript, "end", getOrLeaseScript}, "\n"))
 	invalidateParsed = redis.NewScript(strings.Join([]string{selectComponent, utilComponent, removeComponent, invalidateScript}, "\n"))
 )
+
+// leaseTTL limits how long a load can take for its object to be cached.
+// It also removes the lease of versions which are no longer in use.
+const leaseTTL = time.Minute
 
 type redisCache[I, K comparable, V cache.Entry[I, K]] struct {
 	db             int
@@ -59,18 +66,29 @@ func NewCache[I, K comparable, V cache.Entry[I, K]](config cache.Config, zitadel
 }
 
 func (c *redisCache[I, K, V]) Set(ctx context.Context, value V) {
-	if _, err := c.set(ctx, value); err != nil {
+	if _, err := c.set(ctx, value, ""); err != nil {
 		c.logger.ErrorContext(ctx, "redis cache set", "err", err)
 	}
 }
 
-func (c *redisCache[I, K, V]) set(ctx context.Context, value V) (objectID string, err error) {
+// SetWithLease implements [cache.LeaseCache].
+func (c *redisCache[I, K, V]) SetWithLease(ctx context.Context, value V, lease cache.Lease) {
+	if lease == "" {
+		return
+	}
+	if _, err := c.set(ctx, value, lease); err != nil {
+		c.logger.ErrorContext(ctx, "redis cache set with lease", "err", err)
+	}
+}
+
+// set the object if the lease is valid, or unconditionally if it is empty.
+func (c *redisCache[I, K, V]) set(ctx context.Context, value V, lease cache.Lease) (objectID string, err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
 	// Internal ID used for the object
 	objectID = uuid.NewString()
-	keys := []string{objectID}
+	keys := []string{objectID, c.leaseKey()}
 	// flatten the secondary keys
 	for _, index := range c.indices {
 		keys = append(keys, c.redisIndexKeys(index, value.Keys(index)...)...)
@@ -85,6 +103,7 @@ func (c *redisCache[I, K, V]) set(ctx context.Context, value V) (objectID string
 		buf.String(),                           // object
 		int64(c.config.LastUseAge/time.Second), // usage_lifetime
 		int64(c.config.MaxAge/time.Second),     // max_age,
+		string(lease),                          // lease
 	).Err()
 	// redis.Nil is always returned because the script doesn't have a return value.
 	if err != nil && !errors.Is(err, redis.Nil) {
@@ -125,6 +144,40 @@ func (c *redisCache[I, K, V]) Get(ctx context.Context, index I, key K) (value V,
 	return value, true
 }
 
+// GetOrLease implements [cache.LeaseCache].
+func (c *redisCache[I, K, V]) GetOrLease(ctx context.Context, index I, key K) (value V, lease cache.Lease, ok bool) {
+	var err error
+	ctx, span := tracing.NewSpan(ctx)
+	defer func() { span.EndWithError(err) }()
+
+	logger := c.logger.With("index", index, "key", key)
+	result, err := getOrLeaseParsed.Run(ctx, c.connector, append(c.redisIndexKeys(index, key), c.leaseKey()),
+		c.db,                        // DB namespace
+		uuid.NewString(),            // new_lease
+		int64(leaseTTL/time.Second), // lease_ttl
+	).Slice()
+	if err != nil {
+		logger.ErrorContext(ctx, "redis cache get or lease", "err", err)
+		return value, "", false
+	}
+	if len(result) == 2 {
+		logger.InfoContext(ctx, "redis cache miss")
+		token, _ := result[1].(string)
+		return value, cache.Lease(token), false
+	}
+	data, _ := result[0].(string)
+	err = json.NewDecoder(strings.NewReader(data)).Decode(&value)
+	if err != nil {
+		logger.ErrorContext(ctx, "redis cache get or lease", "err", fmt.Errorf("decode: %w", err))
+		// There is no lease to replace the object, so it must be removed for the next request.
+		if invalidateErr := c.Invalidate(ctx, index, key); invalidateErr != nil {
+			logger.ErrorContext(ctx, "redis cache invalidate", "err", invalidateErr)
+		}
+		return value, "", false
+	}
+	return value, "", true
+}
+
 func (c *redisCache[I, K, V]) Invalidate(ctx context.Context, index I, key ...K) (err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
@@ -132,7 +185,8 @@ func (c *redisCache[I, K, V]) Invalidate(ctx context.Context, index I, key ...K)
 	if len(key) == 0 {
 		return nil
 	}
-	err = invalidateParsed.Run(ctx, c.connector, c.redisIndexKeys(index, key...), c.db).Err()
+	keys := append([]string{c.leaseKey()}, c.redisIndexKeys(index, key...)...)
+	err = invalidateParsed.Run(ctx, c.connector, keys, c.db).Err()
 	// redis.Nil is always returned because the script doesn't have a return value.
 	if err != nil && !errors.Is(err, redis.Nil) {
 		return err
@@ -163,6 +217,12 @@ func (c *redisCache[I, K, V]) Truncate(ctx context.Context) (err error) {
 	pipe.FlushDB(ctx)
 	_, err = pipe.Exec(ctx)
 	return err
+}
+
+// leaseKey returns the redis key of the current lease.
+// It is shared by all objects of the cache.
+func (c *redisCache[I, K, V]) leaseKey() string {
+	return c.zitadelVersion + ":lease"
 }
 
 func (c *redisCache[I, K, V]) redisIndexKeys(index I, keys ...K) []string {

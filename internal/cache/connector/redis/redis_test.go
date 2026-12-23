@@ -166,7 +166,7 @@ func Test_redisCache_set(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c, server := prepareCache(t, tt.config)
 			rc := c.(*redisCache[testIndex, string, *testObject])
-			objectID, err := rc.set(tt.args.ctx, tt.args.value)
+			objectID, err := rc.set(tt.args.ctx, tt.args.value, "")
 			require.ErrorIs(t, err, tt.wantErr)
 			t.Log(rc.connector.HGetAll(context.Background(), objectID))
 			tt.assertions(t, server, objectID)
@@ -862,11 +862,13 @@ func assertKeysTTL(t *testing.T, s *miniredis.Miniredis, objectID string, ttl ti
 	}
 }
 
+var testLogConfig = &logging.Config{
+	Level:     "debug",
+	AddSource: true,
+}
+
 func prepareCache(t *testing.T, conf cache.Config, options ...func(*Config)) (cache.Cache[testIndex, string, *testObject], *miniredis.Miniredis) {
-	conf.Log = &logging.Config{
-		Level:     "debug",
-		AddSource: true,
-	}
+	conf.Log = testLogConfig
 	server := miniredis.RunT(t)
 	server.Select(testDB)
 

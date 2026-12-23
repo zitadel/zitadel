@@ -14,7 +14,9 @@ import (
 type milestoneIndex int
 
 const (
-	milestoneIndexInstanceID milestoneIndex = iota
+	// The Postgres cache rejects 0 as index.
+	milestoneIndexUnspecified milestoneIndex = iota
+	milestoneIndexInstanceID
 )
 
 type MilestonesReached struct {
@@ -37,24 +39,9 @@ func (m *MilestonesReached) complete() bool {
 }
 
 // GetMilestonesReached finds the milestone state for the current instance.
+// If the milestones are complete, the instance ID is stored in milestonesCompleted,
+// so they are neither queried nor obtained from the cache again.
 func (c *Commands) GetMilestonesReached(ctx context.Context) (*MilestonesReached, error) {
-	milestones, ok := c.getCachedMilestonesReached(ctx)
-	if ok {
-		return milestones, nil
-	}
-	model := NewMilestonesReachedWriteModel(authz.GetInstance(ctx).InstanceID())
-	if err := c.eventstore.FilterToQueryReducer(ctx, model); err != nil {
-		return nil, err
-	}
-	milestones = &model.MilestonesReached
-	c.setCachedMilestonesReached(ctx, milestones)
-	return milestones, nil
-}
-
-// getCachedMilestonesReached checks for milestone completeness on an instance and returns a filled
-// [MilestonesReached] object.
-// Otherwise it looks for the object in the milestone cache.
-func (c *Commands) getCachedMilestonesReached(ctx context.Context) (*MilestonesReached, bool) {
 	instanceID := authz.GetInstance(ctx).InstanceID()
 	if _, ok := c.milestonesCompleted.Load(instanceID); ok {
 		return &MilestonesReached{
@@ -65,19 +52,22 @@ func (c *Commands) getCachedMilestonesReached(ctx context.Context) (*MilestonesR
 			ApplicationCreated:                   true,
 			AuthenticationSucceededOnApplication: true,
 			InstanceDeleted:                      false,
-		}, ok
+		}, nil
 	}
-	return c.caches.milestones.Get(ctx, milestoneIndexInstanceID, instanceID)
-}
-
-// setCachedMilestonesReached stores the current milestones state in the milestones cache.
-// If the milestones are complete, the instance ID is stored in milestonesCompleted instead.
-func (c *Commands) setCachedMilestonesReached(ctx context.Context, milestones *MilestonesReached) {
+	milestones, err := c.caches.milestones.Get(ctx, milestoneIndexInstanceID, instanceID, func(ctx context.Context) (*MilestonesReached, error) {
+		model := NewMilestonesReachedWriteModel(instanceID)
+		if err := c.eventstore.FilterToQueryReducer(ctx, model); err != nil {
+			return nil, err
+		}
+		return &model.MilestonesReached, nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	if milestones.complete() {
-		c.milestonesCompleted.Store(milestones.InstanceID, struct{}{})
-		return
+		c.milestonesCompleted.Store(instanceID, struct{}{})
 	}
-	c.caches.milestones.Set(ctx, milestones)
+	return milestones, nil
 }
 
 // Keys implements cache.Entry
