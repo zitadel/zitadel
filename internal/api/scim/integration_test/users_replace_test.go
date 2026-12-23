@@ -56,9 +56,11 @@ func TestReplaceUser(t *testing.T) {
 			want: &resources.ScimUser{
 				UserName: "acmeUser1-minimal-replaced",
 				Name: &resources.ScimUserName{
+					Formatted:  "Bethany-replaced Ross-replaced",
 					FamilyName: "Ross-replaced",
 					GivenName:  "Bethany-replaced",
 				},
+				DisplayName: "Bethany-replaced Ross-replaced",
 				Emails: []*resources.ScimEmail{
 					{
 						Value:   "user1-minimal-replaced@example.com",
