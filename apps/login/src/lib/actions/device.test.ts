@@ -13,6 +13,7 @@ vi.mock("@/lib/server/cookies", () => ({
 vi.mock("@/lib/server/session", () => ({
   getSessionValidity: vi.fn(),
   getPendingPasswordChange: vi.fn(),
+  getPendingSecondFactor: vi.fn(),
   loadSession: vi.fn(),
 }));
 
