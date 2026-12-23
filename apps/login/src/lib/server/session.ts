@@ -8,7 +8,7 @@ import {
   SessionCookieMiss,
 } from "@/lib/server/cookies";
 import { createLogger } from "@/lib/server/logger";
-import { hasRecentlyPassedRequiredSecondFactor } from "@/lib/server/mfa-helper";
+import { checkMFAFactors, hasRecentlyPassedRequiredSecondFactor } from "@/lib/server/mfa-helper";
 import { loadPasswordChangeState } from "@/lib/server/password-change";
 import { checkPasswordChangeRequired, shouldEnforceMFA } from "@/lib/server/verify-helper";
 import {
@@ -377,6 +377,40 @@ export async function getPendingPasswordChange({
     undefined,
     requestId,
   );
+}
+
+/**
+ * Returns the second factor step of a session that has a verified first factor and only lacks the
+ * second one, the same step the sign-in itself continues with. Undefined for any other session.
+ */
+export async function getPendingSecondFactor({
+  serviceConfig,
+  session,
+  requestId,
+}: {
+  serviceConfig: ServiceConfig;
+  session: Session;
+  requestId?: string;
+}): Promise<{ redirect: string } | undefined> {
+  const user = session.factors?.user;
+  // also covers an expired session: it can no longer be updated with a second factor
+  if (!user || !hasVerifiedPrimaryFactor(session).valid) {
+    return undefined;
+  }
+
+  const [loginSettings, { authMethodTypes }] = await Promise.all([
+    getLoginSettings({ serviceConfig, organization: user.organizationId }),
+    listAuthenticationMethodTypes({ serviceConfig, userId: user.id }),
+  ]);
+
+  // The same rule as getSessionValidity: one of the user's own second factors, or any if there are none.
+  // If it is met, the session is invalid for another reason, and asking again would lead back here.
+  const userSecondFactors = (authMethodTypes ?? []).filter((method) => SECOND_FACTOR_METHODS.includes(method));
+  if (hasVerifiedSecondFactor(session, userSecondFactors.length ? userSecondFactors : SECOND_FACTOR_METHODS)) {
+    return undefined;
+  }
+
+  return checkMFAFactors(serviceConfig, session, loginSettings, authMethodTypes ?? [], undefined, requestId);
 }
 
 /**
