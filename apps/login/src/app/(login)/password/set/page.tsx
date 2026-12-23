@@ -36,7 +36,7 @@ export default async function Page(props: { searchParams: Promise<Record<string 
   });
   const searchParams: typeof rawSearchParams = { ...rawSearchParams, requestId };
 
-  let { userId, loginName, organization, code, initial } = searchParams;
+  let { userId, loginName, organization, code, initial, codeSent } = searchParams;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
@@ -141,6 +141,7 @@ export default async function Page(props: { searchParams: Promise<Record<string 
             defaultOrganization={defaultOrganization}
             passwordComplexitySettings={passwordComplexity}
             codeRequired={!(initial === "true")}
+            codeSent={codeSent === "true"}
           />
         ) : (
           <div className="py-4">
