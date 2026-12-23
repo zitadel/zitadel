@@ -158,7 +158,18 @@ func (s *Server) DeviceAuthorization(ctx context.Context, r *op.ClientRequest[oi
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
-	return s.LegacyServer.DeviceAuthorization(ctx, r)
+	resp, err := s.LegacyServer.DeviceAuthorization(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	// The library points to the device page of the login v1.
+	if data, ok := resp.Data.(*oidc.DeviceAuthorizationResponse); ok {
+		uri, complete := deviceVerificationURIs(op.IssuerFromContext(ctx), authz.GetFeatures(ctx).LoginV2, s.defaultLoginURLV2, data.UserCode)
+		if uri != "" {
+			data.VerificationURI, data.VerificationURIComplete = uri, complete
+		}
+	}
+	return resp, nil
 }
 
 func (s *Server) Revocation(ctx context.Context, r *op.ClientRequest[oidc.RevocationRequest]) (_ *op.Response, err error) {
