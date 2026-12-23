@@ -20,6 +20,7 @@ type Config struct {
 	Instrumentation instrumentation.Config
 	Log             *old_logging.Config
 	Port            uint16
+	ListenAddress   string
 	TLS             network.TLS
 }
 
