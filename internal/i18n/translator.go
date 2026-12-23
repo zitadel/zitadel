@@ -3,6 +3,7 @@ package i18n
 import (
 	"context"
 	"net/http"
+	"slices"
 
 	"github.com/grpc-ecosystem/go-grpc-middleware/util/metautils"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
@@ -121,6 +122,9 @@ func (t *Translator) localizerFromCtx(ctx context.Context) *i18n.Localizer {
 }
 
 func (t *Translator) localizer(langs ...string) *i18n.Localizer {
+	langs = slices.DeleteFunc(slices.Clone(langs), func(lang string) bool {
+		return lang == language.Und.String()
+	})
 	return i18n.NewLocalizer(t.bundle, langs...)
 }
 
