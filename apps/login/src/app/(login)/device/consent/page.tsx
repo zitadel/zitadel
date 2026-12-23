@@ -89,7 +89,9 @@ export default async function Page(props: { searchParams: Promise<Record<string 
         <UserAvatar
           loginName={sessionFactors.factors?.user?.loginName}
           displayName={sessionFactors.factors?.user?.displayName}
-          showDropdown={false}
+          showDropdown
+          // no organization: the picker would only list, and add, accounts of this user's organization
+          searchParams={{ requestId }}
         />
       </div>
 
