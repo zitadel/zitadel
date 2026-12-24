@@ -1565,7 +1565,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       }
     },
     "SMTP": {
@@ -1814,7 +1815,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       },
       "KEYS": {
         "emailVerificationDoneText": "E-mail verificatie voltooid",
@@ -2833,7 +2835,8 @@
     "ro": "Română",
     "tr": "Türkçe",
     "uk": "Українська",
-    "ar": "العربية"
+    "ar": "العربية",
+    "az": "Azərbaycanca"
   },
   "MEMBER": {
     "ADD": "Voeg een Beheerder toe",

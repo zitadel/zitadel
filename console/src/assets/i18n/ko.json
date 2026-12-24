@@ -1564,7 +1564,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       }
     },
     "SMTP": {
@@ -1813,7 +1814,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       },
       "KEYS": {
         "emailVerificationDoneText": "이메일 인증 완료",
@@ -2835,7 +2837,8 @@
     "ro": "Română",
     "tr": "Türkçe",
     "uk": "Українська",
-    "ar": "العربية"
+    "ar": "العربية",
+    "az": "Azərbaycanca"
   },
   "MEMBER": {
     "ADD": "관리자 추가",

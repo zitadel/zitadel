@@ -1566,7 +1566,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       }
     },
     "SMTP": {
@@ -1815,7 +1816,8 @@
         "ro": "Română",
         "tr": "Türkçe",
         "uk": "Українська",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       },
       "KEYS": {
         "emailVerificationDoneText": "Verificación de email realizada",
@@ -2811,7 +2813,8 @@
     "ro": "Română",
     "tr": "Türkçe",
     "uk": "Українська",
-    "ar": "العربية"
+    "ar": "العربية",
+    "az": "Azərbaycanca"
   },
   "MEMBER": {
     "ADD": "Añadir un Administrador",

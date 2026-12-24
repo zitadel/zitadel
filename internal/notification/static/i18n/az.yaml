@@ -1,0 +1,67 @@
+InitCode:
+  Title: İstifadəçinin işə salınması
+  PreHeader: İstifadəçinin işə salınması
+  Subject: İstifadəçinin işə salınması
+  Greeting: Salam {{.DisplayName}},
+  Text: Bu istifadəçi yaradıldı. Daxil olmaq üçün {{.PreferredLoginName}} istifadəçi adından istifadə edin. İşə salma prosesini tamamlamaq üçün aşağıdakı düyməyə klikləyin. (Kod {{.Code}}) Bu məktubu siz tələb etməmisinizsə, nəzərə almayın.
+  ButtonText: İşə salmanı tamamla
+PasswordReset:
+  Title: Şifrəni sıfırla
+  PreHeader: Şifrəni sıfırla
+  Subject: Şifrəni sıfırla
+  Greeting: Salam {{.DisplayName}},
+  Text: Şifrə sıfırlama sorğusu aldıq. Şifrənizi sıfırlamaq üçün aşağıdakı düyməni istifadə edin. (Kod {{.Code}}) Bu sorğunu siz etməmisinizsə, bu məktubu nəzərə almayın.
+  ButtonText: Şifrəni sıfırla
+VerifyEmail:
+  Title: E-poçtu təsdiqlə
+  PreHeader: E-poçtu təsdiqlə
+  Subject: E-poçtu təsdiqlə
+  Greeting: Salam {{.DisplayName}},
+  Text: Yeni e-poçt ünvanı əlavə edildi. E-poçtunuzu təsdiqləmək üçün aşağıdakı düyməni istifadə edin. (Kod {{.Code}}) Yeni e-poçt əlavə etməmisinizsə, bu məktubu nəzərə almayın.
+  ButtonText: E-poçtu təsdiqlə
+VerifyPhone:
+  Title: Telefonu təsdiqlə
+  PreHeader: Telefonu təsdiqlə
+  Subject: Telefonu təsdiqlə
+  Greeting: Salam {{.DisplayName}},
+  Text: 'Yeni telefon nömrəsi əlavə edildi. Onu təsdiqləmək üçün aşağıdakı koddan istifadə edin: {{.Code}}'
+  ButtonText: Telefonu təsdiqlə
+VerifyEmailOTP:
+  Title: OTP-ni təsdiqlə
+  PreHeader: OTP-ni təsdiqlə
+  Subject: OTP-ni təsdiqlə
+  Greeting: Salam {{.DisplayName}},
+  Text: Autentifikasiya üçün növbəti beş dəqiqə ərzində {{.OTP}} OTP kodundan istifadə edin və ya "Autentifikasiya et" düyməsinə klikləyin.
+  ButtonText: Autentifikasiya et
+VerifySMSOTP:
+  Text: '{{.OTP}} {{ .Domain }} üçün OTP kodunuzdur. Növbəti {{.Expiry}} ərzində istifadə edin.
+
+    @{{.Domain}} #{{.OTP}}'
+DomainClaimed:
+  Title: Domen tələb olunub
+  PreHeader: E-poçtu / istifadəçi adını dəyiş
+  Subject: Domen tələb olunub
+  Greeting: Salam {{.DisplayName}},
+  Text: '{{.Domain}} domeni bir təşkilat tərəfindən tələb olunub. Cari istifadəçiniz {{.Username}} bu təşkilata aid deyil. Buna görə də daxil olduqda e-poçt ünvanınızı dəyişməlisiniz. Bu giriş üçün sizə müvəqqəti istifadəçi adı ({{.TempUsername}}) yaradıldı.'
+  ButtonText: Giriş
+PasswordlessRegistration:
+  Title: Keçid açarı ilə girişi əlavə et
+  PreHeader: Keçid açarı ilə girişi əlavə et
+  Subject: Keçid açarı ilə girişi əlavə et
+  Greeting: Salam {{.DisplayName}},
+  Text: Keçid açarı ilə giriş üçün token əlavə etmək xahişi aldıq. Tokeninizi və ya cihazınızı əlavə etmək üçün aşağıdakı düymədən istifadə edin.
+  ButtonText: Keçid açarı ilə girişi əlavə et
+PasswordChange:
+  Title: İstifadəçinin şifrəsi dəyişdirildi
+  PreHeader: Şifrəni dəyişdir
+  Subject: İstifadəçinin şifrəsi dəyişdirildi
+  Greeting: Salam {{.DisplayName}},
+  Text: İstifadəçinizin şifrəsi dəyişdirildi. Bu dəyişikliyi siz etməmisinizsə, şifrənizi dərhal sıfırlamağınız tövsiyə olunur.
+  ButtonText: Giriş
+InviteUser:
+  Title: '{{.ApplicationName}} üçün dəvət'
+  PreHeader: '{{.ApplicationName}} üçün dəvət'
+  Subject: '{{.ApplicationName}} üçün dəvət'
+  Greeting: Salam {{.DisplayName}},
+  Text: İstifadəçiniz {{.ApplicationName}} üçün dəvət edildi. Dəvət prosesini tamamlamaq üçün aşağıdakı düyməyə klikləyin. Bu məktubu siz tələb etməmisinizsə, nəzərə almayın.
+  ButtonText: Dəvəti qəbul et
