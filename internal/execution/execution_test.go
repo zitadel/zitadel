@@ -18,6 +18,9 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/baggage"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -134,6 +137,39 @@ func Test_Call(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Call_traceContext(t *testing.T) {
+	sc := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID:    trace.TraceID{0x4b, 0xf9, 0x2f, 0x35, 0x77, 0xb3, 0x4d, 0xa6, 0xa3, 0xce, 0x92, 0x9d, 0x0e, 0x0e, 0x47, 0x36},
+		SpanID:     trace.SpanID{0x00, 0xf0, 0x67, 0xaa, 0x0b, 0xa9, 0x02, 0xb7},
+		TraceFlags: trace.FlagsSampled,
+		TraceState: func() trace.TraceState { ts, _ := trace.ParseTraceState("vendor=value"); return ts }(),
+		Remote:     true,
+	})
+	member, err := baggage.NewMember("user", "secret")
+	require.NoError(t, err)
+	bag, err := baggage.New(member)
+	require.NoError(t, err)
+	ctx := baggage.ContextWithBaggage(trace.ContextWithRemoteSpanContext(context.Background(), sc), bag)
+
+	var header http.Header
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header = r.Header.Clone()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+
+	_, err = execution.Call(ctx, server.URL, time.Minute, []byte("{}"), "", http.DefaultClient)
+	require.NoError(t, err)
+
+	got := propagation.TraceContext{}.Extract(context.Background(), propagation.HeaderCarrier(header))
+	gotSC := trace.SpanContextFromContext(got)
+	assert.Equal(t, sc.TraceID(), gotSC.TraceID())
+	assert.True(t, gotSC.IsSampled())
+	assert.Equal(t, "vendor=value", header.Get("tracestate"))
+	assert.Empty(t, header.Get("baggage"))
 }
 
 func Test_CallTarget(t *testing.T) {
