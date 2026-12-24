@@ -8,6 +8,7 @@
       "title": "Konten",
       "description": "Wählen Sie das Konto aus, das Sie verwenden möchten.",
       "addAnother": "Ein weiteres Konto hinzufügen",
+      "switchAccount": "Konto wechseln",
       "noResults": "Keine Konten gefunden",
       "verified": "verifiziert",
       "expired": "abgelaufen"
@@ -494,6 +495,7 @@
       "title": "Accounts",
       "description": "Select the account you want to use.",
       "addAnother": "Add another account",
+      "switchAccount": "Switch account",
       "noResults": "No accounts found",
       "verified": "verified",
       "expired": "expired"
@@ -980,6 +982,7 @@
       "title": "Cuentas",
       "description": "Seleccione la cuenta que desea utilizar.",
       "addAnother": "Agregar otra cuenta",
+      "switchAccount": "Cambiar de cuenta",
       "noResults": "No se encontraron cuentas",
       "verified": "verificado",
       "expired": "expirado"
@@ -1466,6 +1469,7 @@
       "title": "Account",
       "description": "Seleziona l'account che vuoi utilizzare.",
       "addAnother": "Aggiungi un altro account",
+      "switchAccount": "Cambia account",
       "noResults": "Nessun account trovato",
       "verified": "verificato",
       "expired": "scaduto"
@@ -1952,6 +1956,7 @@
       "title": "Accounts",
       "description": "Selecteer het account dat je wilt gebruiken.",
       "addAnother": "Nog een account toevoegen",
+      "switchAccount": "Ander account kiezen",
       "noResults": "Geen accounts gevonden",
       "verified": "geverifieerd",
       "expired": "verlopen"
@@ -2438,6 +2443,7 @@
       "title": "Konta",
       "description": "Wybierz konto, którego chcesz użyć.",
       "addAnother": "Dodaj kolejne konto",
+      "switchAccount": "Zmień konto",
       "noResults": "Nie znaleziono kont",
       "verified": "zweryfikowany",
       "expired": "wygasł"
@@ -2924,6 +2930,7 @@
       "title": "Аккаунты",
       "description": "Выберите аккаунт, который хотите использовать.",
       "addAnother": "Добавить другой аккаунт",
+      "switchAccount": "Сменить аккаунт",
       "noResults": "Аккаунты не найдены",
       "verified": "проверенный",
       "expired": "истёк"
@@ -3410,6 +3417,7 @@
       "title": "账户",
       "description": "选择您要使用的账户。",
       "addAnother": "添加另一个账户",
+      "switchAccount": "切换账户",
       "noResults": "未找到账户",
       "verified": "已验证",
       "expired": "已过期"
@@ -3896,6 +3904,7 @@
       "title": "Hesaplar",
       "description": "Kullanmak istediğiniz hesabı seçin.",
       "addAnother": "Başka hesap ekle",
+      "switchAccount": "Hesap değiştir",
       "noResults": "Hesap bulunamadı",
       "verified": "doğrulandı",
       "expired": "süresi doldu"
@@ -4382,6 +4391,7 @@
       "title": "Облікові записи",
       "description": "Виберіть обліковий запис, який хочете використовувати.",
       "addAnother": "Додати інший обліковий запис",
+      "switchAccount": "Змінити обліковий запис",
       "noResults": "Облікові записи не знайдено",
       "verified": "підтверджено",
       "expired": "закінчився"
@@ -4868,6 +4878,7 @@
       "title": "الحسابات",
       "description": "حدد الحساب الذي تريد استخدامه.",
       "addAnother": "إضافة حساب آخر",
+      "switchAccount": "تبديل الحساب",
       "noResults": "لم يتم العثور على حسابات",
       "verified": "تم التحقق",
       "expired": "منتهي الصلاحية"
@@ -5354,6 +5365,7 @@
       "title": "Fiókok",
       "description": "Válaszd ki a használni kívánt fiókot.",
       "addAnother": "Másik fiók hozzáadása",
+      "switchAccount": "Fiók váltása",
       "noResults": "Nem található fiók",
       "verified": "ellenőrizve",
       "expired": "lejárt"
@@ -5840,6 +5852,7 @@
       "title": "Comptes",
       "description": "Choisissez le compte que vous souhaitez utiliser.",
       "addAnother": "Ajouter un nouveau compte",
+      "switchAccount": "Changer de compte",
       "noResults": "Pas de compte trouvé",
       "verified": "vérifié",
       "expired": "expiré"
@@ -6326,6 +6339,7 @@
       "title": "アカウント",
       "description": "使用するアカウントを選択してください。",
       "addAnother": "別のアカウントを追加",
+      "switchAccount": "アカウントを切り替える",
       "noResults": "アカウントが見つかりません",
       "verified": "認証済み",
       "expired": "期限切れ"
@@ -6812,6 +6826,7 @@
       "title": "Contas",
       "description": "Selecione a conta que deseja utilizar.",
       "addAnother": "Adicionar outra conta",
+      "switchAccount": "Trocar de conta",
       "noResults": "Nenhuma conta encontrada",
       "verified": "verificado",
       "expired": "expirado"
