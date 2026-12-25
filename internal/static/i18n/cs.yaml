@@ -154,6 +154,7 @@ Errors:
       Invalid: "Heslo je neplatné"
       NotSet: "Uživatel nenastavil heslo"
       NotChanged: "Nové heslo nesmí být stejné jako současné heslo"
+      TooLong: "Heslo je příliš dlouhé (maximálně 72 bajtů)"
       NotSupported: "Kódování hash hesla není podporováno. Podívejte se na https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Politika složitosti hesla nenalezena"
