@@ -533,6 +533,7 @@ Errors:
     MissingSingleMappingAttribute: "不包含映射属性或具有多个值"
     SuccessURLMissing: "请求中缺少成功URL"
     FailureURLMissing: "请求中缺少失败的URL"
+    RedirectURLNotAllowed: "成功 URL 和失败 URL 必须是位于实例域名或其受信任域名上的绝对 http 或 https URL"
     StateMissing: "请求中缺少状态参数"
     NotStarted: "意图没有开始或已经结束"
     NotSucceeded: "意图不成功"

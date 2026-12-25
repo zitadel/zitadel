@@ -19,7 +19,7 @@ vi.mock("@zitadel/client", () => ({
       this.code = code;
     }
   },
-  timestampDate: (ts: any) => new Date(ts.seconds * 1000),
+  timestampDate: (ts: any) => new Date(Number(ts.seconds) * 1000),
 }));
 
 vi.mock("@/lib/server/service-url", () => ({
@@ -50,6 +50,12 @@ vi.mock("@/lib/server/cookies", () => ({
   getSessionCookieByLoginName: vi.fn(),
 }));
 
+vi.mock("@/lib/server/mail-request-proof", () => ({
+  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
+    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
+  ),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(() => (key: string) => key),
 }));
@@ -63,6 +69,12 @@ vi.mock("@/lib/server/verify-helper", () => ({
 
 vi.mock("@/lib/actions/flow", () => ({
   completeFlowOrGetUrl: vi.fn(),
+}));
+
+// keep the policy lookup, skip the padding of the response time
+vi.mock("@/lib/server/enumeration-protection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/enumeration-protection")>()),
+  waitUntilElapsed: vi.fn(),
 }));
 
 describe("checkSessionAndSetPassword", () => {
@@ -115,17 +127,26 @@ describe("checkSessionAndSetPassword", () => {
       authMethodTypes: [AuthenticationMethodType.PASSWORD],
     });
 
-    // Default: login settings with password check lifetime
+    // Default: login settings with password and second factor check lifetimes
     mockGetLoginSettings.mockResolvedValue({
       forceMfa: false,
       allowLocalAuthentication: true,
       passwordCheckLifetime: { seconds: BigInt(60 * 60 * 24), nanos: 0 },
+      secondFactorCheckLifetime: { seconds: BigInt(60 * 60 * 18), nanos: 0 },
+      multiFactorCheckLifetime: { seconds: BigInt(60 * 60 * 12), nanos: 0 },
     });
 
     // Default: current password verification succeeds
     mockSetSessionAndUpdateCookie.mockResolvedValue({});
 
     mockSetPassword.mockResolvedValue({});
+
+    // Default: the user must change the password, which is when the login offers the change
+    const { getUserByID, getPasswordExpirySettings } = await import("@/lib/server/zitadel");
+    vi.mocked(getUserByID).mockResolvedValue({
+      user: { userId: "user123", state: 1, type: { case: "human", value: { passwordChangeRequired: true } } },
+    } as any);
+    vi.mocked(getPasswordExpirySettings).mockResolvedValue({} as any);
   });
 
   test("should verify current password and set new password", async () => {
@@ -310,6 +331,182 @@ describe("checkSessionAndSetPassword", () => {
     });
 
     expect(result).toEqual({ error: "errors.failedPrecondition" });
+  });
+
+  // An attacker who knows the current password must not be able to change it while the
+  // second factor still stands in the way of the login: that locks the owner out.
+  describe("does not change the password with the current password alone", () => {
+    const now = () => ({ seconds: BigInt(Math.floor(Date.now() / 1000)), nanos: 0 });
+
+    const userWhoMustChangePassword = (passwordChangeRequired: boolean) => ({
+      user: {
+        userId: "user123",
+        state: 1,
+        type: { case: "human", value: { passwordChangeRequired } },
+      },
+    });
+
+    beforeEach(async () => {
+      const { getUserByID, getPasswordExpirySettings } = await import("@/lib/server/zitadel");
+      vi.mocked(getUserByID).mockResolvedValue(userWhoMustChangePassword(true) as any);
+      vi.mocked(getPasswordExpirySettings).mockResolvedValue({} as any);
+    });
+
+    test("for a user with a second factor the session has not passed", async () => {
+      mockListAuthenticationMethodTypes.mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_SMS],
+      });
+      // the session only holds the user and the password check: no SMS code was entered
+      mockGetSession.mockResolvedValue({
+        session: {
+          factors: {
+            user: { id: "user123", organizationId: "org123" },
+            password: { verifiedAt: now() },
+          },
+        },
+      });
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "known-to-attacker",
+        password: "attacker-chosen",
+      });
+
+      expect(mockSetPassword).not.toHaveBeenCalled();
+      expect(result).toHaveProperty("error");
+    });
+
+    test("when the login policy forces a second factor the session has not passed", async () => {
+      mockGetLoginSettings.mockResolvedValue({
+        forceMfa: true,
+        allowLocalAuthentication: true,
+        passwordCheckLifetime: { seconds: BigInt(60 * 60 * 24), nanos: 0 },
+      });
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "known-to-attacker",
+        password: "attacker-chosen",
+      });
+
+      expect(mockSetPassword).not.toHaveBeenCalled();
+      expect(result).toHaveProperty("error");
+    });
+
+    test("for a user who does not have to change the password", async () => {
+      // the change page is only meant for a required or expired password
+      const { getUserByID } = await import("@/lib/server/zitadel");
+      vi.mocked(getUserByID).mockResolvedValue(userWhoMustChangePassword(false) as any);
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "known-to-attacker",
+        password: "attacker-chosen",
+      });
+
+      expect(mockSetPassword).not.toHaveBeenCalled();
+      expect(result).toHaveProperty("error");
+    });
+
+    test("when the second factor was passed before its check lifetime", async () => {
+      // for example a session left open on an unattended device
+      mockListAuthenticationMethodTypes.mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_SMS],
+      });
+      mockGetSession.mockResolvedValue({
+        session: {
+          factors: {
+            user: { id: "user123", organizationId: "org123" },
+            password: { verifiedAt: now() },
+            otpSms: { verifiedAt: { seconds: BigInt(Math.floor(Date.now() / 1000) - 60 * 60 * 19), nanos: 0 } },
+          },
+        },
+      });
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "oldpassword",
+        password: "newpassword",
+      });
+
+      expect(mockSetPassword).not.toHaveBeenCalled();
+      expect(result).toHaveProperty("error");
+    });
+
+    test("when the checks cannot be loaded", async () => {
+      const { getUserByID } = await import("@/lib/server/zitadel");
+      vi.mocked(getUserByID).mockRejectedValue(new Error("unavailable"));
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "oldpassword",
+        password: "newpassword",
+      });
+
+      expect(mockSetPassword).not.toHaveBeenCalled();
+      expect(result).toHaveProperty("error");
+    });
+
+    test("but does change it once the session passed the second factor", async () => {
+      mockListAuthenticationMethodTypes.mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_SMS],
+      });
+      mockGetSession.mockResolvedValue({
+        session: {
+          factors: {
+            user: { id: "user123", organizationId: "org123" },
+            password: { verifiedAt: now() },
+            otpSms: { verifiedAt: now() },
+          },
+        },
+      });
+
+      await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "oldpassword",
+        password: "newpassword",
+      });
+
+      expect(mockSetPassword).toHaveBeenCalled();
+    });
+
+    test("and completes the flow on the same session after the change", async () => {
+      // the session keeps its second factor: the user is not asked for it again
+      mockListAuthenticationMethodTypes.mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.TOTP],
+      });
+      mockGetSession.mockResolvedValue({
+        session: {
+          factors: {
+            user: { id: "user123", organizationId: "org123", loginName: "user@example.com" },
+            password: { verifiedAt: now() },
+            totp: { verifiedAt: now() },
+          },
+        },
+      });
+      mockSetSessionAndUpdateCookie.mockResolvedValue({
+        id: "session123",
+        factors: { user: { id: "user123", organizationId: "org123", loginName: "user@example.com" } },
+      });
+      const { completeFlowOrGetUrl } = await import("@/lib/actions/flow");
+      vi.mocked(completeFlowOrGetUrl).mockResolvedValue({ redirect: "https://app.example.com/callback" });
+
+      const result = await checkSessionAndSetPassword({
+        sessionId: "session123",
+        currentPassword: "oldpassword",
+        password: "newpassword",
+        requestId: "oidc_123",
+      });
+
+      expect(mockSetPassword).toHaveBeenCalled();
+      // the new password is checked on the same session after the change
+      expect(mockSetSessionAndUpdateCookie).toHaveBeenLastCalledWith(expect.objectContaining({ requestId: "oidc_123" }));
+      expect(completeFlowOrGetUrl).toHaveBeenCalledWith(
+        { sessionId: "session123", requestId: "oidc_123", organization: "org123" },
+        undefined,
+      );
+      expect(result).toEqual({ redirect: "https://app.example.com/callback" });
+    });
   });
 });
 
@@ -605,6 +802,89 @@ describe("sendPassword", () => {
     expect(mockSetSessionAndUpdateCookie).toHaveBeenCalled();
     expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalled();
   });
+
+  test("should ask again for the second factor on a re-login of a session that recently passed it", async () => {
+    // e.g. prompt=login or max_age while "Ignore unknown usernames" reuses the most recent session
+    const now = { seconds: BigInt(Math.floor(Date.now() / 1000)), nanos: 0 };
+    mockGetSessionCookieByLoginName.mockResolvedValue({
+      id: "session123",
+      token: "token123",
+      organization: "org123",
+    });
+    mockGetLoginSettings.mockResolvedValue({
+      allowLocalAuthentication: true,
+      passwordCheckLifetime: { seconds: BigInt(864000), nanos: 0 },
+      secondFactorCheckLifetime: { seconds: BigInt(64800), nanos: 0 },
+    });
+    mockSetSessionAndUpdateCookie.mockResolvedValue({
+      id: "session123",
+      factors: {
+        user: { id: "user123", loginName: "user@example.com", organizationId: "org123" },
+        password: { verifiedAt: now },
+        totp: { verifiedAt: now },
+      },
+    });
+    const { getUserByID, listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+    vi.mocked(getUserByID).mockResolvedValue({
+      user: { userId: "user123", state: 1, type: { case: "human", value: { passwordChangeRequired: false } } },
+    } as any);
+    vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+      authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.TOTP],
+    } as any);
+
+    const verifyHelper = await import("@/lib/server/verify-helper");
+    vi.mocked(verifyHelper.checkPasswordChangeRequired).mockReturnValue(undefined);
+    vi.mocked(verifyHelper.checkMFAFactors).mockResolvedValue({
+      redirect: "/otp/time-based?loginName=user%40example.com",
+    } as any);
+
+    const result = await sendPassword({
+      loginName: "user@example.com",
+      checks: { password: { password: "current-password" } } as any,
+    });
+
+    expect(verifyHelper.checkMFAFactors).toHaveBeenCalled();
+    expect(result).toEqual({ redirect: "/otp/time-based?loginName=user%40example.com" });
+  });
+
+  test("should ask for the second factor before a required password change", async () => {
+    mockGetSessionCookieByLoginName.mockResolvedValue({
+      id: "session123",
+      token: "token123",
+      organization: "org123",
+    });
+    mockGetLoginSettings.mockResolvedValue({
+      allowLocalAuthentication: true,
+      passwordCheckLifetime: { seconds: BigInt(864000), nanos: 0 },
+    });
+    mockSetSessionAndUpdateCookie.mockResolvedValue({
+      id: "session123",
+      factors: { user: { id: "user123", loginName: "user@example.com", organizationId: "org123" } },
+    });
+    const { getUserByID, listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+    vi.mocked(getUserByID).mockResolvedValue({
+      user: { userId: "user123", state: 1, type: { case: "human", value: { passwordChangeRequired: true } } },
+    } as any);
+    vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+      authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.OTP_SMS],
+    } as any);
+
+    const verifyHelper = await import("@/lib/server/verify-helper");
+    vi.mocked(verifyHelper.checkPasswordChangeRequired).mockReturnValue({
+      redirect: "/password/change?loginName=user%40example.com",
+    });
+    vi.mocked(verifyHelper.checkMFAFactors).mockResolvedValue({
+      redirect: "/otp/sms?loginName=user%40example.com",
+    } as any);
+
+    const result = await sendPassword({
+      loginName: "user@example.com",
+      checks: { password: { password: "known-to-attacker" } } as any,
+    });
+
+    // the password change page must only be reached after the second factor
+    expect(result).toEqual({ redirect: "/otp/sms?loginName=user%40example.com" });
+  });
 });
 describe("resetPassword", () => {
   let mockHeaders: any;
@@ -662,6 +942,175 @@ describe("resetPassword", () => {
 
     expect(result).toEqual({});
     expect(mockPasswordReset).not.toHaveBeenCalled();
+  });
+
+  test("should add the URL-encoded request to the reset link", async () => {
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockGetLoginSettings.mockResolvedValue({});
+    mockPasswordReset.mockResolvedValue({});
+
+    await resetPassword({ loginName: "user@example.com", requestId: "oidc_1&code=injected" });
+
+    expect(mockPasswordReset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        urlTemplate: expect.stringMatching(
+          /\/password\/set\?code={{\.Code}}&userId={{\.UserID}}&organization={{\.OrgID}}&requestId=oidc_1%26code%3Dinjected&mailId=MAIL-ID-12ch$/,
+        ),
+      }),
+    );
+  });
+
+  test("should keep the reset link within the 200 characters the API accepts for a link template", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+    mockHeaders.mockResolvedValue({ get: vi.fn(() => "login.customer-company.example.com") });
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockGetLoginSettings.mockResolvedValue({});
+    mockPasswordReset.mockResolvedValue({});
+
+    await resetPassword({ loginName: "user@example.com", requestId: "oidc_V2_329474821345098765" });
+    vi.unstubAllEnvs();
+
+    const { urlTemplate } = mockPasswordReset.mock.calls[0][0];
+    expect(urlTemplate).toContain("login.customer-company.example.com/ui/v2/login/password/set?");
+    expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+    expect(urlTemplate.length).toBeLessThanOrEqual(200);
+  });
+
+  test("should bind the browser before the user is looked up, so the cookie does not reveal whether the user exists", async () => {
+    const { mailLinkRequestParams } = await import("@/lib/server/mail-request-proof");
+    mockSearchUsers.mockResolvedValue({ result: [] });
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+
+    await resetPassword({ loginName: "unknown@example.com", requestId: "oidc_1" });
+
+    expect(mailLinkRequestParams).toHaveBeenCalledWith("oidc_1");
+    expect(vi.mocked(mailLinkRequestParams).mock.invocationCallOrder[0]).toBeLessThan(
+      mockSearchUsers.mock.invocationCallOrder[0],
+    );
+  });
+
+  describe("answers the same for every outcome when ignoreUnknownUsernames is true", () => {
+    const knownUser = {
+      userId: "user123",
+      preferredLoginName: "user@example.com",
+      details: { resourceOwner: "org123" },
+      type: { case: "human", value: {} },
+    };
+
+    beforeEach(() => {
+      mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [knownUser] });
+    });
+
+    test("without passing on the API response when the link was sent", async () => {
+      mockPasswordReset.mockResolvedValue({ details: { resourceOwner: "org123" } });
+
+      expect(await resetPassword({ loginName: "user@example.com" })).toEqual({});
+      expect(mockPasswordReset).toHaveBeenCalledTimes(1);
+    });
+
+    test("when sending the link fails", async () => {
+      mockPasswordReset.mockRejectedValue(new Error("user has no email"));
+
+      expect(await resetPassword({ loginName: "user@example.com" })).toEqual({});
+    });
+
+    test("after the same minimum time", async () => {
+      const { waitUntilElapsed } = await import("@/lib/server/enumeration-protection");
+      mockPasswordReset.mockResolvedValue({});
+
+      await resetPassword({ loginName: "user@example.com" });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      await resetPassword({ loginName: "unknown@example.com" });
+
+      const calls = vi.mocked(waitUntilElapsed).mock.calls;
+      expect(calls).toHaveLength(2);
+      expect(calls[0][1]).toBe(calls[1][1]);
+    });
+  });
+
+  describe("the organization of the user hides the password reset", () => {
+    const userInOrgD = {
+      userId: "user123",
+      preferredLoginName: "DEC1234",
+      details: { resourceOwner: "orgD" },
+      type: { case: "human", value: {} },
+    };
+
+    const settingsWith = (ignoreUnknownUsernames: boolean) => {
+      mockGetLoginSettings.mockImplementation(async ({ organization }: { organization?: string }) =>
+        organization === "orgD" ? { hidePasswordReset: true } : { ignoreUnknownUsernames, hidePasswordReset: false },
+      );
+      mockSearchUsers.mockResolvedValue({ result: [userInOrgD] });
+    };
+
+    test("sends nothing and answers like for an unknown user when ignoreUnknownUsernames is true", async () => {
+      settingsWith(true);
+
+      const known = await resetPassword({ loginName: "DEC1234", defaultOrganization: "orgA" });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      const unknown = await resetPassword({ loginName: "unknown", defaultOrganization: "orgA" });
+
+      expect(known).toEqual({});
+      expect(known).toEqual(unknown);
+      expect(mockPasswordReset).not.toHaveBeenCalled();
+    });
+
+    test("sends nothing and returns the not allowed error when ignoreUnknownUsernames is false", async () => {
+      settingsWith(false);
+
+      const result = await resetPassword({ loginName: "DEC1234", defaultOrganization: "orgA" });
+
+      expect(result).toEqual({ error: "errors.passwordResetNotAllowed" });
+      expect(mockPasswordReset).not.toHaveBeenCalled();
+    });
+
+    test("still sends the link for a user of an organization that offers the reset", async () => {
+      settingsWith(true);
+      mockSearchUsers.mockResolvedValue({ result: [{ ...userInOrgD, details: { resourceOwner: "orgE" } }] });
+      mockPasswordReset.mockResolvedValue({});
+
+      expect(await resetPassword({ loginName: "ENT1234", defaultOrganization: "orgA" })).toEqual({});
+      expect(mockPasswordReset).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test("should read the login settings of an organization only once", async () => {
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false });
+    mockSearchUsers.mockResolvedValue({
+      result: [
+        {
+          userId: "user123",
+          preferredLoginName: "user@example.com",
+          details: { resourceOwner: "org123" },
+          type: { case: "human", value: {} },
+        },
+      ],
+    });
+    mockPasswordReset.mockResolvedValue({});
+
+    // request, enumeration protection and the user all point to the same organization
+    await resetPassword({ loginName: "user@example.com", organization: "org123" });
+    expect(mockGetLoginSettings).toHaveBeenCalledTimes(1);
+
+    // without an organization in the request: the instance settings and the ones of the user's organization
+    mockGetLoginSettings.mockClear();
+    await resetPassword({ loginName: "user@example.com" });
+    expect(mockGetLoginSettings).toHaveBeenCalledTimes(2);
+  });
+
+  test("should return an error when sending the link fails and ignoreUnknownUsernames is false", async () => {
+    mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: false });
+    mockSearchUsers.mockResolvedValue({
+      result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
+    });
+    mockPasswordReset.mockRejectedValue(new Error("user has no email"));
+
+    expect(await resetPassword({ loginName: "user@example.com" })).toEqual({ error: "errors.couldNotSendResetLink" });
   });
 
   test("should return specific error when user not found and ignoreUnknownUsernames is false", async () => {
@@ -783,5 +1232,56 @@ describe("changePassword", () => {
 
     expect(result).toEqual({ error: "errors.couldNotSendResetLink" });
     expect(mockSetUserPassword).not.toHaveBeenCalled();
+  });
+
+  describe("by login name", () => {
+    let mockSearchUsers: any;
+    const generic = { error: "set.errors.couldNotSetPassword" };
+
+    beforeEach(async () => {
+      const { searchUsers } = await import("@/lib/server/zitadel");
+      mockSearchUsers = vi.mocked(searchUsers);
+      mockGetLoginSettings.mockResolvedValue({ ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [{ userId: "user123", preferredLoginName: "user@example.com" }] });
+    });
+
+    test("sets the password of the user the login name resolves to", async () => {
+      mockSetUserPassword.mockResolvedValue({});
+
+      const result = await changePassword({ loginName: "user@example.com", code: "123456", password: "newpassword" });
+
+      expect(result).toEqual({});
+      expect(mockGetUserByID).not.toHaveBeenCalled();
+      expect(mockSetUserPassword).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user123", code: "123456", password: "newpassword" }),
+      );
+    });
+
+    test("answers the same for an unknown user, a wrong code and a rejected password", async () => {
+      mockSetUserPassword.mockRejectedValue(new Error("invalid code"));
+      const wrongCode = await changePassword({ loginName: "user@example.com", code: "000000", password: "newpassword" });
+
+      mockSetUserPassword.mockResolvedValue({ error: "Errors.User.NotInitialised" });
+      const rejected = await changePassword({ loginName: "user@example.com", code: "123456", password: "newpassword" });
+
+      mockSearchUsers.mockResolvedValue({ result: [] });
+      const unknown = await changePassword({ loginName: "unknown@example.com", code: "000000", password: "newpassword" });
+
+      expect(wrongCode).toEqual(generic);
+      expect(rejected).toEqual(generic);
+      expect(unknown).toEqual(generic);
+    });
+
+    test("does not set a password without a code for a user who has an authentication method", async () => {
+      const { listAuthenticationMethodTypes } = await import("@/lib/server/zitadel");
+      vi.mocked(listAuthenticationMethodTypes).mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD],
+      } as any);
+
+      const result = await changePassword({ loginName: "user@example.com", password: "newpassword" });
+
+      expect(result).toEqual(generic);
+      expect(mockSetUserPassword).not.toHaveBeenCalled();
+    });
   });
 });

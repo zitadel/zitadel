@@ -1,5 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { AfterViewInit, Component, Input, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, Input, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatInput } from '@angular/material/input';
 import { MatTable } from '@angular/material/table';
@@ -47,6 +47,7 @@ type UserGrantAsObject = AuthUserGrant.AsObject | MgmtUserGrant.AsObject;
   templateUrl: './user-grants.component.html',
   styleUrls: ['./user-grants.component.scss'],
   animations: [enterAnimations],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class UserGrantsComponent implements OnInit, AfterViewInit {

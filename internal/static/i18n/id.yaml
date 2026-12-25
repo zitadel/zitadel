@@ -532,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "Respons IDP tidak berisi atribut pemetaan atau memiliki lebih dari satu nilai"
     SuccessURLMissing: "URL sukses tidak ada dalam permintaan"
     FailureURLMissing: "URL kegagalan tidak ada dalam permintaan"
+    RedirectURLNotAllowed: "URL sukses dan URL gagal harus berupa URL http atau https absolut pada domain instans atau salah satu domain tepercayanya"
     StateMissing: "Parameter status tidak ada dalam permintaan"
     NotStarted: "Niat belum dimulai atau sudah dihentikan"
     NotSucceeded: "Niatnya belum berhasil"

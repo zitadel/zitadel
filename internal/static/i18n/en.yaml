@@ -537,6 +537,7 @@ Errors:
     MissingSingleMappingAttribute: "IDP response does not contain the mapping attribute or has more than one value"
     SuccessURLMissing: "Success URL is missing in the request"
     FailureURLMissing: "Failure URL is missing in the request"
+    RedirectURLNotAllowed: "Success and failure URL must be absolute http or https URLs on a domain of the instance or one of its trusted domains"
     StateMissing: "State parameter is missing in the request"
     NotStarted: "Intent is not started or was already terminated"
     NotSucceeded: "Intent has not succeeded"

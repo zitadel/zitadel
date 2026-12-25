@@ -9,15 +9,18 @@ import {
   removeSessionFromCookie,
   SessionCookieLookup,
 } from "@/lib/server/cookies";
+import { isEnumerationProtected, loginSettingsLoader } from "@/lib/server/enumeration-protection";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
 import { getPublicHost, getPublicHostWithProtocol } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
+import { mailLinkRequestParams } from "@/lib/server/mail-request-proof";
 import { shouldEnforceMFA } from "@/lib/server/mfa-helper";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getServiceConfig } from "@/lib/server/service-url";
 import {
+  getSessionValidity,
   hasVerifiedPrimaryFactor,
-  isSessionValid,
   loadSession,
   reportMissingSessionCookie,
   resolveSession,
@@ -146,15 +149,20 @@ export async function continueWithSession({ sessionId, requestId }: ContinueWith
   const loginSettings = await getLoginSettings({ serviceConfig, organization: session.factors.user.organizationId });
 
   // Validate session (including MFA) before completing the flow
-  const valid = await isSessionValid({ serviceConfig, session });
+  const validity = await getSessionValidity({ serviceConfig, session });
 
-  if (!valid) {
+  if (!validity.valid && validity.passwordChange) {
+    // the session passed every check but the required password change: ask for it now
+    return passwordChangeRedirect(session, undefined, requestId);
+  }
+
+  if (!validity.valid) {
     logger.warn("continueWithSession: session is not valid (e.g. MFA not completed), redirecting to re-authenticate", {
       sessionId: session.id,
     });
 
     // Redirect user to re-authenticate (will route to MFA page if password is still valid)
-    return (await reauthenticate(session, requestId)) ?? { error: t("couldNotContinueSession") };
+    return (await reauthenticate(serviceConfig, session, requestId)) ?? { error: t("couldNotContinueSession") };
   }
 
   if (requestId && session.id) {
@@ -195,6 +203,18 @@ export type UpdateSessionCommand = {
  * passkey login (user verification required) may start on a new session.
  */
 function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): boolean {
+  return needsVerifiedFirstFactor(checks, challenges) || !!checks?.webAuthN;
+}
+
+/**
+ * The second factor steps: they are only taken on a session whose first factor (password, passkey
+ * or identity provider) was verified. Otherwise knowing a login name would be enough to have a
+ * code sent to its user, or to guess the codes of a second factor.
+ *
+ * The WebAuthN check is not listed: a passkey login verifies it on a session without a first
+ * factor, and a U2F check cannot pass without its challenge, which is listed.
+ */
+function needsVerifiedFirstFactor(checks?: Checks, challenges?: RequestChallenges): boolean {
   const u2fChallenge =
     !!challenges?.webAuthN && challenges.webAuthN.userVerificationRequirement !== UserVerificationRequirement.REQUIRED;
 
@@ -202,7 +222,6 @@ function needsExistingSession(checks?: Checks, challenges?: RequestChallenges): 
     checks?.totp ||
     checks?.otpSms ||
     checks?.otpEmail ||
-    checks?.webAuthN ||
     challenges?.otpSms ||
     challenges?.otpEmail ||
     u2fChallenge
@@ -233,11 +252,11 @@ function pickSecondFactorChecks(checks?: Checks): Checks | undefined {
  * from the caller. Otherwise anyone could make ZITADEL send a genuine OTP email whose link points
  * to a host of their choice.
  */
-function bindChallengesToHost(
+async function bindChallengesToHost(
   challenges: RequestChallenges | undefined,
   hostWithProtocol: string,
   requestId?: string,
-): RequestChallenges | undefined {
+): Promise<RequestChallenges | undefined> {
   if (!challenges) {
     return undefined;
   }
@@ -250,11 +269,9 @@ function bindChallengesToHost(
 
   if (bound.otpEmail) {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    let urlTemplate = `${hostWithProtocol}${basePath}/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}`;
-
-    if (requestId) {
-      urlTemplate += `&requestId=${encodeURIComponent(requestId)}`;
-    }
+    const urlTemplate =
+      `${hostWithProtocol}${basePath}/otp/email?code={{.Code}}&userId={{.UserID}}&sessionId={{.SessionID}}` +
+      (await mailLinkRequestParams(requestId));
 
     bound.otpEmail = {
       ...bound.otpEmail,
@@ -263,6 +280,15 @@ function bindChallengesToHost(
   }
 
   return bound;
+}
+
+async function isProtectedFromSessionByLoginName(serviceConfig: ServiceConfig, organization?: string): Promise<boolean> {
+  const loadLoginSettings = loginSettingsLoader(serviceConfig);
+
+  return (
+    (await isEnumerationProtected({ serviceConfig, loadLoginSettings })) ||
+    (!!organization && (await isEnumerationProtected({ serviceConfig, organization, loadLoginSettings })))
+  );
 }
 
 export async function updateOrCreateSession(options: UpdateSessionCommand) {
@@ -280,7 +306,7 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     return { error: "Could not get host" }; // Technical error, maybe leave or translate if key exists
   }
 
-  const challenges = bindChallengesToHost(options.challenges, getPublicHostWithProtocol(_headers), requestId);
+  const challenges = await bindChallengesToHost(options.challenges, getPublicHostWithProtocol(_headers), requestId);
 
   let recentSession = sessionId
     ? await getSessionCookieById({ sessionId })
@@ -293,7 +319,12 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
   if (!recentSession) {
     // A new session only holds the user check. That starts a passkey login, but it can never complete
     // a step that was started on the session that got lost.
-    if (!loginName || stepNeedsSession) {
+    //
+    // A session created from a bare login name also tells whether the user exists. The user is searched
+    // over all organizations, so the organization the caller sends does not say whose settings apply:
+    // no session is created while enumeration protection is on for the instance or for that organization.
+    // sendLoginname creates the session where a protected flow needs one.
+    if (!loginName || stepNeedsSession || (await isProtectedFromSessionByLoginName(serviceConfig, organization))) {
       // exactly the lookup of the getter above, so the miss is explained for what was looked up
       const lookup: SessionCookieLookup = sessionId
         ? { by: "id", sessionId }
@@ -341,6 +372,35 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
   }
 
+  // Set for a second factor step: the session as it was when its first factor was confirmed.
+  let verifiedSession: Session | undefined;
+
+  if (needsVerifiedFirstFactor(checks, challenges)) {
+    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+
+    // whether the first factor was verified is unknown (e.g. the API is unavailable): nothing is sent, the user can retry
+    if (existing.reason === "session_lookup_failed") {
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[existing.reason]) };
+    }
+
+    if (!existing.session || !hasVerifiedPrimaryFactor(existing.session).valid) {
+      const reason = existing.reason ?? "server_session_not_found";
+      logger.warn(
+        "LOGIN_SECOND_FACTOR_REFUSED: refused a second factor step on a session without a valid, verified first factor",
+        {
+          code: "LOGIN_SECOND_FACTOR_REFUSED",
+          reason,
+          sessionId: recentSession.id,
+          firstFactorVerified: !!existing.session && !!hasVerifiedPrimaryFactor(existing.session).verifiedAt,
+        },
+      );
+      // the login has to start over, like for a session that is gone
+      return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
+    }
+
+    verifiedSession = existing.session;
+  }
+
   // The lifetime always comes from the login policy of the session's user (the cookie entry is
   // signed and its organization set from the session), never from the caller.
   const loginSettings = await getLoginSettings({ serviceConfig, organization: recentSession.organization ?? organization });
@@ -376,7 +436,10 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
     }
 
     // Creating a new session below replaces the cookie entry and drops the factors of the existing session.
-    const existing = await resolveSession(serviceConfig, recentSession, "update_session");
+    // a second factor step was just confirmed to be on a usable session, so that one is not loaded again
+    const existing = verifiedSession
+      ? { session: verifiedSession, reason: undefined }
+      : await resolveSession(serviceConfig, recentSession, "update_session");
 
     // Whether the session still exists is unknown (e.g. the API is unavailable), so it is neither
     // replaced nor reported as lost: the caller reports the failed update and the user can retry.
@@ -407,8 +470,9 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
       return { error: tError(SESSION_RESOLUTION_MESSAGE_KEYS[reason]), sessionLost: true };
     }
 
-    const loginNameForCreation = options.loginName || recentSession?.loginName;
-    const orgForCreation = options.organization || recentSession?.organization;
+    // The signed cookie entry says whose session is replaced, the caller does not get to pick another user.
+    const loginNameForCreation = recentSession.loginName || options.loginName;
+    const orgForCreation = recentSession.organization || options.organization;
 
     if (!loginNameForCreation) {
       throw error;
@@ -462,13 +526,19 @@ export async function updateOrCreateSession(options: UpdateSessionCommand) {
 
 type ClearSessionOptions = {
   sessionId: string;
+  // By default this is a sign out: the session is terminated but its entry in the `sessions`
+  // cookie is kept, so the account stays in the account picker as signed out. This is what an
+  // RP-initiated logout with an `id_token_hint` leaves behind as well, where the backend
+  // terminates the session itself. Pass `false` to also remove the account from this browser.
+  // An entry whose token the backend rejects is always removed.
+  keepAccount?: boolean;
 };
 
 export async function clearSession(options: ClearSessionOptions): Promise<{ error?: string } | void> {
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const { sessionId } = options;
+  const { sessionId, keepAccount = true } = options;
 
   const sessionCookie = await getSessionCookieById({ sessionId });
 
@@ -476,6 +546,7 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     return;
   }
 
+  let tokenRejected = false;
   try {
     const deleteResponse = await deleteSession({
       serviceConfig,
@@ -489,11 +560,12 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     // The backend verifies the cookie's token before it looks at the session
     // state, so PermissionDenied is what a session that no longer exists answers
     // (nothing to verify against). It is also what a live session with a stale
-    // cookie token would answer; we deliberately prune the cookie entry in that
-    // case too: the user explicitly asked to remove the account from this
-    // browser, and without its token the server-side session cannot be used by
-    // anyone and simply expires. Every other failure keeps the entry and is
-    // reported so the caller can show it.
+    // cookie token would answer; we deliberately prune the cookie entry in both
+    // cases, even when the account is to be kept: nothing was terminated, the
+    // rejected token would only get in the way of the next sign in, and without
+    // it the server-side session cannot be used by anyone and simply expires.
+    // Every other failure keeps the entry and is reported so the caller can
+    // show it.
     // (A session terminated by an RP-initiated logout keeps its token id, so
     // deleting it again succeeds and never reaches this branch.)
     if (!isClassifiedError(error) || error.code !== Code.PermissionDenied) {
@@ -505,6 +577,11 @@ export async function clearSession(options: ClearSessionOptions): Promise<{ erro
     logger.warn("clearSession: session rejected the cookie token (gone or stale), pruning cookie entry", {
       sessionId: sessionCookie.id,
     });
+    tokenRejected = true;
+  }
+
+  if (keepAccount && !tokenRejected) {
+    return;
   }
 
   // Only needed for the cookie rewrite, so it must not gate the delete above.

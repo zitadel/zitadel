@@ -533,6 +533,7 @@ Errors:
     MissingSingleMappingAttribute: "استجابة IDP لا تحتوي على سمة التعيين أو تحتوي على أكثر من قيمة واحدة"
     SuccessURLMissing: "عنوان URL للنجاح مفقود في الطلب"
     FailureURLMissing: "عنوان URL للفشل مفقود في الطلب"
+    RedirectURLNotAllowed: "يجب أن يكون عنوانا URL للنجاح والفشل عنوانين مطلقين من نوع http أو https على نطاق تابع للمثيل أو أحد نطاقاته الموثوقة"
     StateMissing: "معلمة الحالة مفقودة في الطلب"
     NotStarted: "النية (Intent) لم تبدأ أو تم إنهاؤها بالفعل"
     NotSucceeded: "النية لم تنجح"

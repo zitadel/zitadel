@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { GrantedProject, Project } from 'src/app/proto/generated/zitadel/project_pb';
@@ -21,6 +21,7 @@ export enum CreationType {
   selector: 'cnsl-member-create-dialog',
   templateUrl: './member-create-dialog.component.html',
   styleUrls: ['./member-create-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MemberCreateDialogComponent {

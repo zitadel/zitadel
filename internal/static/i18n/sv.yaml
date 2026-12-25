@@ -532,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "IDP-svar innehåller inte mappningsattributet eller har mer än ett värde"
     SuccessURLMissing: "Framgångs-URL saknas i begäran"
     FailureURLMissing: "Misslyckande-URL saknas i begäran"
+    RedirectURLNotAllowed: "Success- och failure-URL måste vara absoluta http- eller https-URL:er på en av instansens domäner eller en av dess betrodda domäner"
     StateMissing: "State-parameter saknas i begäran"
     NotStarted: "Avsikten har inte startat eller har redan avslutats"
     NotSucceeded: "Avsikten har inte lyckats"

@@ -5722,6 +5722,15 @@ message SetUpOrgRequest {
                 example: "\"zitadel.cloud\"";
             }
         ];
+        // Adds the domain as verified, without the need of a DNS or HTTP verification
+        // and regardless of the organization's domain settings.
+        // Requires the `org.domain.verify` permission, which is granted to the instance roles
+        // IAM_OWNER and IAM_ORG_MANAGER by default.
+        bool is_domain_verified = 3 [
+            (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+                description: "Adds the domain as verified without DNS or HTTP verification. Requires the `org.domain.verify` permission.";
+            }
+        ];
     }
 
     message Human {
@@ -8118,12 +8127,12 @@ message GetPrivacyPolicyResponse {
 message UpdatePrivacyPolicyRequest {
     string tos_link = 1 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/legal/terms-of-service\"";
+            example: "\"https://zitadel.com/legal/terms-of-service\"";
         }
     ];
     string privacy_link = 2 [
         (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-            example: "\"https://zitadel.com/docs/legal/privacy-policy\"";
+            example: "\"https://zitadel.com/legal/privacy-policy\"";
         }
     ];
     string help_link = 3 [

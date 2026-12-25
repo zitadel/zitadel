@@ -533,6 +533,7 @@ Errors:
     MissingSingleMappingAttribute: "マッピング属性が含まれていない、または複数の値がある"
     SuccessURLMissing: "リクエストに成功時の URL がありません"
     FailureURLMissing: "リクエストに失敗の URL がありません"
+    RedirectURLNotAllowed: "成功URLと失敗URLは、インスタンスのドメインまたは信頼済みドメイン上の絶対的なhttpまたはhttpsのURLである必要があります"
     StateMissing: "リクエストに State パラメータがありません"
     NotStarted: "インテントが開始されなかったか、既に終了している"
     NotSucceeded: "インテントが成功しなかった"

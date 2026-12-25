@@ -533,6 +533,7 @@ Errors:
     MissingSingleMappingAttribute: "IDP 응답에 매핑 속성이 포함되어 있지 않거나 값이 하나 이상 있습니다"
     SuccessURLMissing: "요청에 성공 URL이 누락되었습니다"
     FailureURLMissing: "요청에 실패 URL이 누락되었습니다"
+    RedirectURLNotAllowed: "성공 URL과 실패 URL은 인스턴스의 도메인 또는 신뢰할 수 있는 도메인의 절대 http 또는 https URL이어야 합니다"
     StateMissing: "요청에 상태 매개변수가 누락되었습니다"
     NotStarted: "의도가 시작되지 않았거나 이미 종료되었습니다"
     NotSucceeded: "의도가 성공하지 않았습니다"

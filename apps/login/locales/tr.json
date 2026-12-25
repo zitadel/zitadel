@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Mevcut şifre yanlış.",
         "couldNotChangePassword": "Şifre değiştirilemedi",
-        "couldNotVerifyPassword": "Şifre doğrulanamadı",
-        "unknownError": "Bilinmeyen hata"
+        "couldNotVerifyPassword": "Şifre doğrulanamadı"
       }
     },
     "complexity": {
@@ -309,7 +308,15 @@
         "link": "Passkey ile Kimlik Doğrulama"
       },
       "skip": "Atla",
-      "submit": "Devam"
+      "submit": "Devam",
+      "errors": {
+        "couldNotRegister": "Passkey kaydı başlatılamadı",
+        "linkInvalid": "Bu bağlantı zaten kullanılmış veya süresi dolmuş. Lütfen yeni bir tane isteyin.",
+        "registrationCancelled": "Passkey kaydı iptal edildi veya izin verilmedi. Tekrar denemek için Devam'a basın.",
+        "alreadyRegistered": "Bu cihazda bu hesap için zaten bir passkey var.",
+        "registrationFailed": "Passkey kaydı sırasında bir hata oluştu",
+        "couldNotVerify": "Passkey doğrulanamadı"
+      }
     }
   },
   "u2f": {
@@ -393,6 +400,7 @@
   "signedin": {
     "title": "Hoş geldin {user}!",
     "description": "Giriş yaptınız.",
+    "appDescription": "Uygulamanıza otomatik olarak yönlendirileceksiniz. Değilse, aşağıdaki düğmeye tıklayın. Daha sonra pencereyi kapatabilirsiniz.",
     "continue": "Devam",
     "error": {
       "title": "Hata",
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "Olası kimlik doğrulayıcılar yüklenemedi",
       "couldNotCreateSession": "Oturum oluşturulamadı",
       "noHostFound": "Host bulunamadı",
-      "userAlreadyVerified": "Kullanıcı zaten doğrulanmış!",
-      "couldNotResendInvite": "Davet yeniden gönderilemedi",
       "contextMissing": "Bir hata oluştu. Lütfen tekrar deneyin.",
       "inviteSendFailed": "Davet e-postası gönderilemedi",
       "emailSendFailed": "Doğrulama e-postası gönderilemedi"

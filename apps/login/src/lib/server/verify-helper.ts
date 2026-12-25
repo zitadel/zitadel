@@ -1,12 +1,11 @@
 import "server-only";
 
+import { isPasswordChangeRequired, passwordChangeRedirect } from "@/lib/server/password-change";
 import { hasValidUserVerificationCheckCookie } from "@/lib/server/verification-check";
 import { trySendVerification } from "@/lib/server/verification-email";
-import { timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { PasswordExpirySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
 import { HumanUser } from "@zitadel/proto/zitadel/user/v2/user_pb";
-import moment from "moment";
 
 export function checkPasswordChangeRequired(
   expirySettings: PasswordExpirySettings | undefined,
@@ -15,28 +14,8 @@ export function checkPasswordChangeRequired(
   organization?: string,
   requestId?: string,
 ) {
-  let isOutdated = false;
-  if (expirySettings?.maxAgeDays && humanUser?.passwordChanged) {
-    const maxAgeDays = Number(expirySettings.maxAgeDays); // Convert bigint to number
-    const passwordChangedDate = moment(timestampDate(humanUser.passwordChanged));
-    const outdatedPassword = passwordChangedDate.add(maxAgeDays, "days");
-    isOutdated = moment().isAfter(outdatedPassword);
-  }
-
-  if (humanUser?.passwordChangeRequired || isOutdated) {
-    const params = new URLSearchParams({
-      loginName: session.factors?.user?.loginName as string,
-    });
-
-    if (organization || session.factors?.user?.organizationId) {
-      params.append("organization", session.factors?.user?.organizationId as string);
-    }
-
-    if (requestId) {
-      params.append("requestId", requestId);
-    }
-
-    return { redirect: "/password/change?" + params };
+  if (isPasswordChangeRequired(expirySettings, humanUser)) {
+    return passwordChangeRedirect(session, organization, requestId);
   }
 }
 

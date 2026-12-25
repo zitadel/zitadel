@@ -1,8 +1,9 @@
-import { sendVerification, verifyTOTP } from "@/lib/actions/verify";
+import { resendVerification, sendVerification, verifyTOTP } from "@/lib/actions/verify";
 import { trySendVerification } from "@/lib/server/verification-email";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { getSessionCookieByLoginName } from "@/lib/server/cookies";
+import { getPublicHostWithProtocol } from "@/lib/server/host";
 import { createSessionAndUpdateCookie } from "@/lib/server/session-cookie";
 import {
   createInviteCode,
@@ -58,6 +59,12 @@ vi.mock("@/lib/server/verification-check", () => ({
 
 vi.mock("@/lib/server/host", () => ({
   getPublicHostWithProtocol: vi.fn(() => "https://example.com"),
+}));
+
+vi.mock("@/lib/server/mail-request-proof", () => ({
+  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
+    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
+  ),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -299,7 +306,7 @@ describe("trySendVerification", () => {
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req-123",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req-123&mailId=MAIL-ID-12ch",
     });
   });
 
@@ -315,7 +322,7 @@ describe("trySendVerification", () => {
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req%26id%3Dinjected",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req%26id%3Dinjected&mailId=MAIL-ID-12ch",
     });
   });
 
@@ -331,7 +338,7 @@ describe("trySendVerification", () => {
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&requestId=req-456",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&requestId=req-456&mailId=MAIL-ID-12ch",
     });
   });
 
@@ -355,6 +362,27 @@ describe("trySendVerification", () => {
     });
 
     expect(result).toBe(false);
+  });
+});
+
+describe("resendVerification", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("answers the same whether the code was sent or not", async () => {
+    vi.mocked(createInviteCode).mockResolvedValue({} as any);
+    const sent = await resendVerification({ userId: "user-1", isInvite: true });
+
+    vi.mocked(createInviteCode).mockRejectedValue(Object.assign(new Error("already verified"), { code: 9 }));
+    const alreadyVerified = await resendVerification({ userId: "user-1", isInvite: true });
+
+    vi.mocked(zitadelSendEmailCode).mockRejectedValue(new Error("user not found"));
+    const unknown = await resendVerification({ userId: "unknown", isInvite: false });
+
+    expect(sent).toEqual({});
+    expect(alreadyVerified).toEqual({});
+    expect(unknown).toEqual({});
   });
 });
 
@@ -418,5 +446,65 @@ describe("verifyTOTP", () => {
 
     await expect(verifyTOTP("123456")).rejects.toThrow("No user id found in session.");
     expect(mockVerifyTOTPRegistration).not.toHaveBeenCalled();
+  });
+});
+
+describe("resendVerification", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+    vi.mocked(zitadelSendEmailCode).mockResolvedValue({} as any);
+    vi.mocked(createInviteCode).mockResolvedValue({} as any);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test("adds the request to the verification link", async () => {
+    await resendVerification({ userId: "user-1", isInvite: false, requestId: "req-123" });
+
+    expect(zitadelSendEmailCode).toHaveBeenCalledWith({
+      serviceConfig: {},
+      userId: "user-1",
+      urlTemplate:
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req-123&mailId=MAIL-ID-12ch",
+    });
+  });
+
+  test("adds the request to the invite link", async () => {
+    await resendVerification({ userId: "user-1", isInvite: true, requestId: "req-123" });
+
+    expect(createInviteCode).toHaveBeenCalledWith({
+      serviceConfig: {},
+      userId: "user-1",
+      urlTemplate:
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&requestId=req-123&mailId=MAIL-ID-12ch",
+    });
+  });
+
+  test.each([false, true])(
+    "keeps the link within the 200 characters the API accepts for a link template (invite: %s)",
+    async (isInvite) => {
+      vi.mocked(getPublicHostWithProtocol).mockReturnValueOnce("https://login.customer-company.example.com");
+
+      await resendVerification({ userId: "user-1", isInvite, requestId: "oidc_V2_329474821345098765" });
+
+      const sender = isInvite ? createInviteCode : zitadelSendEmailCode;
+      const { urlTemplate } = vi.mocked(sender).mock.calls[0][0];
+      expect(urlTemplate).toContain("https://login.customer-company.example.com/ui/v2/login/verify?");
+      expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+      expect(urlTemplate.length).toBeLessThanOrEqual(200);
+    },
+  );
+
+  test("sends a link without a request as before", async () => {
+    await resendVerification({ userId: "user-1", isInvite: false });
+
+    expect(zitadelSendEmailCode).toHaveBeenCalledWith({
+      serviceConfig: {},
+      userId: "user-1",
+      urlTemplate: "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}",
+    });
   });
 });

@@ -3,7 +3,7 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { SetPasswordForm } from "@/components/set-password-form";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
-import { UNKNOWN_USER_ID } from "@/lib/constants";
+import { resolveMailLinkRequestId } from "@/lib/server/mail-request-proof";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession } from "@/lib/server/session";
 import {
@@ -12,7 +12,6 @@ import {
   getLoginSettings,
   getPasswordComplexitySettings,
   getUserByID,
-  searchUsers,
 } from "@/lib/server/zitadel";
 import { Organization } from "@zitadel/proto/zitadel/org/v2/org_pb";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
@@ -27,9 +26,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
-  const searchParams = await props.searchParams;
+  const rawSearchParams = await props.searchParams;
 
-  let { userId, loginName, organization, requestId, code, initial } = searchParams;
+  // the request of a mail link is only kept in the browser that asked for that mail
+  const requestId = await resolveMailLinkRequestId({
+    code: rawSearchParams.code,
+    requestId: rawSearchParams.requestId,
+    mailId: rawSearchParams.mailId,
+  });
+  const searchParams: typeof rawSearchParams = { ...rawSearchParams, requestId };
+
+  let { userId, loginName, organization, code, initial } = searchParams;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
@@ -78,26 +85,12 @@ export default async function Page(props: { searchParams: Promise<Record<string 
     );
   }
 
+  // With only a loginName the user is not looked up here: the page would have to hand the
+  // result to the browser. changePassword resolves the user from the loginName on submit.
   let user: User | undefined;
   if (userId) {
     const userResponse = await getUserByID({ serviceConfig, userId });
     user = userResponse.user;
-  } else if (loginName) {
-    const users = await searchUsers({
-      serviceConfig,
-      searchValue: loginName,
-      loginSettings: loginSettings,
-      organizationId: organization,
-    });
-
-    if (users.result && users.result.length === 1) {
-      const foundUser = users.result[0];
-      userId = foundUser.userId;
-      user = foundUser;
-    } else if (loginSettings?.ignoreUnknownUsernames) {
-      // Prevent enumeration by pretending we found a user
-      userId = UNKNOWN_USER_ID;
-    }
   }
 
   return (
@@ -138,12 +131,10 @@ export default async function Page(props: { searchParams: Promise<Record<string 
           </Alert>
         )}
 
-        {passwordComplexity &&
-        (loginName ?? user?.preferredLoginName) &&
-        (userId ?? session?.factors?.user?.id ?? (loginSettings?.ignoreUnknownUsernames ? UNKNOWN_USER_ID : undefined)) ? (
+        {passwordComplexity && (loginName ?? user?.preferredLoginName) ? (
           <SetPasswordForm
             code={code}
-            userId={userId ?? (session?.factors?.user?.id as string) ?? UNKNOWN_USER_ID}
+            userId={userId ?? session?.factors?.user?.id}
             loginName={loginName ?? (user?.preferredLoginName as string)}
             requestId={requestId}
             organization={organization}

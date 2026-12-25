@@ -2,7 +2,6 @@
 
 import { createLogger } from "@/lib/server/logger";
 import {
-  createInviteCode,
   getLoginSettings,
   getSession,
   getUserByID,
@@ -10,19 +9,17 @@ import {
   verifyEmail,
   verifyInviteCode,
   verifyTOTPRegistration,
-  sendEmailCode as zitadelSendEmailCode,
 } from "@/lib/server/zitadel";
 
 import { completeFlowOrGetUrl } from "@/lib/actions/flow";
 import { getSessionCookieByLoginName } from "@/lib/server/cookies";
 import { getSetupAuthorizationError } from "@/lib/server/enrollment-guard";
-import { getPublicHostWithProtocol } from "@/lib/server/host";
 import { checkMFAFactors } from "@/lib/server/mfa-helper";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession } from "@/lib/server/session";
 import { createSessionAndUpdateCookie } from "@/lib/server/session-cookie";
 import { setUserVerificationCheckCookie } from "@/lib/server/verification-check";
-import { buildVerificationUrlTemplate } from "@/lib/server/verification-email";
+import { trySendVerification } from "@/lib/server/verification-email";
 import { create } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
@@ -249,29 +246,12 @@ type resendVerifyEmailCommand = {
   requestId?: string;
 };
 
-export async function resendVerification(command: resendVerifyEmailCommand) {
-  const t = await getTranslations("verify");
-  const _headers = await headers();
-  const { serviceConfig } = getServiceConfig(_headers);
-  const hostWithProtocol = await getPublicHostWithProtocol(_headers);
+/**
+ * Always answers the same: whether a mail was sent depends on the state of the user, which is
+ * nothing the caller of a public action may learn.
+ */
+export async function resendVerification(command: resendVerifyEmailCommand): Promise<{ error?: string }> {
+  await trySendVerification(command);
 
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const urlTemplate = buildVerificationUrlTemplate(hostWithProtocol, basePath, command.isInvite, command.requestId);
-
-  return command.isInvite
-    ? createInviteCode({
-        serviceConfig,
-        userId: command.userId,
-        urlTemplate,
-      }).catch((error) => {
-        if (error.code === 9) {
-          return { error: t("errors.userAlreadyVerified") };
-        }
-        return { error: t("errors.couldNotResendInvite") };
-      })
-    : zitadelSendEmailCode({
-        serviceConfig,
-        userId: command.userId,
-        urlTemplate,
-      });
+  return {};
 }

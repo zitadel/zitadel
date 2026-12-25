@@ -533,6 +533,7 @@ Errors:
         MissingSingleMappingAttribute: "Răspunsul IDP nu conține atributul de mapare sau are mai mult de o valoare"
         SuccessURLMissing: "URL-ul de succes lipsește în cerere"
         FailureURLMissing: "URL-ul de eșec lipsește în cerere"
+        RedirectURLNotAllowed: "URL-urile de succes și de eșec trebuie să fie URL-uri http sau https absolute pe un domeniu al instanței sau pe unul dintre domeniile sale de încredere"
         StateMissing: "Parametrul de stare lipsește în cerere"
         NotStarted: "Intenția nu este pornită sau a fost deja terminată"
         NotSucceeded: "Intenția nu a reușit"

@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "当前密码不正确。",
         "couldNotChangePassword": "无法更改密码",
-        "couldNotVerifyPassword": "无法验证密码",
-        "unknownError": "未知错误"
+        "couldNotVerifyPassword": "无法验证密码"
       }
     },
     "complexity": {
@@ -309,7 +308,15 @@
         "link": "密码密钥认证"
       },
       "skip": "跳过",
-      "submit": "继续"
+      "submit": "继续",
+      "errors": {
+        "couldNotRegister": "无法开始注册密钥",
+        "linkInvalid": "此链接已被使用或已过期。请重新申请一个新链接。",
+        "registrationCancelled": "密钥注册已取消或不被允许。请按“继续”重试。",
+        "alreadyRegistered": "此设备已有此账户的密钥。",
+        "registrationFailed": "注册密钥时出错",
+        "couldNotVerify": "无法验证密钥"
+      }
     }
   },
   "u2f": {
@@ -393,6 +400,7 @@
   "signedin": {
     "title": "欢迎 {user}！",
     "description": "您已登录。",
+    "appDescription": "您将被自动引导至您的应用程序。如果没有，请单击下面的按钮。之后您可以关闭窗口。",
     "continue": "继续",
     "error": {
       "title": "错误",
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "无法加载可用的身份验证器",
       "couldNotCreateSession": "无法创建会话",
       "noHostFound": "未找到主机",
-      "userAlreadyVerified": "用户已验证！",
-      "couldNotResendInvite": "无法重新发送邀请",
       "inviteSendFailed": "发送邀请邮件失败",
       "emailSendFailed": "发送验证邮件失败",
       "contextMissing": "发生错误。请重试。"

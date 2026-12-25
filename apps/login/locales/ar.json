@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
         "couldNotChangePassword": "تعذر تغيير كلمة المرور",
-        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور",
-        "unknownError": "خطأ غير معروف"
+        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور"
       }
     },
     "complexity": {
@@ -309,7 +308,15 @@
         "link": "المصادقة بدون كلمة مرور"
       },
       "skip": "تخطي",
-      "submit": "متابعة"
+      "submit": "متابعة",
+      "errors": {
+        "couldNotRegister": "تعذر بدء تسجيل مفتاح المرور",
+        "linkInvalid": "تم استخدام هذا الرابط بالفعل أو انتهت صلاحيته. يرجى طلب رابط جديد.",
+        "registrationCancelled": "تم إلغاء تسجيل مفتاح المرور أو لم يُسمح به. اضغط على متابعة للمحاولة مرة أخرى.",
+        "alreadyRegistered": "يحتوي هذا الجهاز بالفعل على مفتاح مرور لهذا الحساب.",
+        "registrationFailed": "حدث خطأ أثناء تسجيل مفتاح المرور",
+        "couldNotVerify": "تعذر التحقق من مفتاح المرور"
+      }
     }
   },
   "u2f": {
@@ -393,6 +400,7 @@
   "signedin": {
     "title": "مرحباً {user}!",
     "description": "أنت مسجل الدخول.",
+    "appDescription": "سيتم توجيهك تلقائياً للعودة إلى التطبيق الخاص بك. إذا لم يحدث ذلك، انقر على الزر أدناه. يمكنك إغلاق النافذة بعد ذلك.",
     "continue": "متابعة",
     "error": {
       "title": "خطأ",
@@ -429,8 +437,6 @@
       "couldNotLoadAuthenticators": "تعذر تحميل المصادقين المحتملين",
       "couldNotCreateSession": "تعذر إنشاء الجلسة",
       "noHostFound": "لم يتم العثور على مضيف",
-      "userAlreadyVerified": "تم التحقق من المستخدم بالفعل!",
-      "couldNotResendInvite": "تعذر إعادة إرسال الدعوة",
       "inviteSendFailed": "فشل إرسال بريد الدعوة الإلكتروني",
       "emailSendFailed": "فشل إرسال بريد التحقق الإلكتروني",
       "contextMissing": "حدث خطأ. يرجى المحاولة مرة أخرى."

@@ -3,7 +3,7 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
 import { VerifyForm } from "@/components/verify-form";
-import { UNKNOWN_USER_ID } from "@/lib/constants";
+import { resolveMailLinkRequestId } from "@/lib/server/mail-request-proof";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { loadMostRecentSession } from "@/lib/server/session";
 import { getBrandingSettings, getLoginSettings, getUserByID, searchUsers } from "@/lib/server/zitadel";
@@ -19,9 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page(props: { searchParams: Promise<any> }) {
-  const searchParams = await props.searchParams;
+  const rawSearchParams = await props.searchParams;
 
-  const { userId, loginName, code, organization, requestId, invite } = searchParams;
+  // the request of a mail link is only kept in the browser that asked for that mail
+  const requestId = await resolveMailLinkRequestId({
+    code: rawSearchParams.code,
+    requestId: rawSearchParams.requestId,
+    mailId: rawSearchParams.mailId,
+  });
+  const searchParams: typeof rawSearchParams = { ...rawSearchParams, requestId };
+
+  const { userId, loginName, code, organization, invite } = searchParams;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
@@ -66,23 +74,25 @@ export default async function Page(props: { searchParams: Promise<any> }) {
       return;
     }
 
-    const users = await searchUsers({
-      serviceConfig,
-      searchValue: loginName,
-      loginSettings: loginSettings,
-      organizationId: organization,
-    });
+    // While enumeration protection applies, a user is never looked up by loginName here: the
+    // page would hand the user ID to the browser. No flow depends on it, verification then
+    // always comes with a session or with the userId from the mail.
+    if (!loginSettings.ignoreUnknownUsernames) {
+      const users = await searchUsers({
+        serviceConfig,
+        searchValue: loginName,
+        loginSettings: loginSettings,
+        organizationId: organization,
+      });
 
-    if (users.result && users.result.length === 1) {
-      const foundUser = users.result[0];
-      id = foundUser.userId;
-      user = foundUser;
-      if (user.type.case === "human") {
-        human = user.type.value as HumanUser;
+      if (users.result && users.result.length === 1) {
+        const foundUser = users.result[0];
+        id = foundUser.userId;
+        user = foundUser;
+        if (user.type.case === "human") {
+          human = user.type.value as HumanUser;
+        }
       }
-    } else if (loginSettings?.ignoreUnknownUsernames) {
-      // Prevent enumeration by pretending we found a user
-      id = UNKNOWN_USER_ID;
     }
   }
 
@@ -124,11 +134,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           (user || loginName) && (
             <UserAvatar
               loginName={loginName ?? user?.preferredLoginName}
-              displayName={
-                !loginSettings?.ignoreUnknownUsernames
-                  ? human?.profile?.displayName
-                  : (loginName ?? user?.preferredLoginName)
-              }
+              displayName={human?.profile?.displayName}
               showDropdown={false}
             />
           )
