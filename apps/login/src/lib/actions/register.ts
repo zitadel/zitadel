@@ -16,6 +16,12 @@ import {
   listAuthenticationMethodTypes,
   retrieveIDPIntent,
 } from "@/lib/server/zitadel";
+import {
+  deleteRegistrationState,
+  getRegistrationState,
+  setRegistrationState,
+  type RegistrationState,
+} from "@/lib/server/registration-state";
 import { Code, ConnectError, Duration, create } from "@zitadel/client";
 import { Factors } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { Checks, ChecksJson, ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
@@ -26,6 +32,10 @@ const logger = createLogger("register");
 
 const MAX_SESSION_RETRIES = 3;
 const RETRY_DELAYS_MS = [500, 1000, 2000];
+
+export async function saveRegistrationState(state: RegistrationState): Promise<void> {
+  await setRegistrationState(state);
+}
 
 /**
  * After user creation, backend projections (users, login_names) may not be updated yet.
@@ -53,28 +63,78 @@ async function createSessionWithRetry(command: { checks: Checks; requestId: stri
   throw lastError;
 }
 
-type RegisterUserCommand = {
-  email: string;
-  firstName: string;
-  lastName: string;
-  password?: string;
-  organization: string;
-  requestId?: string;
-};
+type RegisterUserCommand =
+  | {
+      password: string;
+    }
+  | {
+      email: string;
+      firstName: string;
+      lastName: string;
+      organization: string;
+      requestId?: string;
+      password?: never;
+    };
 
 export type RegisterUserResponse = {
   userId: string;
   sessionId: string;
   factors: Factors | undefined;
 };
+
 export async function registerUser(
   command: RegisterUserCommand,
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {
   const t = await getTranslations("register");
+
+  let registration: RegistrationState;
+  let password: string | undefined;
+
+  if ("password" in command) {
+    if (typeof command.password !== "string" || !command.password) {
+      return { error: t("errors.couldNotRegisterUser") };
+    }
+
+    password = command.password;
+
+    const state = await getRegistrationState();
+
+    if (!state) {
+      return { error: t("errors.couldNotRegisterUser") };
+    }
+
+    registration = state;
+  } else {
+    if (
+      !("email" in command) ||
+      typeof command.email !== "string" ||
+      !command.email ||
+      typeof command.firstName !== "string" ||
+      !command.firstName ||
+      typeof command.lastName !== "string" ||
+      !command.lastName ||
+      typeof command.organization !== "string" ||
+      !command.organization
+    ) {
+      return { error: t("errors.couldNotRegisterUser") };
+    }
+
+    registration = {
+      email: command.email,
+      firstName: command.firstName,
+      lastName: command.lastName,
+      organization: command.organization,
+      requestId: command.requestId,
+    };
+  }
+
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
-  const loginSettings = await getLoginSettings({ serviceConfig, organization: command.organization });
+  const loginSettings = await getLoginSettings({
+    serviceConfig,
+    organization: registration.organization,
+  });
 
   if (!loginSettings) {
     return { error: t("errors.couldNotGetLoginSettings") };
@@ -84,17 +144,17 @@ export async function registerUser(
     return { error: t("errors.registerNotAllowed") };
   }
 
-  if (command.password && !loginSettings.allowLocalAuthentication) {
+  if (password && !loginSettings.allowLocalAuthentication) {
     return { error: t("errors.localAuthenticationNotAllowed") };
   }
 
   const addResponse = await addHumanUser({
     serviceConfig,
-    email: command.email,
-    firstName: command.firstName,
-    lastName: command.lastName,
-    password: command.password ? command.password : undefined,
-    organization: command.organization,
+    email: registration.email,
+    firstName: registration.firstName,
+    lastName: registration.lastName,
+    password,
+    organization: registration.organization,
   }).catch((error) => {
     logger.error("Failed to create user", { error });
     return null;
@@ -104,14 +164,17 @@ export async function registerUser(
     return { error: t("errors.couldNotCreateUser") };
   }
 
+  // The registration details are no longer needed after successful user creation.
+  await deleteRegistrationState();
+
   let checkPayload: any = {
     user: { search: { case: "userId", value: addResponse.userId } },
   };
 
-  if (command.password) {
+  if (password) {
     checkPayload = {
       ...checkPayload,
-      password: { password: command.password },
+      password: { password },
     } as ChecksJson;
   }
 
@@ -119,8 +182,8 @@ export async function registerUser(
 
   const result = await createSessionWithRetry({
     checks,
-    requestId: command.requestId,
-    lifetime: command.password ? loginSettings?.passwordCheckLifetime : undefined,
+    requestId: registration.requestId,
+    lifetime: password ? loginSettings.passwordCheckLifetime : undefined,
   }).catch((error) => {
     logger.error("Failed to create session after user creation", { error });
     return null;
@@ -132,58 +195,61 @@ export async function registerUser(
     return { error: t("errors.couldNotCreateSession") };
   }
 
-  if (!command.password) {
+  if (!password) {
     const params = new URLSearchParams({
       loginName: session.factors.user.loginName,
       organization: session.factors.user.organizationId,
     });
 
-    if (command.requestId) {
-      params.append("requestId", command.requestId);
+    if (registration.requestId) {
+      params.append("requestId", registration.requestId);
     }
 
-    // Set verification cookie for users registering with passkey (no password)
-    // This allows them to proceed with passkey registration without additional verification
+    // Set verification cookie for users registering with passkey (no password).
+    // This allows them to proceed with passkey registration without additional verification.
     await setUserVerificationCheckCookie(session.factors.user.id);
 
     return { redirect: "/passkey/set?" + params };
-  } else {
-    const userResponse = await getUserByID({ serviceConfig, userId: session?.factors?.user?.id }).catch((error) => {
-      logger.error("Failed to get user after session creation", { error });
-      return null;
-    });
-
-    if (!userResponse?.user) {
-      return { error: t("errors.userNotFound") };
-    }
-
-    const humanUser = userResponse.user.type.case === "human" ? userResponse.user.type.value : undefined;
-
-    const emailVerificationCheck = await checkEmailVerification(
-      session,
-      humanUser,
-      session.factors.user.organizationId,
-      command.requestId,
-    );
-
-    if (emailVerificationCheck?.redirect) {
-      return emailVerificationCheck;
-    }
-
-    return completeFlowOrGetUrl(
-      command.requestId && session.id
-        ? {
-            sessionId: session.id,
-            requestId: command.requestId,
-            organization: session.factors.user.organizationId,
-          }
-        : {
-            loginName: session.factors.user.loginName,
-            organization: session.factors.user.organizationId,
-          },
-      loginSettings?.defaultRedirectUri,
-    );
   }
+
+  const userResponse = await getUserByID({
+    serviceConfig,
+    userId: session.factors.user.id,
+  }).catch((error) => {
+    logger.error("Failed to get user after session creation", { error });
+    return null;
+  });
+
+  if (!userResponse?.user) {
+    return { error: t("errors.userNotFound") };
+  }
+
+  const humanUser = userResponse.user.type.case === "human" ? userResponse.user.type.value : undefined;
+
+  const emailVerificationCheck = await checkEmailVerification(
+    session,
+    humanUser,
+    session.factors.user.organizationId,
+    registration.requestId,
+  );
+
+  if (emailVerificationCheck?.redirect) {
+    return emailVerificationCheck;
+  }
+
+  return completeFlowOrGetUrl(
+    registration.requestId && session.id
+      ? {
+          sessionId: session.id,
+          requestId: registration.requestId,
+          organization: session.factors.user.organizationId,
+        }
+      : {
+          loginName: session.factors.user.loginName,
+          organization: session.factors.user.organizationId,
+        },
+    loginSettings.defaultRedirectUri,
+  );
 }
 
 type RegisterUserAndLinkToIDPommand = {
@@ -206,6 +272,7 @@ export type registerUserAndLinkToIDPResponse = {
   sessionId: string;
   factors: Factors | undefined;
 };
+
 export async function registerUserAndLinkToIDP(
   command: RegisterUserAndLinkToIDPommand,
 ): Promise<{ error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }> {

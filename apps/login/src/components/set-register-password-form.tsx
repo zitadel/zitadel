@@ -8,7 +8,7 @@ import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/p
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FieldValues, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Alert } from "./alert";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
@@ -17,37 +17,19 @@ import { PasswordComplexity } from "./password-complexity";
 import { Spinner } from "./spinner";
 import { Translated } from "./translated";
 
-type Inputs =
-  | {
-      password: string;
-      confirmPassword: string;
-    }
-  | FieldValues;
+type Inputs = {
+  password: string;
+  confirmPassword: string;
+};
 
 type Props = {
   passwordComplexitySettings: PasswordComplexitySettings;
   email: string;
-  firstname: string;
-  lastname: string;
-  organization: string;
-  requestId?: string;
 };
 
-export function SetRegisterPasswordForm({
-  passwordComplexitySettings,
-  email,
-  firstname,
-  lastname,
-  organization,
-  requestId,
-}: Props) {
+export function SetRegisterPasswordForm({ passwordComplexitySettings, email }: Props) {
   const { register, handleSubmit, watch, formState } = useForm<Inputs>({
     mode: "onChange",
-    defaultValues: {
-      email: email ?? "",
-      firstname: firstname ?? "",
-      lastname: lastname ?? "",
-    },
   });
 
   const t = useTranslations("register");
@@ -63,11 +45,6 @@ export function SetRegisterPasswordForm({
     try {
       const response = await runAction(() =>
         registerUser({
-          email: email,
-          firstName: firstname,
-          lastName: lastname,
-          organization: organization,
-          requestId: requestId,
           password: values.password,
         }),
       );
@@ -107,7 +84,7 @@ export function SetRegisterPasswordForm({
             type="text"
             name="username"
             autoComplete="username"
-            value={email ?? ""}
+            value={email}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
