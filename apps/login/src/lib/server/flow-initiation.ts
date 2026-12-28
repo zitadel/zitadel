@@ -13,12 +13,12 @@ import { buildAppRedirectCookie, buildAppSuccessPageUrl, needsAppSuccessPageForC
 import { buildCSP } from "@/lib/server/csp";
 import { finishOIDCRequest, finishSAMLRequest } from "@/lib/server/finish-request";
 import { createLogger } from "@/lib/server/logger";
+import { getOrganizationFromScope } from "@/lib/server/request-organization";
 import { constructUrl } from "@/lib/server/service-url";
 import { findValidSession } from "@/lib/server/session";
 import {
   getActiveIdentityProviders,
   getAuthRequest,
-  getOrgsByDomain,
   getSAMLRequest,
   getSecuritySettings,
   ServiceConfig,
@@ -33,8 +33,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 const logger = createLogger("flow-initiation");
 
-const ORG_SCOPE_REGEX = /urn:zitadel:iam:org:id:([0-9]+)/;
-const ORG_DOMAIN_SCOPE_REGEX = /urn:zitadel:iam:org:domain:primary:(.+)/;
 const IDP_SCOPE_REGEX = /urn:zitadel:iam:org:idp:id:(.+)/;
 
 function setCSPHeaders(
@@ -304,30 +302,9 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
   let idpId = "";
 
   if (authRequest?.scope) {
-    const orgScope = authRequest.scope.find((s: string) => ORG_SCOPE_REGEX.test(s));
+    ({ organization, orgDomain } = await getOrganizationFromScope({ serviceConfig, scope: authRequest.scope }));
+
     const idpScope = authRequest.scope.find((s: string) => IDP_SCOPE_REGEX.test(s));
-
-    if (orgScope) {
-      const matched = ORG_SCOPE_REGEX.exec(orgScope);
-      organization = matched?.[1] ?? "";
-    } else {
-      const orgDomainScope = authRequest.scope.find((s: string) => ORG_DOMAIN_SCOPE_REGEX.test(s));
-
-      if (orgDomainScope) {
-        const matched = ORG_DOMAIN_SCOPE_REGEX.exec(orgDomainScope);
-        const scopeDomain = matched?.[1] ?? "";
-
-        logger.info("Extracted org domain:", { orgDomain: scopeDomain });
-        if (scopeDomain) {
-          const orgs = await getOrgsByDomain({ serviceConfig, domain: scopeDomain });
-
-          if (orgs.result && orgs.result.length === 1) {
-            organization = orgs.result[0].id ?? "";
-            orgDomain = scopeDomain;
-          }
-        }
-      }
-    }
 
     if (idpScope) {
       const matched = IDP_SCOPE_REGEX.exec(idpScope);
