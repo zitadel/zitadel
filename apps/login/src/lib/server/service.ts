@@ -4,6 +4,7 @@ import { loginClientKeyToken, systemAPIToken } from "@/lib/server/api";
 import { hasLoginClientKey, hasServiceUserToken, hasSystemUserCredentials } from "@/lib/server/deployment";
 import { createServerTransport, ServiceConfig } from "@/lib/server/zitadel";
 import { createClientFor } from "@zitadel/client";
+import { ApplicationService } from "@zitadel/proto/zitadel/application/v2/application_service_pb";
 import { IdentityProviderService } from "@zitadel/proto/zitadel/idp/v2/idp_service_pb";
 import { InternalPermissionService } from "@zitadel/proto/zitadel/internal_permission/v2/internal_permission_service_pb";
 import { OIDCService } from "@zitadel/proto/zitadel/oidc/v2/oidc_service_pb";
@@ -21,7 +22,8 @@ type ServiceClass =
   | typeof OIDCService
   | typeof SettingsService
   | typeof SAMLService
-  | typeof InternalPermissionService;
+  | typeof InternalPermissionService
+  | typeof ApplicationService;
 
 export async function createServiceForHost<T extends ServiceClass>(service: T, serviceConfig: ServiceConfig) {
   let token;

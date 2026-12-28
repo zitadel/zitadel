@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { BehaviorSubject, from, Observable, of } from 'rxjs';
@@ -12,6 +12,7 @@ import { ToastService } from 'src/app/services/toast.service';
   selector: 'cnsl-iam-failed-events',
   templateUrl: './failed-events.component.html',
   styleUrls: ['./failed-events.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class FailedEventsComponent implements AfterViewInit {

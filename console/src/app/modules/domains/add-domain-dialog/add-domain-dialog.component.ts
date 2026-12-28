@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 export interface AddDomainDialogData {
@@ -15,6 +15,7 @@ export interface AddDomainDialogResult {
   selector: 'cnsl-add-domain-dialog',
   templateUrl: './add-domain-dialog.component.html',
   styleUrls: ['./add-domain-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AddDomainDialogComponent {

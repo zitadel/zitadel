@@ -400,6 +400,7 @@
   "signedin": {
     "title": "¡Bienvenido {user}!",
     "description": "Has iniciado sesión.",
+    "appDescription": "Se te redirigirá a tu aplicación automáticamente. Si no fuera así, haz clic en el botón siguiente. Puedes cerrar esta ventana posteriormente.",
     "continue": "Continuar",
     "error": {
       "title": "Error",

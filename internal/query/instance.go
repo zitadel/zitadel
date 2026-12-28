@@ -213,16 +213,13 @@ func (q *Queries) InstanceByHost(ctx context.Context, instanceDomain, publicDoma
 		span.EndWithError(err)
 	}()
 
-	instance, ok := q.caches.instance.Get(ctx, instanceIndexByHost, instanceDomain)
-	if ok {
-		return instance, instance.checkDomain(instanceDomain, publicDomain)
-	}
-	instance, scan := scanAuthzInstance()
-	if err = q.client.QueryRowContext(ctx, scan, instanceByDomainQuery, instanceDomain); err != nil {
+	instance, err = q.caches.instance.Get(ctx, instanceIndexByHost, instanceDomain, func(ctx context.Context) (*authzInstance, error) {
+		instance, scan := scanAuthzInstance()
+		return instance, q.client.QueryRowContext(ctx, scan, instanceByDomainQuery, instanceDomain)
+	})
+	if err != nil {
 		return nil, err
 	}
-	q.caches.instance.Set(ctx, instance)
-
 	return instance, instance.checkDomain(instanceDomain, publicDomain)
 }
 
@@ -236,19 +233,12 @@ func (q *Queries) InstanceByID(ctx context.Context, id string) (_ authz.Instance
 		q.caches.activeInstances.Add(id, true)
 	}()
 
-	instance, ok := q.caches.instance.Get(ctx, instanceIndexByID, id)
-	if ok {
-		return instance, nil
-	}
-
-	instance, scan := scanAuthzInstance()
-	err = q.client.QueryRowContext(ctx, scan, instanceByIDQuery, id)
-	logging.OnError(err).WithField("instance_id", id).Warn("instance by ID")
-
-	if err == nil {
-		q.caches.instance.Set(ctx, instance)
-	}
-	return instance, err
+	return q.caches.instance.Get(ctx, instanceIndexByID, id, func(ctx context.Context) (*authzInstance, error) {
+		instance, scan := scanAuthzInstance()
+		err := q.client.QueryRowContext(ctx, scan, instanceByIDQuery, id)
+		logging.OnError(err).WithField("instance_id", id).Warn("instance by ID")
+		return instance, err
+	})
 }
 
 func (q *Queries) GetDefaultLanguage(ctx context.Context) language.Tag {

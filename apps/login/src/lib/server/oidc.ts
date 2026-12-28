@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isSafeRedirectUri } from "@/lib/client-utils";
+import { needsAppSuccessPage, setAppRedirectCookie } from "@/lib/server/app-success-page";
 import { Cookie } from "@/lib/server/cookies";
 import { finishOIDCRequest, redirectWithoutRequest } from "@/lib/server/finish-request";
 import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
@@ -57,12 +58,30 @@ export async function loginWithOIDCAndSession({
         sessionToken: cookie?.token,
       };
 
+      // Decided before the callback is created: an implicit flow request is completed by
+      // createCallback and can no longer be loaded afterwards.
+      const showAppSuccessPage = await needsAppSuccessPage({ serviceConfig, requestId: `oidc_${authRequest}` });
+
       try {
         const { callbackUrl } = await finishOIDCRequest({ serviceConfig, authRequestId: authRequest, session });
         if (callbackUrl) {
           if (!isSafeRedirectUri(callbackUrl)) {
             console.warn("loginWithOIDCAndSession: Blocked unsafe OIDC callback URL:", callbackUrl);
             return { error: "Unsafe redirect URI was blocked" };
+          }
+          // Native apps (unless "Skip Native App Success Page" is set) get the success page, like in
+          // the Go login. It shows the callback URL as a link: if the browser blocks the automatic
+          // redirect to the app, a tap on the link is a user gesture and opens it.
+          if (showAppSuccessPage) {
+            const successPageUrl = await setAppRedirectCookie({
+              requestId: `oidc_${authRequest}`,
+              sessionId: selectedSession.id,
+              organization: selectedSession.factors?.user?.organizationId,
+              url: callbackUrl,
+            });
+            if (successPageUrl) {
+              return { redirect: successPageUrl };
+            }
           }
           return { redirect: callbackUrl };
         } else {

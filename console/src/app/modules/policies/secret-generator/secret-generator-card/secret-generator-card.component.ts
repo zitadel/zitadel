@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Duration } from 'google-protobuf/google/protobuf/duration_pb';
 import { requiredValidator } from 'src/app/modules/form-field/validators/validators';
@@ -14,6 +14,7 @@ const MIN_LENGTH = 6;
   selector: 'cnsl-secret-generator-card',
   templateUrl: './secret-generator-card.component.html',
   styleUrls: ['./secret-generator-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SecretGeneratorCardComponent implements OnInit {
@@ -42,14 +43,14 @@ export class SecretGeneratorCardComponent implements OnInit {
   }
 
   private fetchData(): void {
-    this.loading = true;
+    this.setLoading(true);
     const req = new GetSecretGeneratorRequest();
     req.setGeneratorType(this.generatorType);
 
     this.service
       .getSecretGenerator(req)
       .then((resp) => {
-        let generator = resp.secretGenerator;
+        const generator = resp.secretGenerator;
         if (generator) {
           this.specsForm.patchValue({
             length: generator.length,
@@ -62,13 +63,13 @@ export class SecretGeneratorCardComponent implements OnInit {
           if (generator.expiry !== undefined) {
             this.specsForm.patchValue({ expiry: this.durationToMinutes(generator.expiry) });
           }
-          this.specsForm.markAsPristine();
-          this.loading = false;
         }
+        this.setLoading(false);
+        this.specsForm.markAsPristine();
       })
       .catch((error) => {
         this.toast.showError(error);
-        this.loading = false;
+        this.setLoading(false);
       });
   }
 
@@ -83,7 +84,7 @@ export class SecretGeneratorCardComponent implements OnInit {
     req.setIncludeUpperLetters(this.includeUpperLetters?.value);
     req.setLength(this.length?.value);
 
-    this.loading = true;
+    this.setLoading(true);
     this.service
       .updateSecretGenerator(req)
       .then(() => {
@@ -92,8 +93,19 @@ export class SecretGeneratorCardComponent implements OnInit {
       })
       .catch((error) => {
         this.toast.showError(error);
-        this.loading = false;
+        this.setLoading(false);
       });
+  }
+
+  // The inputs are disabled while a request is in flight, so a value typed before the
+  // initial load has finished cannot be overwritten by the late response.
+  private setLoading(loading: boolean): void {
+    this.loading = loading;
+    if (loading) {
+      this.specsForm.disable({ emitEvent: false });
+    } else {
+      this.specsForm.enable({ emitEvent: false });
+    }
   }
 
   public get expiry(): AbstractControl | null {

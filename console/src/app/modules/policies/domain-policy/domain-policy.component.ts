@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Injector, Input, OnInit, Type } from '@angular/core';
+import { Component, DestroyRef, Injector, Input, OnInit, Type, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import {
   AddCustomDomainPolicyRequest,
@@ -20,6 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   selector: 'cnsl-domain-policy',
   templateUrl: './domain-policy.component.html',
   styleUrls: ['./domain-policy.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DomainPolicyComponent implements OnInit {

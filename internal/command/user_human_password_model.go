@@ -62,6 +62,9 @@ func (*passwordLoadBounds) Reduce() error { return nil }
 // the last reset of the failed password check count and the one before the last password change.
 // The sequence is used instead of the position, as historical positions can disagree with the sequence order.
 // If the last change is not among the last [humanPasswordBoundsLookupLimit] resets, the hash events are unbounded.
+//
+// The lookup must not use [eventstore.SearchQueryBuilder.ForceCustomPlan]: the custom plan can read all the resets
+// of the user and sort them, the generic plan stops at the limit.
 func lastHumanPasswordLoadBounds(ctx context.Context, es *eventstore.Eventstore, userID string) (checksAfter, hashEventsAfter uint64, err error) {
 	var b passwordLoadBounds
 	err = es.FilterToReducer(ctx, eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
@@ -273,7 +276,9 @@ func (wm *HumanPasswordWriteModel) Query() *eventstore.SearchQueryBuilder {
 	// Only the password checks after the last reset of the failed count
 	// and the password hash events from the last password change on are relevant.
 	// This prevents loading the whole (constantly growing) login and password history of the user.
+	// The custom plan prevents the database from reading that history to find the few relevant events.
 	query := eventstore.NewSearchQueryBuilder(eventstore.ColumnsEvent).
+		ForceCustomPlan().
 		AddQuery().
 		AggregateTypes(user.AggregateType).
 		AggregateIDs(wm.AggregateID).

@@ -1,8 +1,11 @@
 import { Alert, AlertType } from "@/components/alert";
+import { AppSuccessLink } from "@/components/app-success-link";
 import { Button, ButtonVariants } from "@/components/button";
 import { DynamicTheme } from "@/components/dynamic-theme";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
+import { isSafeRedirectUri } from "@/lib/client-utils";
+import { getAppRedirectUrl } from "@/lib/server/app-success-page";
 import { resolveRedirectUri } from "@/lib/server/next-url";
 import { passwordChangeRedirect } from "@/lib/server/password-change";
 import { getServiceConfig } from "@/lib/server/service-url";
@@ -33,6 +36,14 @@ export default async function Page(props: { searchParams: Promise<any> }) {
     ? await loadSessionById(serviceConfig, sessionId, organization)
     : await loadMostRecentSession({ serviceConfig, sessionParams: { loginName, organization } });
 
+  // Native apps get this page with the callback URL of the completed request, like the Go login's
+  // success page. The URL comes from a signed, httpOnly cookie bound to this request and session.
+  const appRedirectUrl =
+    typeof requestId === "string" && requestId.startsWith("oidc_") && typeof sessionId === "string" && sessionId
+      ? await getAppRedirectUrl({ requestId, sessionId })
+      : undefined;
+  const showAppSuccess = !!appRedirectUrl && isSafeRedirectUri(appRedirectUrl);
+
   // A login without a request ends here, so a required password change is asked for here: right away
   // after a recent second factor, otherwise after signing in again. Logins with a request are checked
   // when they complete (OIDC, SAML, device).
@@ -55,10 +66,14 @@ export default async function Page(props: { searchParams: Promise<any> }) {
     loginSettings = await getLoginSettings({ serviceConfig, organization });
   }
 
-  const redirectUri = await resolveRedirectUri(
-    requestId && sessionId ? { sessionId, requestId } : { loginName: loginName ?? sessionFactors?.factors?.user?.loginName },
-    loginSettings?.defaultRedirectUri,
-  );
+  const redirectUri = showAppSuccess
+    ? undefined
+    : await resolveRedirectUri(
+        requestId && sessionId
+          ? { sessionId, requestId }
+          : { loginName: loginName ?? sessionFactors?.factors?.user?.loginName },
+        loginSettings?.defaultRedirectUri,
+      );
 
   const isSamePage = redirectUri?.startsWith("/signedin") ?? false;
 
@@ -69,7 +84,7 @@ export default async function Page(props: { searchParams: Promise<any> }) {
           <Translated i18nKey="title" namespace="signedin" data={{ user: sessionFactors?.factors?.user?.displayName }} />
         </h1>
         <p className="ztdl-p mb-6 block">
-          <Translated i18nKey="description" namespace="signedin" />
+          <Translated i18nKey={showAppSuccess ? "appDescription" : "description"} namespace="signedin" />
         </p>
 
         <UserAvatar
@@ -86,6 +101,8 @@ export default async function Page(props: { searchParams: Promise<any> }) {
             You can now close this window and return to the device where you started the authorization process to continue.
           </Alert>
         )}
+
+        {showAppSuccess && appRedirectUrl && <AppSuccessLink url={appRedirectUrl} />}
 
         {redirectUri && !isSamePage && (
           <div className="mt-8 flex w-full flex-row items-center">

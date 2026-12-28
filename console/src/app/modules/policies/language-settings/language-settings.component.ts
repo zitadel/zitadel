@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { AdminService } from 'src/app/services/admin.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { LanguagesService } from '../../../services/languages.service';
@@ -16,6 +16,7 @@ interface State {
   selector: 'cnsl-language-settings',
   templateUrl: './language-settings.component.html',
   styleUrls: ['./language-settings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class LanguageSettingsComponent {
