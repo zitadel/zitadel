@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "添加域名",
-        "DESCRIPTION": "您即将为您的组织添加一个域名。成功完成后，您的用户将能够使用该域进行登录。"
+        "DESCRIPTION": "您即将为您的组织添加一个域名。成功完成后，您的用户将能够使用该域进行登录。",
+        "VERIFIED": "添加为已验证",
+        "VERIFIEDDESCRIPTION": "跳过 DNS 或 HTTP 验证，直接将域名添加为已验证。"
+      },
+      "MARKVERIFIED": {
+        "ACTION": "标记为已验证",
+        "TITLE": "将域名标记为已验证",
+        "DESCRIPTION": "您即将在没有 DNS 或 HTTP 验证的情况下将此域名标记为已验证。"
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "组织域名已成功设置。",
       "DELETED": "成功删除的组织",
       "DEFAULTORGNOTFOUND": "未找到默认组织",
-      "ORG_WAS_DELETED": "组织被删除"
+      "ORG_WAS_DELETED": "组织被删除",
+      "DOMAINVERIFIED": "域名已标记为已验证。"
     },
     "DIALOG": {
       "DEACTIVATE": {

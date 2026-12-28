@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Das aktuelle Passwort ist falsch.",
         "couldNotChangePassword": "Passwort konnte nicht geändert werden",
-        "couldNotVerifyPassword": "Passwort konnte nicht verifiziert werden",
-        "unknownError": "Unbekannter Fehler"
+        "couldNotVerifyPassword": "Passwort konnte nicht verifiziert werden"
       }
     },
     "complexity": {
@@ -401,6 +400,7 @@
   "signedin": {
     "title": "Willkommen {user}!",
     "description": "Sie sind angemeldet.",
+    "appDescription": "Du wirst automatisch zu der Anwendung weitergeleitet. Wenn nicht, klicke auf die Schaltfläche unten. Danach kannst Du das Fenster schließen.",
     "continue": "Weiter",
     "error": {
       "title": "Fehler",

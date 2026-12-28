@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
         "couldNotChangePassword": "تعذر تغيير كلمة المرور",
-        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور",
-        "unknownError": "خطأ غير معروف"
+        "couldNotVerifyPassword": "تعذر التحقق من كلمة المرور"
       }
     },
     "complexity": {
@@ -401,6 +400,7 @@
   "signedin": {
     "title": "مرحباً {user}!",
     "description": "أنت مسجل الدخول.",
+    "appDescription": "سيتم توجيهك تلقائياً للعودة إلى التطبيق الخاص بك. إذا لم يحدث ذلك، انقر على الزر أدناه. يمكنك إغلاق النافذة بعد ذلك.",
     "continue": "متابعة",
     "error": {
       "title": "خطأ",

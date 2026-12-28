@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 import { InfoSectionType } from '../info-section/info-section.component';
@@ -18,6 +18,7 @@ export type InfoDialogResult = boolean;
   selector: 'cnsl-info-dialog',
   templateUrl: './info-dialog.component.html',
   styleUrls: ['./info-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TranslateModule, MatDialogModule, MatButtonModule],
 })
 export class InfoDialogComponent {

@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, Type } from '@angular/core';
+import { Component, Injector, Input, OnInit, Type, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { GetPasswordAgePolicyResponse as AdminGetPasswordAgePolicyResponse } from 'src/app/proto/generated/zitadel/admin_pb';
@@ -19,6 +19,7 @@ import { take } from 'rxjs/operators';
   selector: 'cnsl-password-age-policy',
   templateUrl: './password-age-policy.component.html',
   styleUrls: ['./password-age-policy.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class PasswordAgePolicyComponent implements OnInit {

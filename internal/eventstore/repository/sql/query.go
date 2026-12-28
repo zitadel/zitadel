@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
 	"github.com/zitadel/logging"
 
@@ -138,6 +139,12 @@ func query(ctx context.Context, criteria querier, searchQuery *eventstore.Search
 	}
 
 	query = criteria.placeholder(query)
+
+	if q.ForceCustomPlan {
+		// pgx takes the exec mode as an optional first argument.
+		// This mode doesn't create a named prepared statement, the only ones postgres uses generic plans for.
+		values = append([]any{pgx.QueryExecModeCacheDescribe}, values...)
+	}
 
 	err = contextQuerier.QueryContext(ctx,
 		func(rows *sql.Rows) error {

@@ -14,10 +14,9 @@ const logger = createLogger("fingerprint");
 
 const BINDING_ID_COOKIE = "bindingId";
 
-// sets an httpOnly browser cookie (1 year by default) that also works when the login is embedded in an iframe
-export async function setBrowserCookie(name: string, value: string, maxAge: number = 31536000) {
-  const cookiesList = await cookies();
-
+// "none" is required for iframe embedding, "lax" allows cookies during top-level navigation.
+// "none" is only accepted by browsers together with "secure", otherwise the cookie is silently dropped.
+export async function resolveBrowserCookieOptions(name: string): Promise<{ sameSite: "lax" | "none"; secure: boolean }> {
   let iFrameEnabled = false;
   try {
     const { serviceConfig } = getServiceConfig(await headers());
@@ -27,16 +26,23 @@ export async function setBrowserCookie(name: string, value: string, maxAge: numb
     logger.warn(`Could not load security settings, setting the ${name} cookie without iframe support`, { error });
   }
 
+  return {
+    sameSite: iFrameEnabled ? "none" : "lax",
+    secure: process.env.NODE_ENV === "production" || iFrameEnabled,
+  };
+}
+
+// sets an httpOnly browser cookie (1 year by default) that also works when the login is embedded in an iframe
+export async function setBrowserCookie(name: string, value: string, maxAge: number = 31536000) {
+  const cookiesList = await cookies();
+
   return cookiesList.set({
     name,
     value,
     httpOnly: true,
     path: "/",
     maxAge,
-    // "none" is required for iframe embedding (with secure flag), "lax" allows cookies during top-level navigation
-    sameSite: iFrameEnabled ? "none" : "lax",
-    // "none" is only accepted by browsers together with "secure", otherwise the cookie is silently dropped
-    secure: process.env.NODE_ENV === "production" || iFrameEnabled,
+    ...(await resolveBrowserCookieOptions(name)),
   });
 }
 

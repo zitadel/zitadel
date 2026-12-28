@@ -63,9 +63,9 @@
                 !(
                   (['user.grant.write$'] | hasRole | async) ||
                   ((context === UserGrantContext.OWNED_PROJECT
-                    ? ['user.grant.write:' + row?.projectId]
+                    ? ['user.grant.write:' + $safeNavigationMigration(row?.projectId)]
                     : context === UserGrantContext.GRANTED_PROJECT
-                      ? ['user.grant.write:' + row?.id]
+                      ? ['user.grant.write:' + $safeNavigationMigration(row?.id)]
                       : []
                   )
                     | hasRole
@@ -82,7 +82,7 @@
                   class="avatar"
                   [name]="row.displayName"
                   [avatarUrl]="row.avatarUrl || ''"
-                  [forColor]="row?.preferredLoginName"
+                  [forColor]="$safeNavigationMigration(row?.preferredLoginName)"
                   [size]="32"
                 >
                 </cnsl-avatar>

@@ -530,7 +530,9 @@ func (wm *UserV2WriteModel) Query() *eventstore.SearchQueryBuilder {
 		// Only the password hash events from the last password change on
 		// and the password checks after the last reset of the failed count are relevant.
 		// This prevents loading the whole (constantly growing) login and password history of the user.
-		query = query.AddQuery().
+		// The custom plan prevents the database from reading that history to find the few relevant events.
+		query = query.ForceCustomPlan().
+			AddQuery().
 			AggregateTypes(user.AggregateType).
 			AggregateIDs(wm.AggregateID).
 			EventTypes(humanPasswordHashEventTypes...).

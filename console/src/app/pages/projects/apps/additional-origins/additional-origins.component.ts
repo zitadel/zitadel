@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
 
@@ -6,6 +15,7 @@ import { Observable, Subscription } from 'rxjs';
   selector: 'cnsl-additional-origins',
   templateUrl: './additional-origins.component.html',
   styleUrls: ['./additional-origins.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AdditionalOriginsComponent implements OnInit, OnDestroy {

@@ -6,6 +6,13 @@
     <cnsl-label>Domain</cnsl-label>
     <input cnslInput [(ngModel)]="newdomain" />
   </cnsl-form-field>
+
+  @if (data?.canAddVerified) {
+    <mat-checkbox class="verified-checkbox" color="primary" [(ngModel)]="isVerified">
+      {{ 'ORG.DOMAINS.ADD.VERIFIED' | translate }}
+    </mat-checkbox>
+    <p class="desc cnsl-secondary-text">{{ 'ORG.DOMAINS.ADD.VERIFIEDDESCRIPTION' | translate }}</p>
+  }
 </div>
 <div mat-dialog-actions class="action">
   <button mat-stroked-button (click)="closeDialog()">

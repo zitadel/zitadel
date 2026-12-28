@@ -1442,7 +1442,14 @@
       },
       "ADD": {
         "TITLE": "Añadir dominio",
-        "DESCRIPTION": "Estás a punto de añadir un dominio para tu organización. Después de que se procese con éxito, tus usuarios serán capaces de usar el dominio para su inicio de sesión."
+        "DESCRIPTION": "Estás a punto de añadir un dominio para tu organización. Después de que se procese con éxito, tus usuarios serán capaces de usar el dominio para su inicio de sesión.",
+        "VERIFIED": "Añadir como verificado",
+        "VERIFIEDDESCRIPTION": "Omitir la verificación por DNS o HTTP y añadir el dominio como verificado."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Marcar como verificado",
+        "TITLE": "Marcar dominio como verificado",
+        "DESCRIPTION": "Estás a punto de marcar este dominio como verificado sin verificación por DNS o HTTP."
       }
     },
     "STATE": {
@@ -1466,7 +1473,8 @@
       "SETPRIMARY": "El dominio de la organización se ha establecido correctamente.",
       "DELETED": "Organización borrada con éxito",
       "DEFAULTORGNOTFOUND": "No se encontró la organización por defecto",
-      "ORG_WAS_DELETED": "La organización ha sido borrada."
+      "ORG_WAS_DELETED": "La organización ha sido borrada.",
+      "DOMAINVERIFIED": "Dominio marcado como verificado."
     },
     "DIALOG": {
       "DEACTIVATE": {

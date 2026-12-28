@@ -20,6 +20,7 @@ import (
 	"github.com/zitadel/zitadel/backend/v3/storage/database"
 	"github.com/zitadel/zitadel/backend/v3/storage/database/repository"
 	"github.com/zitadel/zitadel/internal/integration"
+	"github.com/zitadel/zitadel/pkg/grpc/admin"
 	"github.com/zitadel/zitadel/pkg/grpc/management"
 	object "github.com/zitadel/zitadel/pkg/grpc/object/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/user"
@@ -105,11 +106,18 @@ func TestServer_TestHumanUserReduces(t *testing.T) {
 	t.Run("test human user register reduced", func(t *testing.T) {
 		token := integration.SystemToken
 		client := resty.New()
+		regOrgURL := "http://" + Instance.Host() + "/ui/login/register/org"
+
+		_, err := AdminClient.SetRestrictions(IAMCTX, &admin.SetRestrictionsRequest{DisallowPublicOrgRegistration: gu.Ptr(false)})
+		require.NoError(t, err)
 
 		bow := surf.NewBrowser()
-		err := bow.Open("http://localhost:8082" + "/ui/login/register/org")
-		require.NoError(t, err)
-		require.Equal(t, 200, bow.StatusCode())
+		// the restriction is read from a projection, so wait until the form is served
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(IAMCTX, time.Minute)
+		require.EventuallyWithT(t, func(t *assert.CollectT) {
+			require.NoError(t, bow.Open(regOrgURL))
+			assert.Equal(t, 200, bow.StatusCode())
+		}, retryDuration, tick)
 
 		csfr, err := bow.Forms()[1].Value("gorilla.csrf.Token")
 		require.NoError(t, err)
@@ -129,19 +137,13 @@ func TestServer_TestHumanUserReduces(t *testing.T) {
 				"register-password":              "Password1!",
 				"register-password-confirmation": "Password1!",
 			}).
-			Post("http://localhost:8082" + "/ui/login/register/org")
+			Post(regOrgURL)
 
 		require.NoError(t, err)
 		require.Equal(t, 200, out.StatusCode())
 		after := time.Now()
 
-		ctx := t.Context()
-		instanceRepo := repository.InstanceRepository()
-		instance, err := instanceRepo.Get(ctx, pool, database.WithCondition(instanceRepo.NameCondition(database.TextOperationEqual, "ZITADEL")))
-		assert.NoError(t, err)
-		instanceID := instance.ID
-
-		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(IAMCTX, time.Second*20)
+		retryDuration, tick = integration.WaitForAndTickWithMaxDuration(IAMCTX, time.Second*20)
 		assert.EventuallyWithT(t, func(t *assert.CollectT) {
 			user, err := userRepo.Get(
 				CTX,

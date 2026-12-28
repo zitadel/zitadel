@@ -34,7 +34,7 @@ message RedirectURLs {
   string success_url = 1 [
     (validate.rules).string = {min_len: 1, max_len: 2048, uri_ref: true},
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-      description: "URL on which the user will be redirected after a successful login"
+      description: "URL on which the user will be redirected after a successful login. Callers without the session.write permission on the instance can only use a relative URL, or an http or https URL on a domain of the instance or one of its trusted domains."
       min_length: 1;
       max_length: 2048;
       example: "\"https://custom.com/login/idp/success\"";
@@ -43,7 +43,7 @@ message RedirectURLs {
   string failure_url = 2 [
     (validate.rules).string = {min_len: 1, max_len: 2048, uri_ref: true},
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-      description: "URL on which the user will be redirected after a failed login"
+      description: "URL on which the user will be redirected after a failed login. Callers without the session.write permission on the instance can only use a relative URL, or an http or https URL on a domain of the instance or one of its trusted domains."
       min_length: 1;
       max_length: 2048;
       example: "\"https://custom.com/login/idp/fail\"";

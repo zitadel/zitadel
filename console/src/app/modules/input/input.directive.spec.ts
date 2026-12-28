@@ -1,4 +1,4 @@
-import { Component, ElementRef, NgZone } from '@angular/core';
+import { Component, ElementRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { InputDirective } from './input.directive';
 import { Platform } from '@angular/cdk/platform';
@@ -12,6 +12,7 @@ import { By } from '@angular/platform-browser';
 
 @Component({
   template: `<input appInputDirective />`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 class TestHostComponent {}

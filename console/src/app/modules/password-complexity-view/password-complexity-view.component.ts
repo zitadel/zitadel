@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { PasswordComplexityPolicy } from '@zitadel/proto/zitadel/policy_pb';
 
@@ -6,6 +6,7 @@ import { PasswordComplexityPolicy } from '@zitadel/proto/zitadel/policy_pb';
   selector: 'cnsl-password-complexity-view',
   templateUrl: './password-complexity-view.component.html',
   styleUrls: ['./password-complexity-view.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class PasswordComplexityViewComponent {
