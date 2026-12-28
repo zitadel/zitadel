@@ -7,6 +7,7 @@
     "title": "Hesaplar",
     "description": "Kullanmak istediğiniz hesabı seçin.",
     "addAnother": "Başka hesap ekle",
+    "switchAccount": "Hesap değiştir",
     "noResults": "Hesap bulunamadı",
     "verified": "doğrulandı",
     "expired": "süresi doldu"

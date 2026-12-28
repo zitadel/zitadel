@@ -7,6 +7,7 @@
     "title": "Accounts",
     "description": "Selecteer het account dat je wilt gebruiken.",
     "addAnother": "Nog een account toevoegen",
+    "switchAccount": "Ander account kiezen",
     "noResults": "Geen accounts gevonden",
     "verified": "geverifieerd",
     "expired": "verlopen"

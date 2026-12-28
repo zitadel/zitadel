@@ -7,6 +7,7 @@
     "title": "账户",
     "description": "选择您要使用的账户。",
     "addAnother": "添加另一个账户",
+    "switchAccount": "切换账户",
     "noResults": "未找到账户",
     "verified": "已验证",
     "expired": "已过期"

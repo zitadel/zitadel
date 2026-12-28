@@ -7,6 +7,7 @@
     "title": "Konta",
     "description": "Wybierz konto, którego chcesz użyć.",
     "addAnother": "Dodaj kolejne konto",
+    "switchAccount": "Zmień konto",
     "noResults": "Nie znaleziono kont",
     "verified": "zweryfikowany",
     "expired": "wygasł"
