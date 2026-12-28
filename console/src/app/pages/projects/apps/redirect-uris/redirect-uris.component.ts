@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, forwardRef, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
@@ -13,6 +13,7 @@ import { Observable, Subject, takeUntil } from 'rxjs';
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class RedirectUrisComponent implements ControlValueAccessor, OnInit, OnDestroy {

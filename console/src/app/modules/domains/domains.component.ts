@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { InfoSectionType } from 'src/app/modules/info-section/info-section.component';
 import { WarnDialogComponent } from 'src/app/modules/warn-dialog/warn-dialog.component';
@@ -7,13 +7,18 @@ import { Breadcrumb, BreadcrumbService, BreadcrumbType } from 'src/app/services/
 import { ManagementService } from 'src/app/services/mgmt.service';
 import { ToastService } from 'src/app/services/toast.service';
 
-import { AddDomainDialogComponent } from './add-domain-dialog/add-domain-dialog.component';
+import {
+  AddDomainDialogComponent,
+  AddDomainDialogData,
+  AddDomainDialogResult,
+} from './add-domain-dialog/add-domain-dialog.component';
 import { DomainVerificationComponent } from './domain-verification/domain-verification.component';
 
 @Component({
   selector: 'cnsl-domains',
   templateUrl: './domains.component.html',
   styleUrls: ['./domains.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DomainsComponent implements OnInit {
@@ -62,18 +67,29 @@ export class DomainsComponent implements OnInit {
       });
   }
 
-  public addNewDomain(): void {
-    const dialogRef = this.dialog.open(AddDomainDialogComponent, {
-      width: '400px',
-    });
+  /**
+   * @param canVerify whether the user has the permission to add domains as verified (org.domain.verify)
+   */
+  public addNewDomain(canVerify: boolean = false): void {
+    const dialogRef = this.dialog.open<AddDomainDialogComponent, AddDomainDialogData, AddDomainDialogResult | false>(
+      AddDomainDialogComponent,
+      {
+        data: {
+          // the option is only needed if the domains of the organization must be verified
+          canAddVerified: canVerify && !!this.verifyOrgDomains,
+        },
+        width: '400px',
+      },
+    );
 
-    dialogRef.afterClosed().subscribe((domainName) => {
-      if (domainName) {
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result && result.domain) {
+        const domainName = result.domain;
         this.mgmtService
-          .addOrgDomain(domainName)
+          .addOrgDomain(domainName, result.isVerified)
           .then(() => {
             this.toast.showInfo('ORG.TOAST.DOMAINADDED', true);
-            if (this.verifyOrgDomains) {
+            if (this.verifyOrgDomains && !result.isVerified) {
               this.verifyDomain({
                 domainName: domainName,
                 validationType: DomainValidationType.DOMAIN_VALIDATION_TYPE_UNSPECIFIED,
@@ -110,6 +126,32 @@ export class DomainsComponent implements OnInit {
             if (index > -1) {
               this.domains.splice(index, 1);
             }
+          })
+          .catch((error) => {
+            this.toast.showError(error);
+          });
+      }
+    });
+  }
+
+  public markDomainAsVerified(domain: Domain.AsObject): void {
+    const dialogRef = this.dialog.open(WarnDialogComponent, {
+      data: {
+        confirmKey: 'ORG.DOMAINS.MARKVERIFIED.ACTION',
+        cancelKey: 'ACTIONS.CANCEL',
+        titleKey: 'ORG.DOMAINS.MARKVERIFIED.TITLE',
+        descriptionKey: 'ORG.DOMAINS.MARKVERIFIED.DESCRIPTION',
+      },
+      width: '400px',
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (confirmed) {
+        this.mgmtService
+          .addOrgDomain(domain.domainName, true)
+          .then(() => {
+            this.toast.showInfo('ORG.TOAST.DOMAINVERIFIED', true);
+            this.loadDomains();
           })
           .catch((error) => {
             this.toast.showError(error);

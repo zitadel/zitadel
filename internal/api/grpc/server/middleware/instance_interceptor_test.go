@@ -305,6 +305,14 @@ func (m *mockInstance) SecurityPolicyAllowedOrigins() []string {
 	return nil
 }
 
+func (m *mockInstance) InstanceDomains() []string {
+	return nil
+}
+
+func (m *mockInstance) InstanceTrustedDomains() []string {
+	return nil
+}
+
 func (m *mockInstance) EnableImpersonation() bool {
 	return false
 }

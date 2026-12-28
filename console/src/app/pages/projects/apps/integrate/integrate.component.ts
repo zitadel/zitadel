@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, OnDestroy, OnInit, effect, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, Subject, defer, of } from 'rxjs';
@@ -20,6 +20,7 @@ import { NameDialogComponent } from 'src/app/modules/name-dialog/name-dialog.com
   selector: 'cnsl-integrate',
   templateUrl: './integrate.component.html',
   styleUrls: ['./integrate.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class IntegrateAppComponent implements OnInit, OnDestroy {

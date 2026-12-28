@@ -113,8 +113,7 @@
       "errors": {
         "currentPasswordInvalid": "現在のパスワードが正しくありません。",
         "couldNotChangePassword": "パスワードを変更できませんでした",
-        "couldNotVerifyPassword": "パスワードを確認できませんでした",
-        "unknownError": "不明なエラー"
+        "couldNotVerifyPassword": "パスワードを確認できませんでした"
       }
     },
     "errors": {
@@ -394,6 +393,7 @@
   "signedin": {
     "title": "ようこそ {user}さん！",
     "description": "サインインしました。",
+    "appDescription": "自動的にアプリケーションに戻ります。画面遷移しない場合は、下のボタンをクリックしてください。その後、ウィンドウを閉じることができます。",
     "continue": "続行",
     "error": {
       "title": "エラー",

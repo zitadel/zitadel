@@ -2,6 +2,7 @@ package gomap
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -99,6 +100,61 @@ func Test_mapCache_Get(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.wantOk, ok)
 		})
+	}
+}
+
+func Test_mapCache_Set_replacesObject(t *testing.T) {
+	ctx := context.Background()
+	c := NewCache[testIndex, string, *testObject](ctx, testIndices, cache.Config{})
+	c.Set(ctx, &testObject{
+		id:    "id",
+		names: []string{"foo", "bar"},
+	})
+	want := &testObject{
+		id:    "id",
+		names: []string{"foo"},
+	}
+	c.Set(ctx, want)
+
+	got, ok := c.Get(ctx, testIndexID, "id")
+	assert.True(t, ok)
+	assert.Same(t, want, got)
+	got, ok = c.Get(ctx, testIndexName, "foo")
+	assert.True(t, ok)
+	assert.Same(t, want, got)
+	_, ok = c.Get(ctx, testIndexName, "bar")
+	assert.False(t, ok, "replaced object must not be returned by a key the new object doesn't have")
+}
+
+// Concurrent requests which miss the cache all set the same object.
+// Afterwards an invalidation through one index must affect all indices.
+func Test_mapCache_Set_concurrent(t *testing.T) {
+	const (
+		rounds  = 5000
+		setters = 8
+	)
+	ctx := context.Background()
+	c := NewCache[testIndex, string, *testObject](ctx, testIndices, cache.Config{})
+	for range rounds {
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for range setters {
+			wg.Go(func() {
+				<-start
+				c.Set(ctx, &testObject{
+					id:    "id",
+					names: []string{"foo"},
+				})
+			})
+		}
+		close(start)
+		wg.Wait()
+
+		_, ok := c.Get(ctx, testIndexName, "foo")
+		require.True(t, ok)
+		require.NoError(t, c.Invalidate(ctx, testIndexID, "id"))
+		_, ok = c.Get(ctx, testIndexName, "foo")
+		require.False(t, ok, "object is still returned by name after it was invalidated by ID")
 	}
 }
 
@@ -219,10 +275,10 @@ func Test_mapCache_Truncate(t *testing.T) {
 	require.NoError(t, err)
 
 	mc := c.(*mapCache[testIndex, string, *testObject])
+	mc.mutex.RLock()
+	defer mc.mutex.RUnlock()
 	for _, index := range mc.indexMap {
-		index.mutex.RLock()
 		assert.Len(t, index.entries, 0)
-		index.mutex.RUnlock()
 	}
 }
 

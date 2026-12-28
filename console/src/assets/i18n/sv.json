@@ -1440,7 +1440,14 @@
       },
       "ADD": {
         "TITLE": "Lägg till domän",
-        "DESCRIPTION": "Du är på väg att lägga till en domän för din organisation. Efter en framgångsrik process kan domänen användas för domänupptäckt och som suffix för dina användare."
+        "DESCRIPTION": "Du är på väg att lägga till en domän för din organisation. Efter en framgångsrik process kan domänen användas för domänupptäckt och som suffix för dina användare.",
+        "VERIFIED": "Lägg till som verifierad",
+        "VERIFIEDDESCRIPTION": "Hoppa över DNS- eller HTTP-verifieringen och lägg till domänen som verifierad."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Markera som verifierad",
+        "TITLE": "Markera domänen som verifierad",
+        "DESCRIPTION": "Du är på väg att markera den här domänen som verifierad utan DNS- eller HTTP-verifiering."
       }
     },
     "STATE": {
@@ -1464,7 +1471,8 @@
       "SETPRIMARY": "Organisationsdomänen har ställts in.",
       "DELETED": "Organisation raderad framgångsrikt",
       "DEFAULTORGNOTFOUND": "Standardorganisationen hittades inte",
-      "ORG_WAS_DELETED": "Organisationen har raderats."
+      "ORG_WAS_DELETED": "Organisationen har raderats.",
+      "DOMAINVERIFIED": "Domänen markerad som verifierad."
     },
     "DIALOG": {
       "DEACTIVATE": {

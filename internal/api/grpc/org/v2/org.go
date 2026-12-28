@@ -93,7 +93,7 @@ func (s *Server) AddOrganizationDomain(ctx context.Context, request *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	details, err := s.command.AddOrgDomain(ctx, request.Msg.GetOrganizationId(), request.Msg.GetDomain(), userIDs, s.command.CheckPermissionOrganizationWrite)
+	details, err := s.command.AddOrgDomain(ctx, request.Msg.GetOrganizationId(), request.Msg.GetDomain(), userIDs, request.Msg.GetIsVerified(), s.command.CheckPermissionOrganizationWrite)
 	if err != nil {
 		return nil, err
 	}

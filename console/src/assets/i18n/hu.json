@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Domain hozzáadása",
-        "DESCRIPTION": "Készülsz hozzáadni egy domaint a szervezetedhez. A sikeres folyamat után a domaint használhatod domain felfedezéshez és felhasználói utótagként."
+        "DESCRIPTION": "Készülsz hozzáadni egy domaint a szervezetedhez. A sikeres folyamat után a domaint használhatod domain felfedezéshez és felhasználói utótagként.",
+        "VERIFIED": "Hozzáadás ellenőrzöttként",
+        "VERIFIEDDESCRIPTION": "A DNS- vagy HTTP-ellenőrzés kihagyása és a domain hozzáadása ellenőrzöttként."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Megjelölés ellenőrzöttként",
+        "TITLE": "Domain megjelölése ellenőrzöttként",
+        "DESCRIPTION": "Készülsz ezt a domaint DNS- vagy HTTP-ellenőrzés nélkül ellenőrzöttként megjelölni."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "A szervezet domainje sikeresen be lett állítva.",
       "DELETED": "A szervezet sikeresen törölve.",
       "DEFAULTORGNOTFOUND": "Az alapértelmezett szervezet nem található.",
-      "ORG_WAS_DELETED": "A szervezet törölve lett."
+      "ORG_WAS_DELETED": "A szervezet törölve lett.",
+      "DOMAINVERIFIED": "Domain ellenőrzöttként megjelölve."
     },
     "DIALOG": {
       "DEACTIVATE": {

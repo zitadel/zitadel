@@ -1,5 +1,14 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTable } from '@angular/material/table';
 import { combineLatestWith, firstValueFrom, Observable, ReplaySubject, Subject } from 'rxjs';
@@ -23,6 +32,7 @@ type MemberDatasource =
   selector: 'cnsl-members-table',
   templateUrl: './members-table.component.html',
   styleUrls: ['./members-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MembersTableComponent implements OnInit, OnDestroy {

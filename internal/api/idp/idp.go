@@ -524,6 +524,10 @@ func (h *Handler) parseCallbackRequest(r *http.Request) (*externalIDPCallbackDat
 }
 
 func redirectToSuccessURL(w http.ResponseWriter, r *http.Request, intent *command.IDPIntentWriteModel, token, userID string) {
+	if err := intent.CheckRedirectURL(r.Context(), intent.SuccessURL); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	queries := intent.SuccessURL.Query()
 	queries.Set(paramIntentID, intent.AggregateID)
 	queries.Set(paramToken, token)
@@ -546,6 +550,10 @@ func redirectToFailureURLErr(w http.ResponseWriter, r *http.Request, i *command.
 }
 
 func redirectToFailureURL(w http.ResponseWriter, r *http.Request, i *command.IDPIntentWriteModel, err, description string) {
+	if checkErr := i.CheckRedirectURL(r.Context(), i.FailureURL); checkErr != nil {
+		http.Error(w, checkErr.Error(), http.StatusBadRequest)
+		return
+	}
 	queries := i.FailureURL.Query()
 	queries.Set(paramIntentID, i.AggregateID)
 	queries.Set(paramError, err)

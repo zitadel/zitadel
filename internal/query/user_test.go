@@ -1337,6 +1337,79 @@ func TestQueries_IsUserAdmin(t *testing.T) {
 	}
 }
 
+func TestQueries_SearchClaimedUserIDsOfOrgDomain(t *testing.T) {
+	const (
+		instanceID = "instance-id"
+		orgID      = "org-id"
+	)
+	tests := []struct {
+		name    string
+		domain  string
+		expect  sqlExpectation
+		want    []string
+		wantErr error
+	}{
+		{
+			name:   "empty domain, no query",
+			domain: "  ",
+		},
+		{
+			name:   "domain is trimmed, case is unchanged",
+			domain: " Example.COM ",
+			expect: mockQueries(
+				userClaimedUserIDOfOrgDomain,
+				[]string{"id"},
+				[][]driver.Value{{"user1"}, {"user2"}},
+				instanceID,
+				"Example.COM",
+				orgID,
+			),
+			want: []string{"user1", "user2"},
+		},
+		{
+			name:   "LIKE metacharacters are passed unchanged",
+			domain: "%.test",
+			expect: mockQueries(
+				userClaimedUserIDOfOrgDomain,
+				[]string{"id"},
+				nil,
+				instanceID,
+				"%.test",
+				orgID,
+			),
+			want: []string{},
+		},
+		{
+			name:    "query error",
+			domain:  "example.com",
+			expect:  mockQueryErr(userClaimedUserIDOfOrgDomain, sql.ErrConnDone, instanceID, "example.com", orgID),
+			wantErr: sql.ErrConnDone,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, mock, err := sqlmock.New(
+				sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
+			)
+			require.NoError(t, err, "mock client setup")
+			defer client.Close()
+			// A test case without expectation must not reach the database.
+			if tt.expect != nil {
+				mock = tt.expect(mock)
+			}
+			q := &Queries{
+				client: &database.DB{DB: client},
+			}
+
+			ctx := authz.WithInstanceID(t.Context(), instanceID)
+			got, err := q.SearchClaimedUserIDsOfOrgDomain(ctx, tt.domain, orgID)
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, got)
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
+
 func TestQueries_SearchUsers(t *testing.T) {
 	const instanceID = "inst-1"
 	ctx := authz.WithInstanceID(t.Context(), instanceID)

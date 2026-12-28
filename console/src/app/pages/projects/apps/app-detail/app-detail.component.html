@@ -2,10 +2,16 @@
   title="{{ app?.name }}"
   [hasActions]="!isZitadel && (['project.app.write:' + projectId, 'project.app.write'] | hasRole | async)"
   docLink="https://zitadel.com/docs/guides/manage/console/projects-overview"
-  [sub]="app?.oidcConfig ? ('APP.OIDC.APPTYPE.' + app?.oidcConfig?.appType | translate) : app?.apiConfig ? 'API' : 'SAML'"
+  [sub]="
+    app?.oidcConfig
+      ? ('APP.OIDC.APPTYPE.' + $safeNavigationMigration(app?.oidcConfig?.appType) | translate)
+      : app?.apiConfig
+        ? 'API'
+        : 'SAML'
+  "
   [isActive]="app?.state === AppState.APP_STATE_ACTIVE"
   [isInactive]="app?.state === AppState.APP_STATE_INACTIVE"
-  stateTooltip="{{ 'APP.PAGES.DETAIL.STATE.' + app?.state | translate }}"
+  stateTooltip="{{ 'APP.PAGES.DETAIL.STATE.' + $safeNavigationMigration(app?.state) | translate }}"
 >
   <ng-template topActions cnslHasRole [hasRole]="['project.app.write:' + projectId, 'project.app.write']">
     @if (!isZitadel && app?.oidcConfig && (currentAuthMethod === 'CODE' || currentAuthMethod === 'POST')) {
@@ -411,7 +417,7 @@
                 <span>{{ 'APP.OIDC.SKIPNATIVEAPPSUCCESSPAGE_DESCRIPTION' | translate }}</span>
               </cnsl-info-section>
             }
-            @if (appType?.value !== undefined) {
+            @if ($safeNavigationMigration(appType?.value) !== undefined) {
               <cnsl-redirect-uris
                 class="redirect-section"
                 [disabled]="!canWrite"
@@ -422,7 +428,7 @@
               >
               </cnsl-redirect-uris>
             }
-            @if (appType?.value !== undefined) {
+            @if ($safeNavigationMigration(appType?.value) !== undefined) {
               <cnsl-redirect-uris
                 class="redirect-section"
                 [disabled]="!canWrite"
@@ -444,7 +450,7 @@
         @if (currentSetting.id === 'additional-origins') {
           <cnsl-card title=" {{ 'APP.ADDITIONALORIGINS' | translate }}">
             <p class="app-desc cnsl-secondary-text">{{ 'APP.ADDITIONALORIGINSDESC' | translate }}</p>
-            @if (additionalOriginsList && appType?.value !== undefined) {
+            @if (additionalOriginsList && $safeNavigationMigration(appType?.value) !== undefined) {
               <cnsl-additional-origins
                 class="app-input"
                 [canWrite]="canWrite"

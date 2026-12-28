@@ -4,6 +4,7 @@ import { LoginOTP } from "@/components/login-otp";
 import { RestartSignIn } from "@/components/restart-sign-in";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
+import { resolveMailLinkRequestId } from "@/lib/server/mail-request-proof";
 import { getServiceConfig } from "@/lib/server/service-url";
 import {
   loadMostRecentSession,
@@ -26,14 +27,21 @@ export default async function Page(props: {
   params: Promise<Record<string | number | symbol, string | undefined>>;
 }) {
   const params = await props.params;
-  const searchParams = await props.searchParams;
+  const rawSearchParams = await props.searchParams;
+
+  // the request of a mail link is only kept in the browser that asked for that mail
+  const requestId = await resolveMailLinkRequestId({
+    code: rawSearchParams.code,
+    requestId: rawSearchParams.requestId,
+    mailId: rawSearchParams.mailId,
+  });
+  const searchParams: typeof rawSearchParams = { ...rawSearchParams, requestId };
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
   const {
     loginName, // send from password page
-    requestId,
     sessionId,
     organization,
     code,

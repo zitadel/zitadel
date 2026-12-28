@@ -36,8 +36,11 @@ type AddLoginClient struct {
 type OrgSetup struct {
 	Name         string
 	CustomDomain string
-	Admins       []*OrgSetupAdmin
-	OrgID        string
+	// CustomDomainVerified adds the CustomDomain as verified without DNS / HTTP verification.
+	// It requires the [domain.PermissionOrgDomainVerify] permission.
+	CustomDomainVerified bool
+	Admins               []*OrgSetupAdmin
+	OrgID                string
 }
 
 // OrgSetupAdmin describes a user to be created (Human / Machine) or an existing (ID) to be used for an org setup.
@@ -101,7 +104,7 @@ func (c *Commands) setUpOrgWithIDs(ctx context.Context, o *OrgSetup, orgID strin
 			return nil, err
 		}
 	}
-	if err = cmds.addCustomDomain(o.CustomDomain, userIDs); err != nil {
+	if err = cmds.addCustomDomain(o.CustomDomain, o.CustomDomainVerified, userIDs); err != nil {
 		return nil, err
 	}
 
@@ -179,9 +182,9 @@ func (c *orgSetupCommands) setupOrgAdminMachine(orgAgg *org.Aggregate, machine *
 	return nil
 }
 
-func (c *orgSetupCommands) addCustomDomain(domain string, userIDs []string) error {
+func (c *orgSetupCommands) addCustomDomain(domain string, isVerified bool, userIDs []string) error {
 	if domain != "" {
-		c.validations = append(c.validations, c.commands.prepareAddOrgDomain(c.aggregate, domain, userIDs, nil))
+		c.validations = append(c.validations, c.commands.prepareAddOrgDomain(c.aggregate, domain, userIDs, isVerified, nil))
 	}
 	return nil
 }

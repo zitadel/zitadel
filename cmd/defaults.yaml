@@ -1332,7 +1332,9 @@ DefaultInstance:
     MaxAgeDays: 0 # ZITADEL_DEFAULTINSTANCE_PASSWORDAGEPOLICY_MAXAGEDAYS
   DomainPolicy:
     UserLoginMustBeDomain: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_USERLOGINMUSTBEDOMAIN
-    ValidateOrgDomains: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS
+    # Requires organization owners to prove control of a domain (DNS or HTTP challenge) before it is verified.
+    # Disable only if every organization owner is trusted: an unverified claim renames users of other organizations whose username ends in @<domain>.
+    ValidateOrgDomains: true # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_VALIDATEORGDOMAINS
     SMTPSenderAddressMatchesInstanceDomain: false # ZITADEL_DEFAULTINSTANCE_DOMAINPOLICY_SMTPSENDERADDRESSMATCHESINSTANCEDOMAIN
   LoginPolicy:
     AllowUsernamePassword: true # ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWUSERNAMEPASSWORD
@@ -1550,7 +1552,8 @@ DefaultInstance:
   Restrictions:
     # DisallowPublicOrgRegistration defines if ZITADEL should expose the endpoint /ui/login/register/org
     # If it is true, the endpoint returns the HTTP status 404 on GET requests, and 409 on POST requests.
-    DisallowPublicOrgRegistration: # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION
+    # If the key is missing or has no value, it is treated as true. Only false exposes the endpoint.
+    DisallowPublicOrgRegistration: true # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION
     # AllowedLanguages restricts the languages that can be used.
     # If the list is empty, all supported languages are allowed.
     AllowedLanguages: # ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_ALLOWEDLANGUAGES
@@ -1703,6 +1706,7 @@ InternalAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -1819,6 +1823,7 @@ InternalAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -2302,6 +2307,7 @@ SystemAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"
@@ -2418,6 +2424,7 @@ SystemAuthZ:
         - "org.create"
         - "org.write"
         - "org.delete"
+        - "org.domain.verify"
         - "org.member.read"
         - "org.member.write"
         - "org.member.delete"

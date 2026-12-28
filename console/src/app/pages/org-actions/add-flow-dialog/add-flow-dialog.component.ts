@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { requiredValidator } from 'src/app/modules/form-field/validators/validators';
@@ -11,6 +11,7 @@ import { ToastService } from 'src/app/services/toast.service';
   selector: 'cnsl-add-flow-dialog',
   templateUrl: './add-flow-dialog.component.html',
   styleUrls: ['./add-flow-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AddFlowDialogComponent {
