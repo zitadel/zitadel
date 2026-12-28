@@ -1429,6 +1429,59 @@ func TestCommandSide_RemoveUserV2(t *testing.T) {
 			},
 		},
 		{
+			name: "remove user with already removed user grant, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(ctx,
+								userAgg,
+								"username",
+								"firstname",
+								"lastname",
+								"nickname",
+								"displayname",
+								language.German,
+								domain.GenderUnspecified,
+								"email@test.ch",
+								true,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								orgAgg,
+								true,
+								true,
+								true,
+							),
+						),
+					),
+					expectFilterOrganizationSettings("org1", false, false),
+					expectFilter(),
+					expectPush(
+						user.NewUserRemovedEvent(ctx,
+							userAgg,
+							"username",
+							nil,
+							true,
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				userID:   "user1",
+				grantIDs: []string{"removed-grant"},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
 			name: "remove self, permission denied",
 			fields: fields{
 				eventstore: expectEventstore(
