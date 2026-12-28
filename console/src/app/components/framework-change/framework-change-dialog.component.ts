@@ -1,4 +1,4 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { FrameworkAutocompleteComponent } from '../framework-autocomplete/framework-autocomplete.component';
@@ -9,6 +9,7 @@ import { TranslateModule } from '@ngx-translate/core';
   selector: 'cnsl-framework-change-dialog',
   templateUrl: './framework-change-dialog.component.html',
   styleUrls: ['./framework-change-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatButtonModule, MatDialogModule, TranslateModule, FrameworkAutocompleteComponent],
 })
 export class FrameworkChangeDialogComponent {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import type { ColorEvent } from 'ngx-color';
 import { BehaviorSubject, debounceTime } from 'rxjs';
 
@@ -8,6 +8,7 @@ import { ColorType } from '../private-labeling-policy.component';
   selector: 'cnsl-color',
   templateUrl: './color.component.html',
   styleUrls: ['./color.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ColorComponent implements OnInit {

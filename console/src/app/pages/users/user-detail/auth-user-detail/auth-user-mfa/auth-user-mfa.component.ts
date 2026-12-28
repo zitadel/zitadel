@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
@@ -24,6 +24,7 @@ export interface WebAuthNOptions {
   selector: 'cnsl-auth-user-mfa',
   templateUrl: './auth-user-mfa.component.html',
   styleUrls: ['./auth-user-mfa.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AuthUserMfaComponent implements OnInit, OnDestroy {

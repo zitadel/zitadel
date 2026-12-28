@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Přidat doménu",
-        "DESCRIPTION": "Chystáte se přidat doménu pro vaši organizaci. Po úspěšném procesu bude možné doménu použít pro zjišťování domény a jako příponu pro vaše uživatele."
+        "DESCRIPTION": "Chystáte se přidat doménu pro vaši organizaci. Po úspěšném procesu bude možné doménu použít pro zjišťování domény a jako příponu pro vaše uživatele.",
+        "VERIFIED": "Přidat jako ověřenou",
+        "VERIFIEDDESCRIPTION": "Přeskočit ověření přes DNS nebo HTTP a přidat doménu jako ověřenou."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Označit jako ověřenou",
+        "TITLE": "Označit doménu jako ověřenou",
+        "DESCRIPTION": "Chystáte se označit tuto doménu jako ověřenou bez ověření přes DNS nebo HTTP."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Doména organizace byla úspěšně nastavena.",
       "DELETED": "Organizace úspěšně smazána",
       "DEFAULTORGNOTFOUND": "Výchozí organizace nebyla nalezena",
-      "ORG_WAS_DELETED": "Organizace byla smazána."
+      "ORG_WAS_DELETED": "Organizace byla smazána.",
+      "DOMAINVERIFIED": "Doména označena jako ověřená."
     },
     "DIALOG": {
       "DEACTIVATE": {

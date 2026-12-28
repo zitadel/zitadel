@@ -1972,7 +1972,7 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "next step oauth auth url",
+			name: "urls not on a domain of the instance",
 			args: args{
 				CTX,
 				&user.StartIdentityProviderIntentRequest{
@@ -1981,6 +1981,54 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 						Urls: &user.RedirectURLs{
 							SuccessUrl: "https://example.com/success",
 							FailureUrl: "https://example.com/failure",
+						},
+					},
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// callers with session.write on the instance may use any URL, e.g. the callback of a native app
+			name: "urls not on a domain of the instance, login client",
+			args: args{
+				LoginCTX,
+				&user.StartIdentityProviderIntentRequest{
+					IdpId: idpResp.Id,
+					Content: &user.StartIdentityProviderIntentRequest_Urls{
+						Urls: &user.RedirectURLs{
+							SuccessUrl: "myapp://idp/success",
+							FailureUrl: "https://example.com/failure",
+						},
+					},
+				},
+			},
+			want: want{
+				details: &object.Details{
+					ChangeDate:    timestamppb.Now(),
+					ResourceOwner: Instance.ID(),
+				},
+				url: "https://example.com/oauth/v2/authorize",
+				parametersEqual: map[string]string{
+					"client_id":     "clientID",
+					"prompt":        "select_account",
+					"redirect_uri":  "http://" + Instance.Domain + ":8082/idps/callback",
+					"response_type": "code",
+					"scope":         "openid profile email",
+				},
+				parametersExisting: []string{"state"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "next step oauth auth url",
+			args: args{
+				CTX,
+				&user.StartIdentityProviderIntentRequest{
+					IdpId: idpResp.Id,
+					Content: &user.StartIdentityProviderIntentRequest_Urls{
+						Urls: &user.RedirectURLs{
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2010,8 +2058,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: orgIdpID.Id,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2041,8 +2089,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: notDefaultOrgIdpID.Id,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2072,8 +2120,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: orgIdpID.Id,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2103,8 +2151,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: samlIdpID,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2127,8 +2175,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: samlRedirectIdpID,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},
@@ -2151,8 +2199,8 @@ func TestServer_StartIdentityProviderIntent(t *testing.T) {
 					IdpId: samlPostIdpID,
 					Content: &user.StartIdentityProviderIntentRequest_Urls{
 						Urls: &user.RedirectURLs{
-							SuccessUrl: "https://example.com/success",
-							FailureUrl: "https://example.com/failure",
+							SuccessUrl: "https://" + Instance.Domain + "/success",
+							FailureUrl: "https://" + Instance.Domain + "/failure",
 						},
 					},
 				},

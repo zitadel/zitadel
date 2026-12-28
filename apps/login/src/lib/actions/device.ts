@@ -1,10 +1,11 @@
 "use server";
 
-import { sendLoginname } from "@/lib/actions/loginname";
 import { getSessionCookieById } from "@/lib/server/cookies";
 import { checkDeviceCodeCheckCookie, deleteDeviceCodeCheckCookie } from "@/lib/server/device-code-check";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
+import { reauthenticate } from "@/lib/server/reauthenticate";
 import { getServiceConfig } from "@/lib/server/service-url";
-import { isSessionValid, loadSession } from "@/lib/server/session";
+import { getSessionValidity, loadSession } from "@/lib/server/session";
 import { authorizeOrDenyDeviceAuthorization, getDeviceAuthorizationRequest } from "@/lib/server/zitadel";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -39,7 +40,7 @@ async function resolveConsentSession({ userCode, sessionId, organization }: Devi
     return { error: t("sessionExpired") };
   }
 
-  return { serviceConfig, t, cookie, session, user: session.factors.user };
+  return { serviceConfig, t, cookie, session };
 }
 
 /**
@@ -58,18 +59,19 @@ export async function approveDeviceAuthorization(command: DeviceAuthorizationCom
   }
 
   const { userCode, organization } = command;
-  const { serviceConfig, t, cookie, session, user } = consent;
+  const { serviceConfig, t, cookie, session } = consent;
 
   // Validate the session (including MFA) before handing out a token to the device.
-  const valid = await isSessionValid({ serviceConfig, session });
+  const validity = await getSessionValidity({ serviceConfig, session });
 
-  if (!valid) {
-    // Send the user through the login funnel, the same way continueWithSession does.
-    const res = await sendLoginname({
-      loginName: user.loginName,
-      organization: user.organizationId,
-      requestId: `device_${userCode}`,
-    });
+  if (!validity.valid && validity.passwordChange) {
+    // the session passed every check but the required password change: ask for it now
+    return passwordChangeRedirect(session, organization, `device_${userCode}`);
+  }
+
+  if (!validity.valid) {
+    // Send the user to re-authenticate, the same way continueWithSession does.
+    const res = await reauthenticate(serviceConfig, session, `device_${userCode}`);
 
     if (res && "redirect" in res && res.redirect) {
       return { redirect: res.redirect };

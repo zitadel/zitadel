@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Breadcrumb, BreadcrumbService, BreadcrumbType } from 'src/app/services/breadcrumb.service';
 
 const ROUTEPARAM = 'projectid';
@@ -7,6 +7,7 @@ const ROUTEPARAM = 'projectid';
   selector: 'cnsl-project-roles',
   templateUrl: './project-roles.component.html',
   styleUrls: ['./project-roles.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectRolesComponent {

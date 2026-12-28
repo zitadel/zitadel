@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createLogger } from "@/lib/server/logger";
+import { mailLinkRequestParams } from "@/lib/server/mail-request-proof";
 import { getServiceConfig } from "@/lib/server/service-url";
 import { createInviteCode, sendEmailCode } from "@/lib/server/zitadel";
 import { headers } from "next/headers";
@@ -8,23 +9,19 @@ import { getPublicHostWithProtocol } from "./host";
 
 const logger = createLogger("verify");
 
-function buildVerificationUrlTemplate(
+async function buildVerificationUrlTemplate(
   hostWithProtocol: string,
   basePath: string,
   isInvite: boolean,
   requestId?: string,
-): string {
+): Promise<string> {
   let urlTemplate = `${hostWithProtocol}${basePath}/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}`;
 
   if (isInvite) {
     urlTemplate += "&invite=true";
   }
 
-  if (requestId) {
-    urlTemplate += `&requestId=${encodeURIComponent(requestId)}`;
-  }
-
-  return urlTemplate;
+  return urlTemplate + (await mailLinkRequestParams(requestId));
 }
 
 type TrySendVerificationCommand = {
@@ -48,7 +45,7 @@ export async function trySendVerification(command: TrySendVerificationCommand): 
     const hostWithProtocol = await getPublicHostWithProtocol(_headers);
 
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    const urlTemplate = buildVerificationUrlTemplate(hostWithProtocol, basePath, command.isInvite, command.requestId);
+    const urlTemplate = await buildVerificationUrlTemplate(hostWithProtocol, basePath, command.isInvite, command.requestId);
 
     if (command.isInvite) {
       await createInviteCode({

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { mapTo } from 'rxjs';
 import { Event } from 'src/app/proto/generated/zitadel/event_pb';
@@ -7,6 +7,7 @@ import { Event } from 'src/app/proto/generated/zitadel/event_pb';
   selector: 'cnsl-display-json-dialog',
   templateUrl: './display-json-dialog.component.html',
   styleUrls: ['./display-json-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DisplayJsonDialogComponent {

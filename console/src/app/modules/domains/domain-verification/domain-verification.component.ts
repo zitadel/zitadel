@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { saveAs } from 'file-saver';
 import { InfoSectionType } from 'src/app/modules/info-section/info-section.component';
@@ -11,6 +11,7 @@ import { ToastService } from 'src/app/services/toast.service';
   selector: 'cnsl-domain-verification',
   templateUrl: './domain-verification.component.html',
   styleUrls: ['./domain-verification.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DomainVerificationComponent {

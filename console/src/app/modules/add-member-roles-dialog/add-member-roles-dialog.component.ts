@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { getMembershipColor } from 'src/app/utils/color';
 
@@ -6,6 +6,7 @@ import { getMembershipColor } from 'src/app/utils/color';
   selector: 'cnsl-add-member-roles-dialog',
   templateUrl: './add-member-roles-dialog.component.html',
   styleUrls: ['./add-member-roles-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AddMemberRolesDialogComponent {

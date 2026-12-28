@@ -526,6 +526,7 @@ Errors:
     MissingSingleMappingAttribute: "Відповідь IDP не містить атрибуту відображення або має більше одного значення"
     SuccessURLMissing: "URL успіху відсутній в запиті"
     FailureURLMissing: "URL помилки відсутній в запиті"
+    RedirectURLNotAllowed: "URL успіху та URL помилки мають бути абсолютними http- або https-адресами на домені інстансу або одному з його довірених доменів"
     StateMissing: "Параметр стану відсутній в запиті"
     NotStarted: "Намір не розпочатий або вже завершений"
     NotSucceeded: "Намір не вдався"

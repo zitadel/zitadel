@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 export type AppSecretDialogData = {
@@ -10,6 +10,7 @@ export type AppSecretDialogData = {
   selector: 'cnsl-app-secret-dialog',
   templateUrl: './app-secret-dialog.component.html',
   styleUrls: ['./app-secret-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AppSecretDialogComponent {

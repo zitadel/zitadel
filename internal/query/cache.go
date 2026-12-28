@@ -13,8 +13,8 @@ import (
 )
 
 type Caches struct {
-	instance cache.Cache[instanceIndex, string, *authzInstance]
-	org      cache.Cache[orgIndex, string, *Org]
+	instance *cache.ReadThrough[instanceIndex, string, *authzInstance]
+	org      *cache.ReadThrough[orgIndex, string, *Org]
 
 	activeInstances *expirable.LRU[string, bool]
 }
@@ -26,14 +26,16 @@ type ActiveInstanceConfig struct {
 
 func startCaches(background context.Context, connectors connector.Connectors, instanceConfig ActiveInstanceConfig) (_ *Caches, err error) {
 	caches := new(Caches)
-	caches.instance, err = connector.StartCache[instanceIndex, string, *authzInstance](background, instanceIndexValues(), cache.PurposeAuthzInstance, connectors.Config.Instance, connectors)
+	instance, err := connector.StartCache[instanceIndex, string, *authzInstance](background, instanceIndexValues(), cache.PurposeAuthzInstance, connectors.Config.Instance, connectors)
 	if err != nil {
 		return nil, err
 	}
-	caches.org, err = connector.StartCache[orgIndex, string, *Org](background, orgIndexValues(), cache.PurposeOrganization, connectors.Config.Organization, connectors)
+	caches.instance = cache.NewReadThrough(instance)
+	org, err := connector.StartCache[orgIndex, string, *Org](background, orgIndexValues(), cache.PurposeOrganization, connectors.Config.Organization, connectors)
 	if err != nil {
 		return nil, err
 	}
+	caches.org = cache.NewReadThrough(org)
 
 	caches.activeInstances = expirable.NewLRU[string, bool](instanceConfig.MaxEntries, nil, instanceConfig.TTL)
 

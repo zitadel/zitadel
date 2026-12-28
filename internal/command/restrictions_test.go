@@ -6,9 +6,11 @@ import (
 
 	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
+	"github.com/zitadel/zitadel/internal/command/preparation"
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/id"
@@ -234,6 +236,74 @@ func TestSetRestrictions(t *testing.T) {
 			if tt.res.err == nil {
 				assertObjectDetails(t, tt.res.want, got)
 			}
+		})
+	}
+}
+
+func TestCommandSide_setupRestrictions(t *testing.T) {
+	tests := []struct {
+		name                              string
+		input                             *SetRestrictions
+		wantDisallowPublicOrgRegistration *bool
+		wantAllowedLanguages              *[]language.Tag
+		wantNoEvent                       bool
+	}{
+		{
+			name:                              "nil defaults to disallowed",
+			input:                             nil,
+			wantDisallowPublicOrgRegistration: gu.Ptr(true),
+		},
+		{
+			name:                              "empty defaults to disallowed",
+			input:                             &SetRestrictions{},
+			wantDisallowPublicOrgRegistration: gu.Ptr(true),
+		},
+		{
+			name:                              "unset with allowed languages defaults to disallowed",
+			input:                             &SetRestrictions{AllowedLanguages: OnlyAllowedLanguages},
+			wantDisallowPublicOrgRegistration: gu.Ptr(true),
+			wantAllowedLanguages:              &OnlyAllowedLanguages,
+		},
+		{
+			name:                              "explicit true",
+			input:                             &SetRestrictions{DisallowPublicOrgRegistration: gu.Ptr(true)},
+			wantDisallowPublicOrgRegistration: gu.Ptr(true),
+		},
+		{
+			name:        "explicit false",
+			input:       &SetRestrictions{DisallowPublicOrgRegistration: gu.Ptr(false)},
+			wantNoEvent: true,
+		},
+		{
+			name:                 "explicit false with allowed languages",
+			input:                &SetRestrictions{DisallowPublicOrgRegistration: gu.Ptr(false), AllowedLanguages: OnlyAllowedLanguages},
+			wantAllowedLanguages: &OnlyAllowedLanguages,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var before SetRestrictions
+			if tt.input != nil {
+				before = *tt.input
+			}
+			validations := make([]preparation.Validation, 0)
+			setupRestrictions(new(Commands), &validations, restrictions.NewAggregate("restrictions1", "INSTANCE", "INSTANCE"), tt.input)
+
+			//nolint:staticcheck
+			cmds, err := preparation.PrepareCommands(authz.WithInstance(context.Background(), &mockInstance{}), nil, validations...)
+			require.NoError(t, err)
+			if tt.input != nil {
+				assert.Equal(t, before, *tt.input, "input must not be mutated")
+			}
+			if tt.wantNoEvent {
+				assert.Empty(t, cmds)
+				return
+			}
+			require.Len(t, cmds, 1)
+			event, ok := cmds[0].(*restrictions.SetEvent)
+			require.True(t, ok)
+			assert.Equal(t, tt.wantDisallowPublicOrgRegistration, event.DisallowPublicOrgRegistration)
+			assert.Equal(t, tt.wantAllowedLanguages, event.AllowedLanguages)
 		})
 	}
 }
