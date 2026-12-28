@@ -15,7 +15,8 @@ export const MAIL_REQUEST_PROOF_MAX_AGE_SECONDS = 3600; // 1 hour
 // Lists the mails this browser asked for that carry a request, each with its proof (see
 // rememberMailRequest). The proofs stay in the browser instead of travelling in the mail link: the
 // API limits a link template to 200 characters, and a proof is only ever valid in the browser that
-// holds it anyway. The link only carries the short random ID of the mail.
+// holds it anyway. The link only carries the short random ID of the mail, not even the request: with
+// both, the template exceeds the limit on long hostnames.
 export const MAIL_REQUESTS_COOKIE = "mailRequests";
 export const MAX_MAIL_REQUESTS = 10;
 const MAX_REQUEST_ID_LENGTH = 200;
@@ -97,10 +98,10 @@ async function rememberMailRequest(requestId: string): Promise<string> {
 }
 
 /**
- * The query parameters that carry the request in a mail link: `&requestId=…&mailId=…`, or nothing
- * without a request. Every mail the login sends for a flow with a request must use this: it
- * remembers the mail in the browser that asks for it, so no link carries a request that no browser
- * may continue with.
+ * The query parameter that stands for the request in a mail link: `&mailId=…`, or nothing without a
+ * request. The link does not carry the request itself, resolveMailLinkRequestId looks it up in the
+ * browser. Every mail the login sends for a flow with a request must use this: it remembers the mail
+ * in the browser that asks for it, the only one that may continue with the request.
  */
 export async function mailLinkRequestParams(requestId: string | undefined): Promise<string> {
   if (!requestId || requestId.length > MAX_REQUEST_ID_LENGTH) {
@@ -116,13 +117,15 @@ export async function mailLinkRequestParams(requestId: string | undefined): Prom
     return "";
   }
 
-  return `&requestId=${encodeURIComponent(requestId)}&mailId=${mailId}`;
+  return `&mailId=${mailId}`;
 }
 
 /**
- * The request a page may continue with. A request that arrives together with a code is one from a
- * mail link, and is only kept in the browser that asked for that very mail. Without a code the page was
+ * The request a page may continue with. A page opened with a code was reached from a mail link, and
+ * only continues with the request this browser remembers for that very mail. Without a code the page was
  * reached from within the login flow of this browser, and the request is kept as it is.
+ *
+ * Links sent by v4.23.2 also carry the request, which then has to match the remembered one.
  *
  * Must be called by every page a mail link points to, before the request is used or rendered.
  */
@@ -135,29 +138,31 @@ export async function resolveMailLinkRequestId({
   requestId: string | undefined;
   mailId: string | undefined;
 }): Promise<string | undefined> {
-  if (!requestId || !code) {
+  if (!code) {
     return requestId;
+  }
+  if (!mailId) {
+    if (requestId) {
+      logger.warn("This mail link carries a request without a mail ID, continuing without the request", { requestId });
+    }
+    return undefined;
   }
 
   // read only: a page render can't write cookies, and a browser without a binding id never asked for a mail
   const bindingId = (await getBindingIdCookie())?.value;
   const cookiesList = await cookies();
 
-  const requested =
-    !!mailId &&
-    parse(cookiesList.get(MAIL_REQUESTS_COOKIE)?.value).some(
-      ([otherRequestId, otherMailId, proof]) =>
-        otherRequestId === requestId &&
-        otherMailId === mailId &&
-        isMailRequestProofValid(proof, bindingId, requestId, mailId),
-    );
+  const remembered = parse(cookiesList.get(MAIL_REQUESTS_COOKIE)?.value).find(
+    ([otherRequestId, otherMailId, proof]) =>
+      otherMailId === mailId &&
+      (requestId === undefined || otherRequestId === requestId) &&
+      isMailRequestProofValid(proof, bindingId, otherRequestId, mailId),
+  );
 
-  if (!requested) {
-    logger.warn("This mail was not requested in this browser, continuing without the request", {
-      requestId,
-    });
+  if (!remembered) {
+    logger.warn("This mail was not requested in this browser, continuing without the request", { mailId, requestId });
     return undefined;
   }
 
-  return requestId;
+  return remembered[0];
 }
