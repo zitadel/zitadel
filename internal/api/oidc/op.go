@@ -28,6 +28,7 @@ import (
 )
 
 type Config struct {
+	ResourceIndicators                []ResourceIndicator
 	CodeMethodS256                    bool
 	AuthMethodPost                    bool
 	AuthMethodPrivateKeyJWT           bool
@@ -74,6 +75,7 @@ type Endpoint struct {
 }
 
 type OPStorage struct {
+	resources                         resourceRegistry
 	repo                              repository.Repository
 	command                           *command.Commands
 	query                             *query.Queries
@@ -131,6 +133,9 @@ func NewServer(
 	federatedLogoutCache cache.Cache[federatedlogout.Index, string, *federatedlogout.FederatedLogout],
 	httpClient *http.Client,
 ) (*Server, error) {
+	if err := resourceRegistry(config.ResourceIndicators).validate(); err != nil {
+		return nil, err
+	}
 	opConfig, err := createOPConfig(config, defaultLogoutRedirectURI, cryptoKey)
 	if err != nil {
 		return nil, zerrors.ThrowInternal(err, "OIDC-EGrqd", "cannot create op config: %w")
@@ -170,6 +175,7 @@ func NewServer(
 		return nil, zerrors.ThrowInternal(err, "OIDC-Aij4e", "cannot create secret hasher")
 	}
 	server := &Server{
+		resources: config.ResourceIndicators,
 		LegacyServer: op.NewLegacyServer(&Provider{
 			Provider:          provider,
 			accessTokenKeySet: accessTokenKeySet,
@@ -306,6 +312,7 @@ func newStorage(
 	federateLogoutCache cache.Cache[federatedlogout.Index, string, *federatedlogout.FederatedLogout],
 ) *OPStorage {
 	return &OPStorage{
+		resources:                         config.ResourceIndicators,
 		repo:                              repo,
 		command:                           command,
 		query:                             query,

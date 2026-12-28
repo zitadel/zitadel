@@ -702,6 +702,16 @@ UserAgentCookie:
   MaxAge: 8760h # ZITADEL_USERAGENTCOOKIE_MAXAGE
 
 OIDC:
+  # RFC 8707. Register a single HTTPS target per issuer/client/URI tuple.
+  # The API authenticates separately at introspection. Use the exact issuer
+  # (including scheme and port) and client IDs, not application IDs.
+  # ResourceIndicators:
+  #   - Issuer: https://login.example.org
+  #     URI: https://api.example.org/mcp
+  #     ClientID: native-client
+  #     IntrospectionClientID: api-client
+  #     Scopes: [documents.read]
+  ResourceIndicators: []
   CodeMethodS256: true # ZITADEL_OIDC_CODEMETHODS256
   AuthMethodPost: true # ZITADEL_OIDC_AUTHMETHODPOST
   AuthMethodPrivateKeyJWT: true # ZITADEL_OIDC_AUTHMETHODPRIVATEKEYJWT

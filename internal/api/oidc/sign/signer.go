@@ -18,6 +18,23 @@ type SignerFunc func(ctx context.Context) (jose.Signer, jose.SignatureAlgorithm,
 func GetSignerOnce(
 	getActiveSigningWebKey func(ctx context.Context) (*jose.JSONWebKey, error),
 ) SignerFunc {
+	return signerOnce(getActiveSigningWebKey, "JWT")
+}
+
+// ResourceSigners uses one key snapshot for both tokens, even if the active
+// key rotates while the response is being assembled.
+func ResourceSigners(getActiveSigningWebKey func(context.Context) (*jose.JSONWebKey, error)) (access, id SignerFunc) {
+	var once sync.Once
+	var key *jose.JSONWebKey
+	var err error
+	get := func(ctx context.Context) (*jose.JSONWebKey, error) {
+		once.Do(func() { key, err = getActiveSigningWebKey(ctx) })
+		return key, err
+	}
+	return signerOnce(get, "at+jwt"), GetSignerOnce(get)
+}
+
+func signerOnce(getActiveSigningWebKey func(context.Context) (*jose.JSONWebKey, error), typ jose.ContentType) SignerFunc {
 	var (
 		once    sync.Once
 		signer  jose.Signer
@@ -34,20 +51,20 @@ func GetSignerOnce(
 			if err != nil {
 				return
 			}
-			signer, signAlg, err = signerFromWebKey(webKey)
+			signer, signAlg, err = signerFromWebKey(webKey, typ)
 		})
 		return signer, signAlg, err
 	}
 }
 
-func signerFromWebKey(signingKey *jose.JSONWebKey) (jose.Signer, jose.SignatureAlgorithm, error) {
+func signerFromWebKey(signingKey *jose.JSONWebKey, typ jose.ContentType) (jose.Signer, jose.SignatureAlgorithm, error) {
 	signAlg := jose.SignatureAlgorithm(signingKey.Algorithm)
 	signer, err := jose.NewSigner(
 		jose.SigningKey{
 			Algorithm: signAlg,
 			Key:       signingKey,
 		},
-		(&jose.SignerOptions{}).WithType("JWT"),
+		(&jose.SignerOptions{}).WithType(typ),
 	)
 	if err != nil {
 		return nil, "", zerrors.ThrowInternal(err, "OIDC-oaF0s", "Errors.Internal")

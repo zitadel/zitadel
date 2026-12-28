@@ -7,6 +7,13 @@ import (
 	"github.com/zitadel/zitadel/internal/api/authz"
 )
 
+// IsResourceAudience distinguishes a resource grant from a project grant.
+// Project grants always contain a project ID. A resource grant persists
+// exactly one HTTPS audience through the auth request and the OIDC session.
+func IsResourceAudience(audience []string) bool {
+	return len(audience) == 1 && strings.HasPrefix(audience[0], "https://")
+}
+
 func AddAudScopeToAudience(ctx context.Context, audience, scopes []string) []string {
 	for _, scope := range scopes {
 		if !(strings.HasPrefix(scope, ProjectIDScope) && strings.HasSuffix(scope, AudSuffix)) {
@@ -15,6 +22,10 @@ func AddAudScopeToAudience(ctx context.Context, audience, scopes []string) []str
 		projectID := strings.TrimSuffix(strings.TrimPrefix(scope, ProjectIDScope), AudSuffix)
 		if projectID == ProjectIDScopeZITADEL {
 			projectID = authz.GetInstance(ctx).ProjectID()
+		}
+		// A project scope must never mint an RFC 8707 resource audience.
+		if strings.HasPrefix(projectID, "https://") {
+			continue
 		}
 		audience = addProjectID(audience, projectID)
 	}

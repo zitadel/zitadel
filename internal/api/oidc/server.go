@@ -20,6 +20,7 @@ import (
 )
 
 type Server struct {
+	resources resourceRegistry
 	http.Handler
 	*op.LegacyServer
 

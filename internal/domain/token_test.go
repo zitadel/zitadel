@@ -43,3 +43,11 @@ func TestRoleOrgIDsFromScope(t *testing.T) {
 		})
 	}
 }
+
+func TestProjectScopesCannotGrantResource(t *testing.T) {
+	const resource = "https://api.example.org/mcp"
+	got := AddAudScopeToAudience(t.Context(), []string{"app"}, []string{ProjectIDScope + resource + AudSuffix, ProjectIDScope + "project" + AudSuffix})
+	assert.Equal(t, []string{"app", "project"}, got)
+	assert.False(t, IsResourceAudience(got))
+	assert.True(t, IsResourceAudience([]string{resource}))
+}

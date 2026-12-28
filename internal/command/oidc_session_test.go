@@ -2408,6 +2408,15 @@ func TestCommands_OIDCSessionByRefreshToken(t *testing.T) {
 	}
 }
 
+func TestResourceGrantRevocationClient(t *testing.T) {
+	model := &OIDCSessionWriteModel{ClientID: "client", Audience: []string{"https://api.example.org/mcp"}}
+	assert.NoError(t, model.CheckClient("client"))
+	assert.Error(t, model.CheckClient("other"))
+	model.Audience = []string{"other"}
+	assert.Error(t, model.CheckClient("client"))
+	assert.NoError(t, model.CheckClient("other"))
+}
+
 func TestCommands_RevokeOIDCSessionToken(t *testing.T) {
 	type fields struct {
 		eventstore   func(*testing.T) *eventstore.Eventstore

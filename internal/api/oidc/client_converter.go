@@ -26,7 +26,7 @@ type Client struct {
 	allowedScopes     []string
 }
 
-func ClientFromBusiness(client *query.OIDCClient, defaultLoginURL, defaultLoginURLV2 string) op.Client {
+func ClientFromBusiness(client *query.OIDCClient, defaultLoginURL, defaultLoginURLV2 string, resourceScopes ...string) op.Client {
 	allowedScopes := make([]string, len(client.ProjectRoleKeys))
 	for i, roleKey := range client.ProjectRoleKeys {
 		allowedScopes[i] = ScopeProjectRolePrefix + roleKey
@@ -36,7 +36,7 @@ func ClientFromBusiness(client *query.OIDCClient, defaultLoginURL, defaultLoginU
 		client:            client,
 		defaultLoginURL:   defaultLoginURL,
 		defaultLoginURLV2: defaultLoginURLV2,
-		allowedScopes:     allowedScopes,
+		allowedScopes:     append(allowedScopes, resourceScopes...),
 	}
 }
 

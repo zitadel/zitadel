@@ -171,6 +171,10 @@ func (wm *OIDCSessionWriteModel) CheckAccessToken(accessTokenID string) error {
 }
 
 func (wm *OIDCSessionWriteModel) CheckClient(clientID string) error {
+	// The issuing client can revoke a token even when its audience is an API URI.
+	if clientID != "" && wm.ClientID == clientID && domain.IsResourceAudience(wm.Audience) {
+		return nil
+	}
 	for _, aud := range wm.Audience {
 		if aud == clientID {
 			return nil

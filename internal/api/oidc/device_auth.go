@@ -76,7 +76,7 @@ func (o *OPStorage) StoreDeviceAuthorization(ctx context.Context, clientID, devi
 		logger.OnError(err).Error(logMsg)
 		span.EndWithError(err)
 	}()
-	scope, audience, orgID, err := o.createAuthRequestScopeAndAudience(ctx, clientID, scope)
+	scope, audience, orgID, err := o.createAuthRequestScopeAndAudience(ctx, clientID, scope, nil)
 	if err != nil {
 		return err
 	}

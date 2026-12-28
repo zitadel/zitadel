@@ -39,7 +39,7 @@ func (s *Server) CodeExchange(ctx context.Context, r *op.ClientRequest[oidc.Acce
 		session, _, err = s.command.CreateOIDCSessionFromAuthRequest(
 			setContextUserSystem(ctx),
 			plainCode,
-			codeExchangeComplianceChecker(client, r.Data),
+			s.codeExchangeComplianceChecker(client, r.Data),
 			slices.Contains(client.GrantTypes(), oidc.GrantTypeRefreshToken),
 			client.client.BackChannelLogoutURI,
 		)
@@ -82,6 +82,9 @@ func (s *Server) codeExchangeV1(ctx context.Context, client *Client, req *oidc.A
 	}
 
 	scope := authReq.GetScopes()
+	if err := s.resources.exchange(op.IssuerFromContext(ctx), client.GetID(), authReq.Audience, scope, req.Resource); err != nil {
+		return nil, err
+	}
 	session, err = s.command.CreateOIDCSession(ctx,
 		authReq.UserID,
 		authReq.UserOrgID,
@@ -129,7 +132,7 @@ func (s *Server) getAuthRequestV1ByID(ctx context.Context, id string) (*AuthRequ
 	return AuthRequestFromBusiness(resp)
 }
 
-func codeExchangeComplianceChecker(client *Client, req *oidc.AccessTokenRequest) command.AuthRequestComplianceChecker {
+func (s *Server) codeExchangeComplianceChecker(client *Client, req *oidc.AccessTokenRequest) command.AuthRequestComplianceChecker {
 	return func(ctx context.Context, authReq *command.AuthRequestWriteModel) error {
 		if authReq.ClientID != client.client.ClientID {
 			return oidc.ErrInvalidClient().WithDescription("client_id does not correspond to the client_id in the authorization request")
@@ -146,6 +149,6 @@ func codeExchangeComplianceChecker(client *Client, req *oidc.AccessTokenRequest)
 		if err := authReq.CheckAuthenticated(); err != nil {
 			return err
 		}
-		return nil
+		return s.resources.exchange(op.IssuerFromContext(ctx), client.GetID(), authReq.Audience, authReq.Scope, req.Resource)
 	}
 }
