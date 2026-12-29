@@ -166,3 +166,26 @@ func Test_redisCache_limiter(t *testing.T) {
 	err = c.Truncate(ctx)
 	require.ErrorIs(t, err, gobreaker.ErrOpenState)
 }
+
+func Test_redisCache_limiter_recovers(t *testing.T) {
+	c, server := prepareCache(t, cache.Config{}, withCircuitBreakerOption(
+		&CBConfig{
+			MaxConsecutiveFailures: 2,
+			Timeout:                100 * time.Millisecond,
+			MaxRetryRequests:       1,
+		},
+	))
+	ctx := context.Background()
+	require.NoError(t, c.Truncate(ctx))
+
+	server.Close()
+	for range 3 {
+		require.Error(t, c.Truncate(ctx))
+	}
+	require.ErrorIs(t, c.Truncate(ctx), gobreaker.ErrOpenState)
+
+	require.NoError(t, server.Restart())
+	require.Eventually(t, func() bool {
+		return c.Truncate(ctx) == nil
+	}, 5*time.Second, 50*time.Millisecond)
+}
