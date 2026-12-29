@@ -30,6 +30,11 @@ describe("LoginOTP", () => {
 
   afterEach(cleanup);
 
+  test("requests a numeric keyboard for authenticator codes", () => {
+    render(<LoginOTP method="time-based" />);
+    expect(screen.getByTestId("code-text-input")).toHaveAttribute("inputmode", "numeric");
+  });
+
   test("should autofocus the code input on mount", () => {
     const { getByTestId } = render(<LoginOTP method="time-based" />);
     expect(getByTestId("code-text-input")).toHaveFocus();

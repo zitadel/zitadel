@@ -264,6 +264,7 @@ export function LoginOTP({ loginName, sessionId, requestId, organization, method
             {...register("code", { required: t("verify.required.code") })}
             label={t("verify.labels.code")}
             autoComplete="one-time-code"
+            inputMode={method === "time-based" ? "numeric" : undefined}
             data-testid="code-text-input"
           />
         </div>
