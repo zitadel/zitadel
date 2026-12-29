@@ -28,21 +28,21 @@ func EmailChannels(
 	channels := make([]channels.NotificationChannel, 0, 3)
 	if emailConfig.SMTPConfig != nil {
 		p, err := smtp.InitChannel(emailConfig.SMTPConfig)
-		logging.WithFields(
-			"instance", authz.GetInstance(ctx).InstanceID(),
-		).OnError(err).Debug("initializing SMTP channel failed")
-		if err == nil {
-			channels = append(
-				channels,
-				instrumenting.Wrap(
-					ctx,
-					p,
-					smtpSpanName,
-					successMetricName,
-					failureMetricName,
-				),
-			)
+		if err != nil {
+			// The SMTP server is configured but unavailable: fail, so the notification is retried
+			// instead of being cancelled or delivered only to the debug channels.
+			return nil, err
 		}
+		channels = append(
+			channels,
+			instrumenting.Wrap(
+				ctx,
+				p,
+				smtpSpanName,
+				successMetricName,
+				failureMetricName,
+			),
+		)
 	}
 	if emailConfig.WebhookConfig != nil {
 		webhookChannel, err := webhook.InitChannel(ctx, *emailConfig.WebhookConfig)
