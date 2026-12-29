@@ -1,0 +1,2920 @@
+{
+  "APP_NAME": "Zitadel",
+  "DESCRIPTIONS": {
+    "METADATA_TITLE": "Metaməlumat",
+    "HOME": {
+      "TITLE": "Zitadel ilə başlayın",
+      "NEXT": {
+        "TITLE": "Növbəti addımlarınız",
+        "DESCRIPTION": "Tətbiqinizi qorumaq üçün aşağıdakı addımları tamamlayın.",
+        "CREATE_PROJECT": {
+          "TITLE": "Layihə yaradın",
+          "DESCRIPTION": "Layihə əlavə edin və onun rollarını və rol təyinatlarını müəyyənləşdirin."
+        }
+      },
+      "MORE_SHORTCUTS": {
+        "GET_STARTED": {
+          "TITLE": "Başlayın",
+          "DESCRIPTION": "Addım-addım sürətli başlanğıc təlimatına əməl edin və dərhal tikintiyə başlayın."
+        },
+        "DOCS": {
+          "TITLE": "Sənədləşdirmə",
+          "DESCRIPTION": "Əsas konsepsiya və ideyalarla tanış olmaq üçün Zitadels bilik bazasını araşdırın. Zitadel-nin necə işlədiyini və ondan necə istifadə olunacağını öyrənin."
+        },
+        "EXAMPLES": {
+          "TITLE": "Nümunələr və Proqram İnkişafı Kitləri",
+          "DESCRIPTION": "Zitadel-dən sevimli proqramlaşdırma dilləri və alətləri ilə birlikdə istifadə etmək üçün nümunələrimizə və SDK-lara nəzər salın."
+        }
+      }
+    },
+    "ORG": {
+      "TITLE": "Təşkilat",
+      "DESCRIPTION": "Təşkilat istifadəçiləri, proqramları olan layihələri, şəxsiyyət təminatçılarını və şirkət brendi kimi parametrləri qəbul edir. Ayarları birdən çox təşkilatda paylaşmaq istəyirsiniz? Standart parametrləri konfiqurasiya edin.",
+      "METADATA": "Təşkilatın yeri və ya başqa sistemdəki identifikator kimi fərdi atributlar əlavə edin. Bu məlumatı öz fəaliyyətinizdə istifadə edə bilərsiniz."
+    },
+    "PROJECTS": {
+      "TITLE": "Layihələr",
+      "DESCRIPTION": "Layihədə istifadəçilərinizin autentifikasiyası üçün istifadə edə biləcəyiniz bir və ya daha çox proqram var. Məsələn, sizin 3 proqramdan ibarət tək layihəniz ola bilər: hər biri veb interfeysiniz, mobil tətbiqiniz və arxa plan xidmətləriniz üçün. Həmçinin, istifadəçilərinizə layihələrlə icazə verə bilərsiniz. Digər təşkilatlardan olan istifadəçilərin proqramlarınıza daxil olmasına icazə vermək üçün onlara layihənizə giriş icazəsi verin.<br/><br/>Layihə tapa bilmirsinizsə, giriş əldə etmək üçün layihənin sahibi və ya müvafiq hüquqları olan biri ilə əlaqə saxlayın.",
+      "OWNED": {
+        "TITLE": "Sahib olunan Layihələr",
+        "DESCRIPTION": "Bunlar sizin sahib olduğunuz layihələrdir. Siz bu layihə parametrlərini, rol təyinatlarını və tətbiqləri idarə edə bilərsiniz."
+      },
+      "GRANTED": {
+        "TITLE": "Təqdim olunan layihələr",
+        "DESCRIPTION": "Bunlar digər təşkilatların sizə təqdim etdiyi layihələrdir. Təqdim olunan layihələrlə siz istifadəçilərinizə digər təşkilat proqramlarına giriş imkanı verə bilərsiniz."
+      }
+    },
+    "USERS": {
+      "TITLE": "İstifadəçilər",
+      "DESCRIPTION": "İstifadəçi proqramlarınıza daxil ola bilən insan və ya xidmət hesabıdır.",
+      "HUMANS": {
+        "TITLE": "İstifadəçilər",
+        "DESCRIPTION": "İstifadəçilər giriş sorğusu ilə brauzer sessiyasında interaktiv şəkildə autentifikasiya edirlər.",
+        "METADATA": "Şöbə kimi istifadəçiyə fərdi atributlar əlavə edin. Bu məlumatı öz fəaliyyətinizdə istifadə edə bilərsiniz."
+      },
+      "MACHINES": {
+        "TITLE": "Xidmət Hesabları",
+        "DESCRIPTION": "Xidmət Hesabları şəxsi açarla imzalanmış JWT daşıyıcı nişanından istifadə edərək qeyri-interaktiv olaraq autentifikasiya edir. Onlar həmçinin şəxsi giriş nişanından istifadə edə bilərlər.",
+        "METADATA": "Doğrulama sistemi kimi hesaba fərdi atributlar əlavə edin. Bu məlumatı öz fəaliyyətinizdə istifadə edə bilərsiniz."
+      },
+      "SELF": {
+        "METADATA": "Şöbəniz kimi istifadəçinizə xüsusi atributlar əlavə edin. Siz bu məlumatı təşkilatınızın fəaliyyətlərində istifadə edə bilərsiniz."
+      }
+    },
+    "ROLE_ASSIGNMENTS": {
+      "TITLE": "Rol təyinatları",
+      "DESCRIPTION": "Rol təyinatları istifadəçinin layihəyə giriş hüquqlarını müəyyən edir. Siz istifadəçiyə layihəyə giriş imkanı verə və həmin layihə daxilində istifadəçinin rollarını təyin edə bilərsiniz."
+    },
+    "ACTIONS": {
+      "TITLE": "Əməliyyatlar",
+      "DESCRIPTION": "Zitadel-də istifadəçilərinizin autentifikasiyası zamanı baş verən hadisələrdə xüsusi kodu işlədin. Proseslərinizi avtomatlaşdırın, istifadəçilərinizin metadatasını və əlamətlərini zənginləşdirin və ya xarici sistemləri xəbərdar edin.",
+      "SCRIPTS": {
+        "TITLE": "Skriptlər",
+        "DESCRIPTION": "JavaScript kodunuzu bir dəfə yazın və onu çoxsaylı axınlarda işə salın."
+      },
+      "FLOWS": {
+        "TITLE": "Axınlar",
+        "DESCRIPTION": "Doğrulama axını seçin və bu axın daxilində konkret hadisə ilə bağlı fəaliyyətinizi işə salın."
+      },
+      "ACTIONSTWO_NOTE": "Actions V2 Fəaliyyətin yeni, təkmilləşdirilmiş versiyası artıq əlçatandır. Mövcud versiya hələ də əlçatandır, lakin gələcək inkişafımız sonda hazırkı versiyanı əvəz edəcək yeni versiyaya diqqət yetirəcəkdir."
+    },
+    "SETTINGS": {
+      "INSTANCE": {
+        "TITLE": "İnstansiya parametrləri",
+        "DESCRIPTION": "Bütün təşkilatlar üçün standart parametrlər. Düzgün icazələrlə onlardan bəziləri təşkilat parametrlərində ləğv edilə bilər."
+      },
+      "ORG": {
+        "TITLE": "Təşkilat Parametrləri",
+        "DESCRIPTION": "Təşkilatınızın parametrlərini fərdiləşdirin."
+      },
+      "FEATURES": {
+        "TITLE": "Xüsusiyyət Parametrləri",
+        "DESCRIPTION": "İnstansiyanız üçün xüsusiyyətlərin kilidini açın."
+      },
+      "IDPS": {
+        "TITLE": "Kimlik provayderləri",
+        "DESCRIPTION": "Xarici şəxsiyyət təminatçıları yaradın və aktivləşdirin. Tanınmış provayderi seçin və ya seçdiyiniz hər hansı digər OIDC, OAuth və ya SAML uyğun provayderi konfiqurasiya edin. Siz hətta JWT identifikasiya provayderini konfiqurasiya etməklə mövcud JWT tokenlərinizi federasiya edilmiş şəxsiyyətlər kimi istifadə edə bilərsiniz.",
+        "NEXT": "Bəs indi?",
+        "SAML": {
+          "TITLE": "SAML Şəxsiyyət Provayderinizi konfiqurasiya edin",
+          "DESCRIPTION": "Zitadel konfiqurasiya edilib. İndi SAML Şəxsiyyət Provayderinizin bəzi quraşdırmaya ehtiyacı var. Əksər provayderlər sizə bütün Zitadel metadata XML-ni yükləməyə imkan verir. Digər provayderlər sizdən yalnız bəzi fərqli URL-ləri təqdim etməyi xahiş edirlər, məsələn, müəssisə ID-si (metadata URL), Təsdiq İstehlakçı Xidməti (ACS) URL və ya Tək Çıxış URL."
+        },
+        "CALLBACK": {
+          "TITLE": "{{ provider }} Şəxsiyyət Provayderinizi konfiqurasiya edin",
+          "DESCRIPTION": "Zitadel-ni konfiqurasiya etməzdən əvvəl, identifikasiyadan sonra brauzerin yenidən Zitadel-ə yönləndirilməsini aktivləşdirmək üçün bu URL-ni Şəxsiyyət Provayderinizə ötürün."
+        },
+        "JWT": {
+          "TITLE": "JWT-ləri federasiya edilmiş şəxsiyyətlər kimi istifadə edin",
+          "DESCRIPTION": "JWT Şəxsiyyət Provayderi mövcud JWT nişanlarınızı federasiya edilmiş şəxsiyyətlər kimi istifadə etməyə imkan verir. Artıq JWT-lər üçün emitentiniz varsa, bu xüsusiyyət əlverişlidir. JWT IdP ilə siz Zitadel-də istifadəçilər yaratmaq və yeniləmək üçün bu JWT-lərdən istifadə edə bilərsiniz."
+        },
+        "LDAP": {
+          "TITLE": "LDAP Şəxsiyyət Provayderinizə qoşulmaq üçün Zitadel-i konfiqurasiya edin",
+          "DESCRIPTION": "LDAP serverinizə qoşulma təfərrüatlarını təmin edin və LDAP atributlarınızın Zitadel atributlarına uyğunlaşdırılmasını konfiqurasiya edin."
+        },
+        "AUTOFILL": {
+          "TITLE": "İstifadəçi məlumatlarını avtomatik doldurun",
+          "DESCRIPTION": "İstifadəçi təcrübənizi yaxşılaşdırmaq üçün hərəkətdən istifadə edin. Siz Zitadels qeydiyyat formasını şəxsiyyət provayderinin dəyərləri ilə əvvəlcədən doldura bilərsiniz."
+        },
+        "ACTIVATE": {
+          "TITLE": "IdP aktivləşdirin",
+          "DESCRIPTION": "Sizin IdP hələ aktiv deyil. İstifadəçilərinizə daxil olmaq üçün onu aktivləşdirin."
+        }
+      },
+      "PW_COMPLEXITY": {
+        "TITLE": "Parolun mürəkkəbliyi",
+        "DESCRIPTION": "Mürəkkəblik qaydalarını müəyyən etməklə istifadəçilərinizin güclü parollardan istifadə etmələrini təmin edin."
+      },
+      "BRANDING": {
+        "TITLE": "Brendləşmə",
+        "DESCRIPTION": "Giriş formanızın görünüşünü və hissini fərdiləşdirin. Bitirdikdən sonra parametrlərinizi tətbiq etməyi unutmayın."
+      },
+      "PRIVACY_POLICY": {
+        "TITLE": "Xarici Linklər",
+        "DESCRIPTION": "İstifadəçilərinizi giriş səhifəsində göstərilən fərdi xarici resurslara yönləndirin. İstifadəçilər qeydiyyatdan keçməzdən əvvəl Xidmət Şərtlərini və Məxfilik Siyasətini qəbul etməlidirlər. Sənədlərinizə keçidi dəyişdirin və ya idarəetmə konsolundan sənədləşmə düyməsini gizlətmək üçün boş sətir təyin edin. İdarəetmə konsolunda həmin keçid üçün fərdi xarici keçid və fərdi mətn əlavə edin və ya həmin düyməni gizlətmək üçün onları boş olaraq təyin edin."
+      },
+      "SMTP_PROVIDER": {
+        "TITLE": "SMTP Parametrlər",
+        "DESCRIPTION": "SMTP serverinizi istifadəçilərinizin bildiyi və etibar etdiyi göndərici ünvanı üçün domendən istifadə etmək üçün konfiqurasiya edin."
+      },
+      "SMS_PROVIDER": {
+        "TITLE": "SMS Parametrlər",
+        "DESCRIPTION": "Bütün Zitadel xüsusiyyətlərini açmaq üçün Twilio-nu istifadəçilərinizə SMS mesajları göndərmək üçün konfiqurasiya edin."
+      },
+      "IAM_EVENTS": {
+        "TITLE": "Hadisələr",
+        "DESCRIPTION": "Bu səhifə instansiyanızda yoxlama izi limitinə qədər olan bütün vəziyyət dəyişikliklərini göstərir. Sazlama məqsədləri üçün siyahını vaxt diapazonuna görə süzün və ya audit məqsədləri üçün aqreqatla süzün."
+      },
+      "IAM_FAILED_EVENTS": {
+        "TITLE": "Uğursuz Hadisələr",
+        "DESCRIPTION": "Bu səhifə instansiyanızdəki bütün uğursuz hadisələri göstərir. Zitadel gözlədiyiniz kimi davranmırsa, həmişə bu siyahını əvvəlcə yoxlayın."
+      },
+      "IAM_VIEWS": {
+        "TITLE": "Baxışlar",
+        "DESCRIPTION": "Bu səhifə bütün verilənlər bazası baxışlarınızı və onların son hadisəni nə vaxt işlədiyini göstərir. Bəzi məlumatları əldən vermisinizsə, görünüşün yeni olub olmadığını yoxlayın."
+      },
+      "LANGUAGES": {
+        "TITLE": "Dillər",
+        "DESCRIPTION": "Giriş formasının və bildiriş mesajlarının tərcümə olunduğu dilləri məhdudlaşdırın. Bəzi dilləri söndürmək istəyirsinizsə, onları İcazə Verilməmiş Dillər bölməsinə sürükləyin. Siz icazə verilən dili standart dil kimi təyin edə bilərsiniz. İstifadəçilərin üstünlük verdiyi dil icazə verilmirsə, defolt dil istifadə olunur."
+      },
+      "SECRET_GENERATORS": {
+        "TITLE": "Gizli Generatorlar",
+        "DESCRIPTION": "Gizli mürəkkəbliklərinizi və həyat müddətlərinizi müəyyənləşdirin. Daha yüksək mürəkkəblik və istifadə müddəti təhlükəsizliyi yaxşılaşdırır, daha az mürəkkəblik və ömür boyu şifrə açma performansını yaxşılaşdırır."
+      },
+      "SECURITY": {
+        "TITLE": "Təhlükəsizlik Parametrləri",
+        "DESCRIPTION": "Təhlükəsizliyə təsir göstərə bilən Zitadel funksiyalarını aktivləşdirin. Bu parametrləri dəyişdirməzdən əvvəl həqiqətən nə etdiyinizi bilməlisiniz."
+      },
+      "OIDC": {
+        "TITLE": "OpenID Connect Parametrləri",
+        "DESCRIPTION": "OIDC tokeninizin istifadə müddətini konfiqurasiya edin. İstifadəçilərinizin təhlükəsizliyini artırmaq üçün daha qısa ömürlərdən istifadə edin, istifadəçilərinizin rahatlığını artırmaq üçün daha uzun ömürlərdən istifadə edin.",
+        "LABEL_HOURS": "Saatlarla maksimum Ömür",
+        "LABEL_DAYS": "Günlərlə Maksimum Ömür",
+        "ACCESS_TOKEN": {
+          "TITLE": "Giriş Tokeni",
+          "DESCRIPTION": "Giriş nişanı istifadəçinin autentifikasiyası üçün istifadə olunur. Bu, istifadəçinin məlumatlarına daxil olmaq üçün istifadə edilən qısamüddətli bir işarədir. İcazəsiz giriş riskini minimuma endirmək üçün qısa ömür istifadə edin. Giriş nişanları avtomatik olaraq yeniləmə nişanından istifadə edərək yenilənə bilər."
+        },
+        "ID_TOKEN": {
+          "TITLE": "ID tokeni",
+          "DESCRIPTION": "ID işarəsi istifadəçi haqqında iddiaları ehtiva edən JSON Veb Tokenidir (JWT). ID tokeninin ömrü giriş nişanının istifadə müddətindən artıq olmamalıdır."
+        },
+        "REFRESH_TOKEN": {
+          "TITLE": "Tokeni yeniləyin",
+          "DESCRIPTION": "Yeniləmə nişanı yeni giriş nişanı əldə etmək üçün istifadə olunur. Bu, giriş nişanını yeniləmək üçün istifadə olunan uzun ömürlü bir işarədir. Yeniləmə nişanının müddəti bitdikdə istifadəçi əl ilə yenidən autentifikasiya etməlidir."
+        },
+        "REFRESH_TOKEN_IDLE": {
+          "TITLE": "Boş vəziyyətdə Yeniləmə Tokeni",
+          "DESCRIPTION": "Boş qalan yeniləmə nişanının istifadə müddəti təzələmə nişanının istifadə oluna biləcəyi maksimum vaxtdır."
+        }
+      },
+      "WEB_KEYS": {
+        "DESCRIPTION": "Zitadel instansiyanız üçün tokenləri etibarlı şəkildə imzalamaq və doğrulamaq üçün OIDC Veb Açarlarınızı idarə edin.",
+        "TABLE": {
+          "TITLE": "Aktiv və Gələcək Veb Açarları",
+          "DESCRIPTION": "Aktiv və gələcək veb açarlarınız. Yeni açarın aktivləşdirilməsi cari açarı deaktiv edəcək.",
+          "NOTE": "Qeyd: JWKs OIDC son nöqtəsi keşlənə bilən cavabı qaytarır (defolt olaraq 5 dəq). Açarı çox tez aktivləşdirməkdən çəkinin, çünki o, hələ keşlər və proqramlar üçün əlçatan olmaya bilər.",
+          "ACTIVATE": "Növbəti Veb Açarı aktivləşdirin",
+          "ACTIVE": "Hazırda aktivdir",
+          "NEXT": "Növbəti növbə",
+          "FUTURE": "Gələcək",
+          "WARNING": "Veb Açarı 5 dəqiqədən az köhnədir"
+        },
+        "CREATE": {
+          "TITLE": "Yeni Veb Açarı yaradın",
+          "DESCRIPTION": "Yeni veb açarı yaratmaq onu siyahınıza əlavə edir. Zitadel standart olaraq SHA256 hasheri ilə RSA2048 açarlarından istifadə edir.",
+          "KEY_TYPE": "Açar növü",
+          "BITS": "Bitlər",
+          "HASHER": "Heşləyici",
+          "CURVE": "Əyri"
+        },
+        "PREVIOUS_TABLE": {
+          "TITLE": "Əvvəlki Veb Açarları",
+          "DESCRIPTION": "Bunlar artıq aktiv olmayan əvvəlki veb açarlarınızdır.",
+          "DEACTIVATED_ON": "Deaktiv edilib"
+        }
+      },
+      "MESSAGE_TEXTS": {
+        "TITLE": "Mesaj Mətnləri",
+        "DESCRIPTION": "Bildiriş e-poçtunuzun və ya SMS mesajlarınızın mətnlərini fərdiləşdirin. Bəzi dilləri deaktiv etmək istəyirsinizsə, onları öz instansiyanızin dil parametrlərində məhdudlaşdırın.",
+        "TYPE_DESCRIPTIONS": {
+          "DC": "Təşkilatınız üçün bir domen iddia etdikdə, giriş adlarında bu domendən istifadə etməyən istifadəçilərdən iddia edilən domenlə uyğunlaşmaq üçün giriş adlarını dəyişmələri təklif olunacaq.",
+          "INIT": "İstifadəçi yaradıldıqda, parolunu təyin etmək üçün bir keçid olan bir e-poçt alacaq.",
+          "PC": "İstifadəçi parolunu dəyişdikdə, bildiriş parametrlərində bunu aktiv etmisinizsə, dəyişiklik barədə bildiriş alacaq.",
+          "PL": "İstifadəçi keçid açarı autentifikasiya üsulu əlavə etdikdə, onu e-poçtdakı linkə klikləməklə aktivləşdirməlidir.",
+          "PR": "İstifadəçi parolunu sıfırladıqda, yeni parol təyin etmək üçün linki olan e-poçt məktubu alacaq.",
+          "VE": "İstifadəçi e-poçt ünvanını dəyişdikdə, yeni ünvanı təsdiqləmək üçün linki olan e-poçt məktubu alacaq.",
+          "VP": "İstifadəçi telefon nömrəsini dəyişdikdə, yeni nömrəni təsdiqləmək üçün kod olan SMS alacaq.",
+          "VEO": "İstifadəçi e-poçt üsulu ilə OTP əlavə etdikdə, e-poçt ünvanına göndərilən kodu daxil edərək onu aktivləşdirməlidir.",
+          "VSO": "İstifadəçi SMS üsulu ilə OTP əlavə etdikdə, telefon nömrəsinə göndərilən kodu daxil edərək onu aktivləşdirməlidir.",
+          "IU": "İstifadəçi dəvət kodu yaradıldıqda, onlar öz autentifikasiya metodunu təyin etmək üçün linki olan e-poçt məktubu alacaqlar."
+        }
+      },
+      "LOGIN_TEXTS": {
+        "TITLE": "Giriş interfeysi mətnləri",
+        "DESCRIPTION": "Giriş formanızın mətnlərini fərdiləşdirin. Mətn boşdursa, yer tutucu standart dəyəri göstərir. Bəzi dilləri deaktiv etmək istəyirsinizsə, onları öz instansiyanızin dil parametrlərində məhdudlaşdırın."
+      },
+      "DOMAINS": {
+        "TITLE": "Domen Parametrləri",
+        "DESCRIPTION": "Domenlərinizdə məhdudiyyətləri müəyyənləşdirin və giriş ad modellərinizi konfiqurasiya edin.",
+        "REQUIRE_VERIFICATION": {
+          "TITLE": "Fərdi domenlərin təsdiqlənməsini tələb edin",
+          "DESCRIPTION": "Bu aktivləşdirilərsə, Təşkilat Domenləri domen kəşfi və ya istifadəçi adı şəkilçisi üçün istifadə edilməzdən əvvəl yoxlanılmalıdır."
+        },
+        "LOGIN_NAME_PATTERN": {
+          "TITLE": "Giriş Adı Modeli",
+          "DESCRIPTION": "İstifadəçilərinizin giriş adlarının nümunəsinə nəzarət edin. Zitadel, istifadəçi adlarını daxil edən kimi təşkilatınızı seçir. Buna görə də giriş adları bütün təşkilatlarda unikal olmalıdır. Bir neçə domendə hesabı olan istifadəçiləriniz varsa, giriş adlarınızı Təşkilat Domeni ilə əlavə etməklə unikallığı təmin edə bilərsiniz."
+        },
+        "DOMAIN_VERIFICATION": {
+          "TITLE": "Domen Doğrulaması",
+          "DESCRIPTION": "Təşkilatınıza yalnız həqiqətən nəzarət etdikləri domenlərdən istifadə etməyə icazə verin. Aktivləşdirildikdə, Təşkilat Domenləri istifadə olunmazdan əvvəl vaxtaşırı DNS və ya HTTP çağırışı ilə yoxlanılır. Bu, domenin oğurlanmasının qarşısını almaq üçün təhlükəsizlik xüsusiyyətidir."
+        },
+        "SMTP_SENDER_ADDRESS": {
+          "TITLE": "SMTP Göndərən Ünvan",
+          "DESCRIPTION": "SMTP göndərici ünvanına yalnız instansiya domenlərinizdən birinə uyğun gələrsə icazə verin."
+        }
+      },
+      "LOGIN": {
+        "LIFETIMES": {
+          "TITLE": "Giriş Ömrü",
+          "DESCRIPTION": "Girişlə əlaqəli bəzi maksimum istifadə müddətini azaltmaqla təhlükəsizliyinizi gücləndirin.",
+          "LABEL": "Saatlarla maksimum Ömür",
+          "PW_CHECK": {
+            "TITLE": "Parolun yoxlanılması",
+            "DESCRIPTION": "İstifadəçilərdən bu müddətdən sonra parolları ilə yenidən autentifikasiya tələb olunacaq."
+          },
+          "EXT_LOGIN_CHECK": {
+            "TITLE": "Xarici Giriş Yoxlanışı",
+            "DESCRIPTION": "İstifadəçiləriniz bu dövrlərdən sonra öz xarici şəxsiyyət təminatçılarına yönləndirilir."
+          },
+          "MULTI_FACTOR_INIT": {
+            "TITLE": "Çoxfaktorlu işə salma yoxlaması",
+            "DESCRIPTION": "İstifadəçilərinizdən bu müddətlərdən sonra ikinci amil və ya Multifaktor qurmaq istəniləcək, əgər onlar bunu hələ etməmişlər. Ömür boyu 0 bu əmri deaktiv edir."
+          },
+          "SECOND_FACTOR_CHECK": {
+            "TITLE": "İkinci Faktor Yoxlanışı",
+            "DESCRIPTION": "İstifadəçiləriniz bu dövrlərdə ikinci faktorlarını yenidən təsdiq etməlidirlər."
+          },
+          "MULTI_FACTOR_CHECK": {
+            "TITLE": "Multifaktor yoxlanışı",
+            "DESCRIPTION": "İstifadəçiləriniz bu dövrlərdə Multifaktorlarını yenidən təsdiq etməlidirlər."
+          }
+        },
+        "FORM": {
+          "TITLE": "Giriş forması",
+          "DESCRIPTION": "Giriş formasını fərdiləşdirin.",
+          "LOCAL_AUTHENTICATION_ALLOWED": {
+            "TITLE": "Yerli identifikasiyaya icazə verilir",
+            "DESCRIPTION": "İstifadəçilərinizə istifadəçi adı və şifrə və ya keçid açarı ilə autentifikasiya vasitəsilə daxil olmağa icazə verin. Bu deaktiv edilərsə, istifadəçiləriniz yalnız xarici kimlik provayderi vasitəsilə daxil ola bilərlər."
+          },
+          "USER_REGISTRATION_ALLOWED": {
+            "TITLE": "İstifadəçi Qeydiyyatına icazə verilir",
+            "DESCRIPTION": "Anonim istifadəçilərə hesab yaratmağa icazə verin."
+          },
+          "ORG_REGISTRATION_ALLOWED": {
+            "TITLE": "Təşkilatın qeydiyyatına icazə verilir",
+            "DESCRIPTION": "Anonim istifadəçilərə təşkilat yaratmağa icazə verin."
+          },
+          "EXTERNAL_LOGIN_ALLOWED": {
+            "TITLE": "Xarici Girişə icazə verilir",
+            "DESCRIPTION": "İstifadəçilərinizə daxil olmaq üçün Zitadel istifadəçisindən istifadə etmək əvəzinə xarici identifikasiya provayderi ilə daxil olmağa icazə verin."
+          },
+          "HIDE_PASSWORD_RESET": {
+            "TITLE": "Parolun Sıfırlanması gizlidir",
+            "DESCRIPTION": "İstifadəçilərinizə parollarını sıfırlamağa icazə verməyin."
+          },
+          "DOMAIN_DISCOVERY_ALLOWED": {
+            "TITLE": "Domen Kəşfinə icazə verilir",
+            "DESCRIPTION": "Giriş adları domenindən, məsələn, e-poçt ünvanından asılı olaraq istifadəçilər təşkilatlarınızı tapın."
+          },
+          "IGNORE_UNKNOWN_USERNAMES": {
+            "TITLE": "Naməlum İstifadəçi adlarına məhəl qoymayın",
+            "DESCRIPTION": "Bu aktivləşdirilərsə, istifadəçi adı bilinmirsə, giriş forması xəta mesajı göstərməyəcək. Bu, istifadəçi adının təxmin edilməsinin qarşısını almağa kömək edir."
+          },
+          "DISABLE_EMAIL_LOGIN": {
+            "TITLE": "E-poçt Girişini deaktiv edin",
+            "DESCRIPTION": "Bu aktivləşdirilərsə, istifadəçiləriniz daxil olmaq üçün öz e-poçt ünvanlarından istifadə edə bilməz. Diqqət edin ki, bunu deaktiv etsəniz, daxil olmaq üçün istifadəçilərinizin e-poçt ünvanları bütün təşkilatlarda unikal olmalıdır."
+          },
+          "DISABLE_PHONE_LOGIN": {
+            "TITLE": "Telefon Girişini deaktiv edin",
+            "DESCRIPTION": "Bu aktivləşdirilərsə, istifadəçiləriniz daxil olmaq üçün telefon nömrələrindən istifadə edə bilməz. Diqqət edin ki, bunu deaktiv etsəniz, daxil olmaq üçün istifadəçilərinizin telefon nömrələri bütün təşkilatlarda unikal olmalıdır."
+          }
+        }
+      }
+    }
+  },
+  "PAGINATOR": {
+    "PREVIOUS": "Əvvəlki",
+    "NEXT": "Növbəti",
+    "COUNT": "Ümumi Nəticələr",
+    "MORE": "Daha çox"
+  },
+  "FOOTER": {
+    "LINKS": {
+      "CONTACT": "Əlaqə",
+      "TOS": "Xidmət Şərtləri",
+      "PP": "Məxfilik Siyasəti"
+    },
+    "THEME": {
+      "DARK": "Qaranlıq",
+      "LIGHT": "İşıq"
+    }
+  },
+  "HOME": {
+    "WELCOME": "Zitadel ilə başlayın",
+    "DISCLAIMER": "Zitadel məlumatlarınızı məxfi və təhlükəsiz şəkildə idarə edir.",
+    "DISCLAIMERLINK": "Əlavə məlumat",
+    "DOCUMENTATION": {
+      "DESCRIPTION": "Zitadel ilə tez başlayın."
+    },
+    "GETSTARTED": {
+      "DESCRIPTION": "Zitadel ilə tez başlayın."
+    },
+    "QUICKSTARTS": {
+      "LABEL": "İlk addımlar",
+      "DESCRIPTION": "Zitadel ilə tez başlayın."
+    },
+    "SHORTCUTS": {
+      "SHORTCUTS": "Qısayollar",
+      "SETTINGS": "Mövcud qısayollar",
+      "PROJECTS": "Layihələr",
+      "REORDER": "Plitəni hərəkət etdirmək üçün saxlayın və sürükləyin",
+      "ADD": "Əlavə etmək üçün plitəni saxlayın və dartın"
+    }
+  },
+  "ONBOARDING": {
+    "DESCRIPTION": "Növbəti addımlarınız",
+    "MOREDESCRIPTION": "daha çox qısayol",
+    "COMPLETED": "tamamlandı",
+    "DISMISS": "Xeyr, təşəkkür edirəm, mən peşəkaram.",
+    "CARD": {
+      "TITLE": "Zitadel-ni işə salın",
+      "DESCRIPTION": "Bu yoxlama siyahısı instansiyanızi qurmağa kömək edir və sizi ən vacib addımlar üzrə istiqamətləndirir"
+    },
+    "MILESTONES": {
+      "instance.policy.label.added": {
+        "title": "Brendinizi qurun",
+        "description": "Girişinizin rəngini və formasını müəyyənləşdirin və loqo və nişanlarınızı yükləyin.",
+        "action": "Brendləşdirməni qurun"
+      },
+      "instance.smtp.config.added": {
+        "title": "SMTP parametrlərinizi qurun",
+        "description": "Öz poçt serverinizin parametrlərini təyin edin.",
+        "action": "SMTP qurun"
+      },
+      "PROJECT_CREATED": {
+        "title": "Layihə yaradın",
+        "description": "Layihə əlavə edin və onun rollarını və rol təyinatlarını müəyyənləşdirin.",
+        "action": "Layihə yaradın"
+      },
+      "APPLICATION_CREATED": {
+        "title": "Müraciətinizi qeydiyyatdan keçirin",
+        "description": "Veb, yerli, api və ya saml tətbiqinizi qeydiyyatdan keçirin və autentifikasiya axını qurun.",
+        "action": "Tətbiqi qeydiyyatdan keçir"
+      },
+      "AUTHENTICATION_SUCCEEDED_ON_APPLICATION": {
+        "title": "Tətbiqinizə daxil olun",
+        "description": "Tətbiqinizi identifikasiya üçün Zitadel ilə inteqrasiya edin və admin istifadəçinizlə daxil olaraq sınayın.",
+        "action": "Giriş"
+      },
+      "user.human.added": {
+        "title": "İstifadəçilər əlavə edin",
+        "description": "Tətbiq istifadəçilərinizi əlavə edin",
+        "action": "İstifadəçi əlavə edin"
+      },
+      "user.grant.added": {
+        "title": "İstifadəçilərə rollar təyin edin",
+        "description": "İstifadəçilərə tətbiqinizə daxil olmaq və öz rolunu qurmaq imkanı verin.",
+        "action": "İstifadəçilərə rollar təyin edin"
+      }
+    }
+  },
+  "MENU": {
+    "INSTANCE": "Defolt parametrlər",
+    "DASHBOARD": "Ev",
+    "PERSONAL_INFO": "Şəxsi məlumat",
+    "DOCUMENTATION": "Sənədləşdirmə",
+    "INSTANCEOVERVIEW": "İnstansiya",
+    "ORGS": "Təşkilatlar",
+    "VIEWS": "Baxışlar",
+    "EVENTS": "Hadisələr",
+    "FAILEDEVENTS": "Uğursuz Hadisələr",
+    "ORGANIZATION": "Təşkilat",
+    "PROJECT": "Layihələr",
+    "PROJECTOVERVIEW": "Ümumi baxış",
+    "PROJECTGRANTS": "Layihə Qrantları",
+    "ROLES": "Rollar",
+    "GRANTEDPROJECT": "Təqdim olunan layihələr",
+    "HUMANUSERS": "İstifadəçilər",
+    "MACHINEUSERS": "Xidmət Hesabları",
+    "LOGOUT": "Bütün İstifadəçilərdən Çıxın",
+    "NEWORG": "Yeni Təşkilat",
+    "IAMADMIN": "Siz IAM Administratorusunuz. Nəzərə alın ki, genişləndirilmiş icazələriniz var.",
+    "SHOWORGS": "Bütün təşkilatları göstərin",
+    "GRANTS": "Rol təyinatları",
+    "ACTIONS": "Əməliyyatlar",
+    "TARGETS": "Hədəflər",
+    "PRIVACY": "Məxfilik",
+    "TOS": "Xidmət Şərtləri",
+    "OPENSHORTCUTSTOOLTIP": "Növ? klaviatura qısa yollarını göstərmək üçün",
+    "SETTINGS": "Parametrlər",
+    "CUSTOMERPORTAL": "Müştəri Portalı"
+  },
+  "QUICKSTART": {
+    "TITLE": "Zitadel-ni tətbiqinizə inteqrasiya edin",
+    "DESCRIPTION": "Zitadel-ni tətbiqinizə inteqrasiya edin və ya bir neçə dəqiqə ərzində işə başlamaq üçün nümunələrimizdən birini istifadə edin.",
+    "BTN_START": "Tətbiq yaradın",
+    "BTN_LEARNMORE": "Ətraflı məlumat əldə edin",
+    "CREATEPROJECTFORAPP": "{{value}} layihəsi yaradın",
+    "SELECT_FRAMEWORK": "Çərçivə seçin",
+    "FRAMEWORK": "Çərçivə",
+    "FRAMEWORK_OTHER": "Digər (OIDC, SAML, API)",
+    "ALMOSTDONE": "Demək olar ki, bitirdin.",
+    "REVIEWCONFIGURATION": "Parametrləri nəzərdən keçirin",
+    "REVIEWCONFIGURATION_DESCRIPTION": "{{value}} proqramları üçün əsas quraşdırma yaratdıq. Yaratdıqdan sonra bu parametrləri ehtiyaclarınıza uyğunlaşdıra bilərsiniz.",
+    "REDIRECTS": "İstiqamətləndirmələri konfiqurasiya edin",
+    "DEVMODEWARN": "Dev Mode default olaraq aktivdir. Daha sonra istehsal üçün dəyərləri yeniləyə bilərsiniz.",
+    "GUIDE": "Bələdçi",
+    "BROWSEEXAMPLES": "Nümunələri və SDK-ları nəzərdən keçirin",
+    "DUPLICATEAPPRENAME": "Eyni adlı proqram artıq mövcuddur. Fərqli ad seçin.",
+    "DIALOG": {
+      "CHANGE": {
+        "TITLE": "Çərçivəni dəyişdirin",
+        "DESCRIPTION": "Tətbiqinizi tez quraşdırmaq üçün mövcud çərçivələrdən birini seçin."
+      }
+    }
+  },
+  "ACTIONS": {
+    "ACTIONS": "Əməliyyatlar",
+    "FILTER": "Filtr",
+    "RENAME": "Adını dəyişdir",
+    "SET": "Təyin et",
+    "COPY": "Buferə kopyalayın",
+    "COPIED": "Buferə kopyalandı.",
+    "RESET": "Sıfırla",
+    "RESETDEFAULT": "Default olaraq sıfırlayın",
+    "RESETTO": "Sıfırlayın: ",
+    "RESETCURRENT": "Cari vəziyyətə qaytarın",
+    "SHOW": "Göstər",
+    "HIDE": "Gizlət",
+    "SAVE": "Yadda saxla",
+    "SAVENOW": "İndi saxla",
+    "NEW": "Yeni",
+    "ADD": "Əlavə et",
+    "CREATE": "Yarat",
+    "CONTINUE": "Davam et",
+    "CONTINUEWITH": "{{value}} ilə davam edin",
+    "BACK": "Geri",
+    "CLOSE": "Bağla",
+    "CLEAR": "Təmiz",
+    "CANCEL": "Ləğv et",
+    "INFO": "Məlumat",
+    "OK": "OK",
+    "SELECT": "Seç",
+    "VIEW": "Göstər",
+    "SELECTIONDELETE": "Seçimi silin",
+    "DELETE": "Sil",
+    "REMOVE": "Sil",
+    "VERIFY": "Doğrulayın",
+    "FINISH": "Bitir",
+    "FINISHED": "Bağla",
+    "CHANGE": "Dəyişdir",
+    "REACTIVATE": "Yenidən aktivləşdirin",
+    "ACTIVATE": "Aktivləşdir",
+    "DEACTIVATE": "Deaktiv et",
+    "REFRESH": "Yenilə",
+    "LOGIN": "Giriş",
+    "EDIT": "Redaktə et",
+    "PIN": "Saxlayın / Çıxarın",
+    "CONFIGURE": "Konfiqurasiya edin",
+    "SEND": "Göndər",
+    "NEWVALUE": "Yeni Dəyər",
+    "RESTORE": "Bərpa et",
+    "CONTINUEWITHOUTSAVE": "Yadda saxlamadan davam edin",
+    "OF": "dən",
+    "PREVIOUS": "Əvvəlki",
+    "NEXT": "Növbəti",
+    "MORE": "daha çox",
+    "STEP": "addım",
+    "SETUP": "Quraşdırma",
+    "TEST": "Test",
+    "UNSAVEDCHANGES": "Saxlanmamış dəyişikliklər",
+    "UNSAVED": {
+      "DIALOG": {
+        "DESCRIPTION": "Bu yeni əməliyyatı ləğv etmək istədiyinizə əminsiniz? Fəaliyyətiniz itiriləcək",
+        "CANCEL": "Ləğv et",
+        "DISCARD": "Atın"
+      }
+    },
+    "TABLE": {
+      "SHOWUSER": "İstifadəçini göstər {{value}}"
+    },
+    "DOWNLOAD": "Yüklə",
+    "APPLY": "Müraciət edin"
+  },
+  "ACTIONSTWO": {
+    "BETA_NOTE": "Hazırda beta versiyada olan yeni Actions V2-dən istifadə edirsiniz. Əvvəlki Versiya 1 hələ də mövcuddur, lakin gələcəkdə dayandırılacaq. Hər hansı problem və ya rəy bildirin.",
+    "EXECUTION": {
+      "TITLE": "Əməliyyatlar",
+      "DESCRIPTION": "Fəaliyyətlər API sorğularına, hadisələrə və ya xüsusi funksiyalara cavab olaraq xüsusi kodu işlətməyə imkan verir. Zitadel-ni genişləndirmək, iş axınlarını avtomatlaşdırmaq və digər sistemlərlə inteqrasiya etmək üçün onlardan istifadə edin.",
+      "TYPES": {
+        "request": "Sorğu",
+        "response": "Cavab",
+        "event": "Hadisələr",
+        "function": "Funksiya"
+      },
+      "DIALOG": {
+        "CREATE_TITLE": "Fəaliyyət yaradın",
+        "UPDATE_TITLE": "Fəaliyyəti yeniləyin",
+        "TYPE": {
+          "DESCRIPTION": "Bu Fəaliyyətin nə vaxt həyata keçirilməsini istədiyinizi seçin",
+          "REQUEST": {
+            "TITLE": "Sorğu",
+            "DESCRIPTION": "Zitadel daxilində baş verən sorğular. Bu, giriş sorğusu zəngi kimi bir şey ola bilər."
+          },
+          "RESPONSE": {
+            "TITLE": "Cavab",
+            "DESCRIPTION": "Zitadel daxilində sorğudan cavab. İstifadəçini götürdükdən sonra aldığınız cavabı düşünün."
+          },
+          "EVENTS": {
+            "TITLE": "Hadisələr",
+            "DESCRIPTION": "Zitadel daxilində baş verən hadisələr. Bu, istifadəçinin hesab yaratması, uğurlu giriş və s. kimi hər şey ola bilər."
+          },
+          "FUNCTIONS": {
+            "TITLE": "Funksiyalar",
+            "DESCRIPTION": "Zitadel daxilində zəng edə biləcəyiniz funksiyalar. Bu, e-poçt göndərməkdən tutmuş istifadəçi yaratmağa qədər hər şey ola bilər."
+          }
+        },
+        "CONDITION": {
+          "REQ_RESP_DESCRIPTION": "Bu əməliyyatın bütün sorğuya, xüsusi xidmətə (məsələn, istifadəçinin idarə edilməsi) və ya tək sorğuya (məsələn, istifadəçi yaratmaq) aid olub olmadığını seçin.",
+          "ALL": {
+            "TITLE": "Hamısı",
+            "DESCRIPTION": "Fəaliyyətinizi hər sorğuda yerinə yetirmək istəyirsinizsə, bunu seçin"
+          },
+          "ALL_EVENTS": "Fəaliyyətinizi hər bir tədbirdə həyata keçirmək istəyirsinizsə, bunu seçin",
+          "SELECT_SERVICE": {
+            "TITLE": "Xidmət seçin",
+            "DESCRIPTION": "Fəaliyyətiniz üçün Zitadel Xidməti seçin."
+          },
+          "SELECT_METHOD": {
+            "TITLE": "Metod seçin",
+            "DESCRIPTION": "Yalnız müəyyən bir sorğu ilə icra etmək istəyirsinizsə, onu burada seçin",
+            "NOTE": "Metod seçməsəniz, hərəkətiniz seçdiyiniz xidmətdəki hər sorğuda yerinə yetiriləcək."
+          },
+          "FUNCTIONNAME": {
+            "TITLE": "Funksiya adı",
+            "DESCRIPTION": "İcra etmək istədiyiniz funksiyanı seçin"
+          },
+          "SELECT_GROUP": {
+            "TITLE": "Qrup qurun",
+            "DESCRIPTION": "Yalnız bir qrup tədbirdə icra etmək istəyirsinizsə, qrupu burada təyin edin"
+          },
+          "SELECT_EVENT": {
+            "TITLE": "Tədbir seçin",
+            "DESCRIPTION": "Yalnız müəyyən bir hadisəni yerinə yetirmək istəyirsinizsə, onu burada qeyd edin"
+          }
+        },
+        "TARGET": {
+          "DESCRIPTION": "Siz hədəfi yerinə yetirməyi və ya onu digər hədəflərlə eyni şərtlərdə işə salmağı seçə bilərsiniz.",
+          "TARGET": {
+            "DESCRIPTION": "Bu əməliyyat üçün yerinə yetirmək istədiyiniz hədəf"
+          },
+          "CONDITIONS": {
+            "DESCRIPTION": "İcra şərtləri"
+          }
+        }
+      },
+      "TABLE": {
+        "CONDITION": "Vəziyyət",
+        "TYPE": "Növ",
+        "TARGET": "Hədəf",
+        "CREATIONDATE": "Yaradılma tarixi"
+      }
+    },
+    "TARGET": {
+      "TITLE": "Hədəflər",
+      "DESCRIPTION": "Hədəf bir hərəkətdən yerinə yetirmək istədiyiniz kodun təyinat yeridir. Burada və hərəkətləriniz üçün bir hədəf yaradın.",
+      "CREATE": {
+        "TITLE": "Hədəfinizi yaradın",
+        "DESCRIPTION": "Zitadel xaricində öz hədəfinizi yaradın",
+        "NAME": "Ad",
+        "NAME_DESCRIPTION": "Hədəfinizə daha sonra müəyyən edilməsini asanlaşdırmaq üçün aydın, təsviri ad verin",
+        "TYPE": "Növ",
+        "TYPES": {
+          "restWebhook": "REST Webhook",
+          "restCall": "REST Zəng",
+          "restAsync": "REST Async"
+        },
+        "TYPES_DESCRIPTION": "Webhook, zəng status kodunu idarə edir, lakin cavab əhəmiyyətsizdir\nCall, zəng status kodunu və cavabı idarə edir\nAsync, zəng nə status kodunu, nə də cavabı idarə edir, lakin digər Hədəflərlə paralel olaraq çağırıla bilər.",
+        "PAYLOAD_TYPE": "Yükləmə növü",
+        "PAYLOAD_TYPES": {
+          "UNSPECIFIED": "Müəyyən edilməmiş",
+          "JSON": "JSON",
+          "JWT": "JSON Veb Token (JWT)",
+          "JWE": "Şifrələnmiş JSON Veb Tokeni (JWE)"
+        },
+        "PAYLOAD_TYPE_DESCRIPTION": "JSON: Doğrulama üçün imza başlığı olan standart JSON faydalı yük. \nJWT: Yük yükü imzalanmış JWT kimi göndərilir. Doğrulama JWT imzasından istifadə etməklə həyata keçirilir. \nJWE: JWT faydalı yük məlumatlarına icazəsiz girişin qarşısını almaq üçün əlavə olaraq şifrələnir.",
+        "ENDPOINT": "Son nöqtə",
+        "ENDPOINT_DESCRIPTION": "Kodunuzun yerləşdiyi son nöqtəni daxil edin. Bizim üçün əlçatan olduğundan əmin olun!",
+        "TIMEOUT": "Taymout",
+        "TIMEOUT_DESCRIPTION": "Hədəfinizin cavab verməsi üçün maksimum vaxtı təyin edin. Daha uzun sürərsə, sorğunu dayandıracağıq.",
+        "INTERRUPT_ON_ERROR": "Xəta zamanı kəsin",
+        "INTERRUPT_ON_ERROR_DESCRIPTION": "Hədəflər xəta ilə qayıtdıqda bütün icraları dayandırın",
+        "INTERRUPT_ON_ERROR_WARNING": "Diqqət: “Xəta zamanı kəsinti” uğursuzluqla bağlı əməliyyatları dayandırır, blokadaya səbəb olur. Girişin/yaradılışın bloklanmasının qarşısını almaq üçün onu söndürməklə sınaqdan keçirin.",
+        "AWAIT_RESPONSE": "Cavab gözləyin",
+        "AWAIT_RESPONSE_DESCRIPTION": "Başqa bir şey etməzdən əvvəl cavab gözləyəcəyik. Bir hərəkət üçün birdən çox hədəfdən istifadə etmək niyyətindəsinizsə faydalıdır"
+      },
+      "TABLE": {
+        "NAME": "Ad",
+        "ENDPOINT": "Son nöqtə",
+        "CREATIONDATE": "Yaradılma tarixi",
+        "REORDER": "Yenidən sırala"
+      }
+    }
+  },
+  "MEMBERROLES": {
+    "IAM_OWNER": "Bütün təşkilatlar daxil olmaqla, bütün instansiyaya nəzarət edir",
+    "IAM_OWNER_VIEWER": "Bütün təşkilatlar daxil olmaqla, bütün instansiyanı nəzərdən keçirmək icazəsi var",
+    "IAM_ORG_MANAGER": "Təşkilat yaratmaq və idarə etmək icazəsi var",
+    "IAM_USER_MANAGER": "İstifadəçilər yaratmaq və idarə etmək icazəsi var",
+    "IAM_ADMIN_IMPERSONATOR": "Bütün təşkilatların admini və son istifadəçilərini təqlid etmək icazəsi var",
+    "IAM_END_USER_IMPERSONATOR": "Bütün təşkilatların son istifadəçilərini təqlid etmək icazəsi var",
+    "IAM_LOGIN_CLIENT": "Giriş proqramlarını idarə etmək icazəsi var",
+    "ORG_OWNER": "Bütün təşkilat üzərində icazəsi var",
+    "ORG_USER_MANAGER": "Təşkilatın istifadəçilərini yaratmaq və idarə etmək icazəsi var",
+    "ORG_OWNER_VIEWER": "Bütün təşkilatı nəzərdən keçirmək icazəsi var",
+    "ORG_SETTINGS_MANAGER": "Təşkilat parametrlərini idarə etmək icazəsi var",
+    "ORG_USER_PERMISSION_EDITOR": "Rol tapşırıqlarını idarə etmək icazəsi var",
+    "ORG_PROJECT_PERMISSION_EDITOR": "Layihə qrantlarını idarə etmək icazəsi var",
+    "ORG_PROJECT_CREATOR": "Öz layihələrini və əsas parametrləri yaratmaq icazəsi var",
+    "ORG_DYNAMIC_CLIENT_REGISTRAR": "OAuth 2.0 müştərilərini dinamik qeydiyyatdan keçirmək icazəsi var",
+    "ORG_ADMIN_IMPERSONATOR": "Təşkilatın admini və son istifadəçilərini təqlid etmək icazəsi var",
+    "ORG_END_USER_IMPERSONATOR": "Təşkilatın son istifadəçilərini təqlid etmək icazəsi var",
+    "ORG_USER_SELF_MANAGER": "Öz istifadəçisini idarə etmək icazəsi var",
+    "PROJECT_OWNER": "Bütün layihə üzərində icazəsi var",
+    "PROJECT_OWNER_VIEWER": "Bütün layihəni nəzərdən keçirmək icazəsi var",
+    "PROJECT_OWNER_GLOBAL": "Bütün layihə üzərində icazəsi var",
+    "PROJECT_OWNER_VIEWER_GLOBAL": "Bütün layihəni nəzərdən keçirmək icazəsi var",
+    "PROJECT_GRANT_OWNER": "Layihə qrantını idarə etmək icazəsi var",
+    "PROJECT_GRANT_OWNER_VIEWER": "Layihə qrantını nəzərdən keçirmək icazəsi var"
+  },
+  "OVERLAYS": {
+    "ORGSWITCHER": {
+      "TEXT": "İdarəetmə Konsolunda bütün təşkilat parametrləri və cədvəlləri seçilmiş təşkilata əsaslanır. Təşkilatı dəyişdirmək və ya yenisini yaratmaq üçün bu düyməni klikləyin."
+    },
+    "INSTANCE": {
+      "TEXT": "Standart parametrlərə keçmək üçün bura klikləyin. Nəzərə alın ki, bu düyməyə yalnız təkmilləşdirilmiş icazələriniz olduqda daxil ola bilərsiniz."
+    },
+    "PROFILE": {
+      "TEXT": "Burada istifadəçi hesablarınız arasında keçid edə, sessiyalarınızı və profilinizi idarə edə bilərsiniz."
+    },
+    "NAV": {
+      "TEXT": "Bu naviqasiya yuxarıda seçdiyiniz təşkilata və ya instansiyanıza əsasən dəyişir"
+    },
+    "CONTEXTCHANGED": {
+      "TEXT": "Təşkilat konteksti dəyişdi."
+    },
+    "SWITCHEDTOINSTANCE": {
+      "TEXT": "Görünüş sadəcə olaraq instansiyaya çevrildi!"
+    }
+  },
+  "FILTER": {
+    "TITLE": "Filtr",
+    "ORGNAME": "Təşkilatın adı",
+    "ORGID": "Təşkilat ID",
+    "STATE": "Vəziyyət",
+    "PRIMARYDOMAIN": "Təşkilat domeni",
+    "DISPLAYNAME": "İstifadəçinin Göstərilən Adı",
+    "EMAIL": "E-poçt",
+    "USERNAME": "İstifadəçi adı",
+    "PROJECTNAME": "Layihənin adı",
+    "RESOURCEOWNER": "Resurs Sahibi",
+    "METHODS": {
+      "5": "ehtiva edir",
+      "7": "ilə bitir",
+      "1": "bərabərdir"
+    }
+  },
+  "KEYBOARDSHORTCUTS": {
+    "TITLE": "Klaviatura Qısayolları",
+    "UNDERORGCONTEXT": "Təşkilat səhifələrində",
+    "SIDEWIDE": "Sayt boyu qısayollar",
+    "SHORTCUTS": {
+      "HOME": "<strong>G</strong>o - <strong>H</strong>ome",
+      "INSTANCE": "<strong>G</strong>o - <strong>I</strong>nstance",
+      "ORG": "<strong>G</strong>o-dan <strong>O</strong> təşkilatına",
+      "ORGSETTINGS": "<strong>G</strong>o-dan təşkilata <strong>S</strong>ettings",
+      "ORGSWITCHER": "Təşkilat dəyişdirin",
+      "ME": "Öz profilinə keçin",
+      "PROJECTS": "<strong>G</strong>o-dan <strong>P</strong> layihələrinə",
+      "USERS": "<strong>G</strong>o-dan <strong>U</strong>-lərə",
+      "ROLEASSIGNMENTS": "<strong>G</strong>o - <strong>R</strong>ole Tapşırıqları",
+      "ACTIONS": "<strong>G</strong>o Fəaliyyətlərə və <strong>F</strong>lows",
+      "DOMAINS": "<strong>G</strong>o-dan <strong>D</strong>omenlərə"
+    }
+  },
+  "INSTANCEID": "Instansiya ID",
+  "RESOURCEID": "Resurs İD",
+  "NAME": "Ad",
+  "VERSION": "Versiya",
+  "TABLE": {
+    "NOROWS": "Məlumat yoxdur"
+  },
+  "ERRORS": {
+    "REQUIRED": "Zəhmət olmasa bu sahəni doldurun.",
+    "ATLEASTONE": "Ən azı bir dəyər təqdim edin.",
+    "TOKENINVALID": {
+      "TITLE": "İcazə nişanınızın vaxtı keçib.",
+      "DESCRIPTION": "Yenidən daxil olmaq üçün aşağıdakı düyməni basın."
+    },
+    "EXHAUSTED": {
+      "TITLE": "İnstansiyanız bloklanıb.",
+      "DESCRIPTION": "Zitadel instansiya administratorunuzdan abunəni yeniləməsini xahiş edin."
+    },
+    "INVALID_FORMAT": "Formatlama yanlışdır.",
+    "NOTANEMAIL": "Verilən dəyər e-poçt ünvanı deyil.",
+    "MINLENGTH": "Ən azı {{requiredLength}} simvol uzunluğunda olmalıdır.",
+    "MAXLENGTH": "{{requiredLength}} simvollarından az olmalıdır.",
+    "UPPERCASEMISSING": "Böyük hərf daxil edilməlidir.",
+    "LOWERCASEMISSING": "Kiçik hərf daxil edilməlidir.",
+    "SYMBOLERROR": "Simvol və ya durğu işarəsi olmalıdır.",
+    "NUMBERERROR": "Rəqəm daxil edilməlidir.",
+    "PWNOTEQUAL": "Təqdim olunan parollar uyğun gəlmir.",
+    "PHONE": "Telefon nömrəsi + ilə başlamalıdır."
+  },
+  "USER": {
+    "SETTINGS": {
+      "TITLE": "Parametrlər",
+      "GENERAL": "Ümumi",
+      "IDP": "Kimlik provayderləri",
+      "SECURITY": "Parol və Təhlükəsizlik",
+      "KEYS": "Açarlar",
+      "PAT": "Şəxsi Giriş Tokenləri",
+      "ROLEASSIGNMENTS": "Rol təyinatları",
+      "MEMBERSHIPS": "Administrator Rolları",
+      "METADATA": "Metaməlumat"
+    },
+    "TITLE": "Şəxsi məlumat",
+    "DESCRIPTION": "Məlumat və təhlükəsizlik parametrlərinizi idarə edin.",
+    "PAGES": {
+      "TITLE": "İstifadəçi",
+      "DETAIL": "Detal",
+      "CREATE": "Yarat",
+      "MY": "Mənim Məlumatlarım",
+      "LOGINNAMES": "Giriş adları",
+      "LOGINMETHODS": "Giriş üsulları",
+      "LOGINNAMESDESC": "Bunlar sizin giriş adlarınızdır:",
+      "NOUSER": "Əlaqədar istifadəçi yoxdur.",
+      "REACTIVATE": "Yenidən aktivləşdirin",
+      "DEACTIVATE": "Deaktiv et",
+      "FILTER": "Filtr",
+      "STATE": "Status",
+      "DELETE": "İstifadəçini sil",
+      "UNLOCK": "İstifadəçinin kilidini açın",
+      "GENERATESECRET": "Müştəri sirri yaradın",
+      "REMOVESECRET": "Müştəri sirrini silin",
+      "LOCKEDDESCRIPTION": "Bu istifadəçi maksimum giriş cəhdlərini aşdığına görə bloklanıb və yenidən istifadə etmək üçün kiliddən çıxarılmalıdır.",
+      "DELETEACCOUNT": "Hesabı sil",
+      "DELETEACCOUNT_DESC": "Bu hərəkəti yerinə yetirsəniz, sistemdən çıxacaqsınız və artıq hesabınıza daxil ola bilməyəcəksiniz. Bu əməliyyat geri qaytarıla bilməz, ona görə də ehtiyatla davam edin.",
+      "DELETEACCOUNT_BTN": "Hesabı sil",
+      "DELETEACCOUNT_SUCCESS": "Hesab uğurla silindi!"
+    },
+    "DETAILS": {
+      "DATECREATED": "Yaradılıb",
+      "DATECHANGED": "Dəyişdirilib"
+    },
+    "DIALOG": {
+      "DELETE_TITLE": "İstifadəçini sil",
+      "DELETE_SELF_TITLE": "Hesabı sil",
+      "DELETE_DESCRIPTION": "İstifadəçini həmişəlik silmək üzrəsiniz. əminsən?",
+      "DELETE_SELF_DESCRIPTION": "Siz şəxsi hesabınızı həmişəlik silmək üzrəsiniz. Bu sizi sistemdən çıxaracaq və istifadəçini siləcək. Bu əməliyyat geri qaytarıla bilməz!",
+      "DELETE_AUTH_DESCRIPTION": "Siz şəxsi hesabınızı həmişəlik silmək üzrəsiniz. əminsən?",
+      "TYPEUSERNAME": "İstifadəçini təsdiqləmək və silmək üçün '{{value}}' yazın.",
+      "USERNAME": "Giriş adı",
+      "DELETE_BTN": "Həmişə silin"
+    },
+    "SENDEMAILDIALOG": {
+      "TITLE": "E-poçt bildirişi göndər",
+      "DESCRIPTION": "Cari e-poçt ünvanına bildiriş göndərmək və ya sahədəki e-poçt ünvanını dəyişdirmək üçün aşağıdakı düyməni basın.",
+      "NEWEMAIL": "Yeni e-poçt ünvanı"
+    },
+    "SECRETDIALOG": {
+      "CLIENTSECRET": "Müştəri sirri",
+      "CLIENTSECRET_DESCRIPTION": "Müştəri sirrini təhlükəsiz yerdə saxlayın, çünki dialoq bağlandıqdan sonra o, yox olacaq."
+    },
+    "TABLE": {
+      "DEACTIVATE": "Deaktiv et",
+      "ACTIVATE": "Aktivləşdir",
+      "CHANGEDATE": "Son Dəyişiklik",
+      "CREATIONDATE": "Yaradıldı",
+      "FILTER": {
+        "0": "DisplayName üçün filtr",
+        "1": "İstifadəçi adı üçün filtr",
+        "2": "DisplayName üçün filtr",
+        "3": "İstifadəçi adı üçün filtr",
+        "4": "E-poçt üçün filtr",
+        "5": "DisplayName üçün filtr",
+        "10": "təşkilat adı üçün filtr",
+        "12": "layihə adı üçün filtr"
+      },
+      "EMPTY": "Giriş yoxdur"
+    },
+    "PASSWORDLESS": {
+      "SEND": "Qeydiyyat linkini göndərin",
+      "TABLETYPE": "Növ",
+      "TABLESTATE": "Status",
+      "NAME": "Ad",
+      "EMPTY": "Cihaz quraşdırılmayıb",
+      "TITLE": "Keçid açarı ilə autentifikasiya",
+      "DESCRIPTION": "Keçid açarı ilə Zitadel-ə daxil olmaq üçün WebAuthn əsaslı autentifikasiya üsulları əlavə edin.",
+      "MANAGE_DESCRIPTION": "İstifadəçilərinizin ikinci faktor üsullarını idarə edin.",
+      "U2F": "Metod əlavə edin",
+      "U2F_DIALOG_TITLE": "Autentifikatoru yoxlayın",
+      "U2F_DIALOG_DESCRIPTION": "İstifadə etdiyiniz keçid açarı ilə giriş üçün ad daxil edin",
+      "U2F_SUCCESS": "Keçid açarı autentifikasiyası uğurla yaradıldı!",
+      "U2F_ERROR": "Quraşdırma zamanı xəta baş verdi!",
+      "U2F_NAME": "Doğrulayıcı Adı",
+      "TYPE": {
+        "0": "MFA təyin olunmayıb",
+        "1": "OTP",
+        "2": "Keçid açarı"
+      },
+      "STATE": {
+        "0": "Dövlət yoxdur",
+        "1": "Hazır deyil",
+        "2": "Hazır",
+        "3": "Silinib"
+      },
+      "DIALOG": {
+        "DELETE_TITLE": "Keçid açarını sil",
+        "DELETE_DESCRIPTION": "Keçid açarını silmək üzrəsəniz. Əminsiniz?",
+        "ADD_TITLE": "Keçid açarı ilə autentifikasiya",
+        "ADD_DESCRIPTION": "Keçid açarı yaratmaq üçün mövcud variantlardan birini seçin.",
+        "SEND_DESCRIPTION": "Özünüzə e-poçt ünvanınıza qeydiyyat linkini göndərin.",
+        "SEND": "Qeydiyyat linkini göndərin",
+        "SENT": "E-poçt uğurla çatdırıldı. Quraşdırmaya davam etmək üçün poçt qutunuzu yoxlayın.",
+        "QRCODE_DESCRIPTION": "Başqa cihazla skan etmək üçün QR kodu yaradın.",
+        "QRCODE": "QR kodu yaradın",
+        "QRCODE_SCAN": "Cihazınızda quraşdırmaya davam etmək üçün bu QR kodunu skan edin.",
+        "NEW_DESCRIPTION": "Keçid açarı qurmaq üçün bu cihazdan istifadə edin.",
+        "NEW": "Yeni əlavə et"
+      }
+    },
+    "MFA": {
+      "TABLETYPE": "Növ",
+      "TABLESTATE": "Status",
+      "NAME": "Ad",
+      "EMPTY": "Əlavə amillər yoxdur",
+      "TITLE": "Multifaktorlu Doğrulama",
+      "DESCRIPTION": "Hesabınız üçün optimal təhlükəsizliyi təmin etmək üçün ikinci amil əlavə edin.",
+      "MANAGE_DESCRIPTION": "İstifadəçilərinizin ikinci faktor üsullarını idarə edin.",
+      "ADD": "Faktor əlavə edin",
+      "OTP": "TOTP üçün Autentifikator Tətbiqi",
+      "OTP_DIALOG_TITLE": "OTP əlavə edin",
+      "OTP_DIALOG_DESCRIPTION": "QR kodunu autentifikator tətbiqi ilə skan edin və TOTP metodunu yoxlamaq və aktivləşdirmək üçün aşağıdakı kodu daxil edin.",
+      "U2F": "Keçid açarı",
+      "U2F_DIALOG_TITLE": "Faktoru yoxlayın",
+      "U2F_DIALOG_DESCRIPTION": "İstifadə etdiyiniz universal Multifaktor üçün ad daxil edin.",
+      "U2F_SUCCESS": "Faktor uğurla əlavə edildi!",
+      "U2F_ERROR": "Quraşdırma zamanı xəta baş verdi!",
+      "U2F_NAME": "Doğrulayıcı Adı",
+      "OTPSMS": "OTP, SMS ilə",
+      "OTPEMAIL": "E-poçt ilə OTP",
+      "SETUPOTPSMSDESCRIPTION": "Bu telefon nömrəsini OTP ikinci faktor kimi quraşdırmaq istəyirsiniz?",
+      "OTPSMSSUCCESS": "OTP faktoru uğurla quruldu.",
+      "OTPSMSPHONEMUSTBEVERIFIED": "Bu metoddan istifadə etmək üçün telefonunuz doğrulanmalıdır.",
+      "OTPEMAILSUCCESS": "OTP faktoru uğurla quruldu.",
+      "TYPE": {
+        "0": "MFA təyin olunmayıb",
+        "1": "OTP",
+        "2": "Keçid açarı"
+      },
+      "STATE": {
+        "0": "Dövlət yoxdur",
+        "1": "Hazır deyil",
+        "2": "Hazır",
+        "3": "Silinib"
+      },
+      "DIALOG": {
+        "MFA_DELETE_TITLE": "İkinci faktoru çıxarın",
+        "MFA_DELETE_DESCRIPTION": "Siz ikinci faktoru silmək üzrəsiniz. əminsən?",
+        "ADD_MFA_TITLE": "İkinci amil əlavə edin",
+        "ADD_MFA_DESCRIPTION": "Aşağıdakı seçimlərdən birini seçin."
+      }
+    },
+    "EXTERNALIDP": {
+      "TITLE": "Xarici şəxsiyyət təminatçıları",
+      "DESC": "",
+      "IDPCONFIGID": "IDP Konfiqurasiya ID",
+      "IDPNAME": "IDP Adı",
+      "USERDISPLAYNAME": "Xarici ad",
+      "EXTERNALUSERID": "Xarici İstifadəçi İD",
+      "EMPTY": "Xarici IdP tapılmadı",
+      "DIALOG": {
+        "DELETE_TITLE": "IdP-ni çıxarın",
+        "DELETE_DESCRIPTION": "Siz istifadəçidən Şəxsiyyət Provayderini silmək üzrəsiniz. Həqiqətən davam etmək istəyirsən?"
+      }
+    },
+    "CREATE": {
+      "TITLE": "Yeni İstifadəçi Yaradın",
+      "DESCRIPTION": "Zəhmət olmasa lazımi məlumatları təqdim edin.",
+      "NAMEANDEMAILSECTION": "Ad və E-poçt",
+      "GENDERLANGSECTION": "Cins və Dil",
+      "PHONESECTION": "Telefon nömrələri",
+      "PASSWORDSECTION": "İlkin Şifrə",
+      "ADDRESSANDPHONESECTION": "Telefon nömrəsi",
+      "INITMAILDESCRIPTION": "Hər iki seçim seçilərsə, işə salmaq üçün heç bir e-poçt göndərilməyəcək. Seçimlərdən yalnız biri seçilərsə, məlumatı təmin etmək/yoxlamaq üçün məktub göndəriləcək.",
+      "SETUPAUTHENTICATIONLATER": "Bu İstifadəçi üçün autentifikasiyanı sonra quraşdırın.",
+      "INVITATION": "Doğrulamanın qurulması və E-poçtun yoxlanılması üçün dəvət E-poçtu göndərin.",
+      "INITIALPASSWORD": "İstifadəçi üçün ilkin parol təyin edin."
+    },
+    "CODEDIALOG": {
+      "TITLE": "Telefon nömrəsini doğrulayın",
+      "DESCRIPTION": "Telefon nömrənizi təsdiqləmək üçün mətn mesajı ilə aldığınız kodu daxil edin.",
+      "CODE": "Kod"
+    },
+    "DATA": {
+      "STATE": "Status",
+      "STATE0": "Naməlum",
+      "STATE1": "Aktiv",
+      "STATE2": "Qeyri-aktiv",
+      "STATE3": "Silinib",
+      "STATE4": "Kilidlənmiş",
+      "STATE5": "dayandırılıb",
+      "STATE6": "İlkin"
+    },
+    "PROFILE": {
+      "TITLE": "Profil",
+      "EMAIL": "E-poçt",
+      "PHONE": "Telefon nömrəsi",
+      "PHONE_HINT": "+ simvolundan sonra zəng edən ölkə kodundan istifadə edin və ya açılan menyudan ölkəni seçin və nəhayət telefon nömrəsini daxil edin",
+      "PHONE_VERIFIED": "Telefon Nömrəsi Doğrulanıb",
+      "SEND_SMS": "Doğrulama göndərin SMS",
+      "SEND_EMAIL": "E-poçt göndər",
+      "USERNAME": "İstifadəçi adı",
+      "CHANGEUSERNAME": "dəyişdirmək",
+      "CHANGEUSERNAME_TITLE": "İstifadəçi adını dəyişin",
+      "CHANGEUSERNAME_DESC": "Aşağıdakı sahəyə yeni adı daxil edin.",
+      "FIRSTNAME": "Ad",
+      "LASTNAME": "Soyadı",
+      "NICKNAME": "Ləqəb",
+      "DISPLAYNAME": "Göstərilən ad",
+      "PREFERREDLOGINNAME": "Tercih edilən giriş adı",
+      "PREFERRED_LANGUAGE": "Dil",
+      "GENDER": "Cins",
+      "PASSWORD": "Şifrə",
+      "AVATAR": {
+        "UPLOADTITLE": "Profil şəklinizi yükləyin",
+        "UPLOADBTN": "Fayl seçin",
+        "UPLOAD": "Yüklə",
+        "CURRENT": "Cari Şəkil",
+        "PREVIEW": "Önizləmə",
+        "DELETESUCCESS": "Uğurla silindi!",
+        "CROPPERERROR": "Faylınızı yükləyərkən xəta baş verdi. Lazım gələrsə, fərqli format və ölçü sınayın."
+      },
+      "COUNTRY": "ölkə"
+    },
+    "MACHINE": {
+      "TITLE": "Xidmət Hesabı Təfərrüatları",
+      "USERNAME": "İstifadəçi adı",
+      "NAME": "Ad",
+      "DESCRIPTION": "Təsvir",
+      "KEYSTITLE": "Açarlar",
+      "KEYSDESC": "Açarlarınızı müəyyənləşdirin və əlavə istifadə müddəti əlavə edin.",
+      "TOKENSTITLE": "Şəxsi Giriş Tokenləri",
+      "TOKENSDESC": "Şəxsi giriş tokenləri adi OAuth giriş nişanları kimi fəaliyyət göstərir.",
+      "ID": "Açar ID",
+      "TYPE": "Növ",
+      "EXPIRATIONDATE": "İstifadə müddəti",
+      "CHOOSEDATEAFTER": "Sonra etibarlı bir müddət daxil edin",
+      "CHOOSEEXPIRY": "İstifadə müddətini seçin",
+      "CREATIONDATE": "Yaradılma tarixi",
+      "KEYDETAILS": "Əsas Təfərrüatlar",
+      "ACCESSTOKENTYPE": "Giriş Token növü",
+      "ACCESSTOKENTYPES": {
+        "0": "Daşıyıcı",
+        "1": "JWT"
+      },
+      "ADD": {
+        "TITLE": "Açar əlavə edin",
+        "DESCRIPTION": "Açar növünüzü seçin və istəyə bağlı bitmə tarixini seçin."
+      },
+      "ADDED": {
+        "TITLE": "Açar yaradıldı",
+        "DESCRIPTION": "Açarı endirin, çünki bu dialoqu bağladıqdan sonra görünməyəcək!"
+      },
+      "KEYTYPES": {
+        "1": "JSON"
+      },
+      "DIALOG": {
+        "DELETE_KEY": {
+          "TITLE": "Açarı Sil",
+          "DESCRIPTION": "Seçilmiş açarı silmək istəyirsiniz? Bu geri qaytarıla bilməz."
+        }
+      }
+    },
+    "PASSWORD": {
+      "TITLE": "Şifrə",
+      "LABEL": "Təhlükəsiz parol hesabı qorumağa kömək edir",
+      "DESCRIPTION": "Aşağıdakı siyasətə uyğun olaraq yeni parolu daxil edin.",
+      "OLD": "Cari Parol",
+      "NEW": "Yeni şifrə",
+      "CONFIRM": "Yeni Şifrəni Təsdiqləyin",
+      "NEWINITIAL": "Şifrə",
+      "CONFIRMINITIAL": "Şifrəni təsdiqlə",
+      "RESET": "Cari parolu sıfırlayın",
+      "SET": "Yeni parol təyin edin",
+      "RESENDNOTIFICATION": "Parol Sıfırlama Linkini Göndər",
+      "REQUIRED": "Bəzi tələb olunan sahələr yoxdur.",
+      "MINLENGTHERROR": "Ən azı {{value}} simvol uzunluğunda olmalıdır.",
+      "MAXLENGTHERROR": "{{value}} simvollarından az olmalıdır."
+    },
+    "ID": "İstifadəçi ID",
+    "EMAIL": "E-poçt",
+    "PHONE": "Telefon nömrəsi",
+    "PHONEEMPTY": "Telefon nömrəsi müəyyən edilməyib",
+    "PHONEVERIFIED": "Telefon nömrəsi təsdiqləndi.",
+    "EMAILVERIFIED": "E-poçt təsdiqləndi",
+    "NOTVERIFIED": "yoxlanılmayıb",
+    "PREFERRED_LOGINNAME": "Tercih Edilən Giriş Adı",
+    "ISINITIAL": "İstifadəçi hələ aktiv deyil.",
+    "LOGINMETHODS": {
+      "TITLE": "Əlaqə məlumatı",
+      "DESCRIPTION": "Təqdim olunan məlumat parol sıfırlama e-poçtları kimi vacib məlumatları sizə göndərmək üçün istifadə olunur.",
+      "EMAIL": {
+        "TITLE": "E-poçt",
+        "VALID": "təsdiq edilmişdir",
+        "ISVERIFIED": "E-poçt Doğrulandı",
+        "ISVERIFIEDDESC": "E-poçt təsdiqlənmiş kimi göstərilibsə, e-poçtun yoxlanılması sorğusu edilməyəcək.",
+        "RESEND": "Doğrulama E-poçtunu yenidən göndərin",
+        "EDITTITLE": "E-poçtu dəyişdirin",
+        "EDITDESC": "Aşağıdakı sahəyə yeni e-poçtu daxil edin."
+      },
+      "PHONE": {
+        "TITLE": "Telefon",
+        "VALID": "təsdiq edilmişdir",
+        "RESEND": "Doğrulama Mətn Mesajını yenidən göndərin",
+        "EDITTITLE": "Nömrəni dəyişdirin",
+        "EDITVALUE": "Telefon nömrəsi",
+        "EDITDESC": "Aşağıdakı sahəyə yeni telefon nömrəsini daxil edin.",
+        "DELETETITLE": "Telefon nömrəsini silin",
+        "DELETEDESC": "Həqiqətən telefon nömrəsini silmək istəyirsən",
+        "OTPSMSREMOVALWARNING": "Bu hesab bu telefon nömrəsini ikinci faktor kimi istifadə edir. Davam etdikdən sonra ondan istifadə edə bilməyəcəksiniz."
+      },
+      "RESENDCODE": "Kodu yenidən göndər",
+      "ENTERCODE": "Doğrulayın",
+      "ENTERCODE_DESC": "Kodu doğrulayın"
+    },
+    "GRANTS": {
+      "TITLE": "Rol təyinatları",
+      "DESCRIPTION": "Bu istifadəçiyə müəyyən layihələrə giriş icazəsi verin",
+      "CREATE": {
+        "TITLE": "Rol Təyinatı Yaradın",
+        "DESCRIPTION": "Təşkilat, layihə və müvafiq layihə rollarını axtarın."
+      },
+      "PROJECTNAME": "Layihənin adı",
+      "PROJECT-OWNED": "Layihə",
+      "PROJECT-GRANTED": "Təqdim olunan layihə",
+      "FILTER": {
+        "0": "istifadəçi üçün filtr",
+        "1": "domen üçün filtr",
+        "2": "layihə adı üçün filtr",
+        "3": "rol adı üçün filtr"
+      }
+    },
+    "STATE": {
+      "0": "Naməlum",
+      "1": "Aktiv",
+      "2": "Qeyri-aktiv",
+      "3": "Silinib",
+      "4": "Kilidlənmiş",
+      "5": "dayandırılıb",
+      "6": "İlkin"
+    },
+    "STATEV2": {
+      "0": "Naməlum",
+      "1": "Aktiv",
+      "2": "Qeyri-aktiv",
+      "3": "Silinib",
+      "4": "Kilidlənmiş",
+      "5": "İlkin"
+    },
+    "SEARCH": {
+      "ADDITIONAL": "Giriş adı (cari təşkilat)",
+      "ADDITIONAL-EXTERNAL": "Giriş adı (xarici təşkilat)"
+    },
+    "TARGET": {
+      "SELF": "Başqa bir təşkilatdan bir istifadəçiyə rol təyin etmək istəyirsinizsə",
+      "EXTERNAL": "Təşkilatınızdan bir istifadəçiyə rol təyin etmək",
+      "CLICKHERE": "bura klikləyin"
+    },
+    "SIGNEDOUT": "Hesabdan çıxmısınız. Yenidən daxil olmaq üçün \"Daxil ol\" düyməsini basın.",
+    "SIGNEDOUT_BTN": "Giriş",
+    "EDITACCOUNT": "Hesabı redaktə edin",
+    "ADDACCOUNT": "Başqa Hesabla Daxil Olun",
+    "RESENDINITIALEMAIL": "Aktivləşdirmə məktubunu yenidən göndərin",
+    "RESENDEMAILNOTIFICATION": "E-poçt bildirişini yenidən göndərin",
+    "TOAST": {
+      "CREATED": "İstifadəçi uğurla yaradıldı.",
+      "SAVED": "Profil uğurla yadda saxlanıldı.",
+      "USERNAMECHANGED": "İstifadəçi adı dəyişdirildi.",
+      "EMAILSAVED": "E-poçt uğurla yadda saxlanıldı.",
+      "INITEMAILSENT": "Başlama məktubu göndərildi.",
+      "PHONESAVED": "Telefon uğurla yadda saxlanıldı.",
+      "PHONEREMOVED": "Telefon silindi.",
+      "PHONEVERIFIED": "Telefon uğurla doğrulandı.",
+      "PHONEVERIFICATIONSENT": "Telefon doğrulama kodu göndərildi.",
+      "EMAILVERIFICATIONSENT": "E-poçt təsdiq kodu göndərildi.",
+      "OTPREMOVED": "OTP silindi.",
+      "U2FREMOVED": "Faktor silindi.",
+      "PASSWORDLESSREMOVED": "Keçid açarı silindi.",
+      "INITIALPASSWORDSET": "İlkin parol təyin edildi.",
+      "PASSWORDNOTIFICATIONSENT": "Parolun dəyişdirilməsi bildirişi göndərildi.",
+      "PASSWORDCHANGED": "Parol uğurla dəyişdirildi.",
+      "REACTIVATED": "İstifadəçi yenidən aktivləşdirildi.",
+      "DEACTIVATED": "İstifadəçi deaktiv edilib.",
+      "SELECTEDREACTIVATED": "Seçilmiş istifadəçilər yenidən aktivləşdirildi.",
+      "SELECTEDDEACTIVATED": "Seçilmiş istifadəçilər deaktiv edilib.",
+      "SELECTEDKEYSDELETED": "Seçilmiş düymələr silindi.",
+      "KEYADDED": "Açar əlavə edildi!",
+      "MACHINEADDED": "Xidmət Hesabı yaradıldı!",
+      "DELETED": "İstifadəçi uğurla silindi!",
+      "UNLOCKED": "İstifadəçi uğurla kiliddən çıxarıldı!",
+      "PASSWORDLESSREGISTRATIONSENT": "Qeydiyyat Linki uğurla göndərildi.",
+      "SECRETGENERATED": "Sirr uğurla yaradıldı!",
+      "SECRETREMOVED": "Sirr uğurla silindi!"
+    },
+    "MEMBERSHIPS": {
+      "TITLE": "Zitadel Administrator Rolları",
+      "DESCRIPTION": "Bütün bunlar istifadəçinin administrator rollarıdır. Siz onları təşkilat, layihə və ya IAM təfərrüatlı səhifələrində də dəyişə bilərsiniz.",
+      "ORGCONTEXT": "Hazırda seçilmiş təşkilatla əlaqəli bütün təşkilatları və layihələri görürsünüz.",
+      "USERCONTEXT": "Siz icazə verdiyiniz bütün təşkilatları və layihələri görürsünüz. Digər təşkilatlar da daxil olmaqla.",
+      "CREATIONDATE": "Yaradılma tarixi",
+      "CHANGEDATE": "Son Dəyişiklik",
+      "DISPLAYNAME": "Göstərilən ad",
+      "REMOVE": "Sil",
+      "TYPE": "Növ",
+      "ORGID": "Təşkilat ID",
+      "UPDATED": "Administrator rolu yeniləndi.",
+      "NOPERMISSIONTOEDIT": "Rolları redaktə etmək üçün tələb olunan icazələrdən məhrumsunuz!",
+      "TYPES": {
+        "UNKNOWN": "Naməlum",
+        "ORG": "Təşkilat",
+        "PROJECT": "Layihə",
+        "GRANTEDPROJECT": "Təqdim olunan Layihə"
+      }
+    },
+    "PERSONALACCESSTOKEN": {
+      "ID": "ID",
+      "TOKEN": "Token",
+      "ADD": {
+        "TITLE": "Yeni Şəxsi Giriş Tokeni yaradın",
+        "DESCRIPTION": "Token üçün fərdi bitmə müddəti təyin edin.",
+        "CHOOSEEXPIRY": "İstifadə müddətini seçin",
+        "CHOOSEDATEAFTER": "Sonra etibarlı bir müddət daxil edin"
+      },
+      "ADDED": {
+        "TITLE": "Şəxsi Giriş Tokeni",
+        "DESCRIPTION": "Şəxsi giriş nişanınızı kopyaladığınızdan əmin olun. Siz onu bir daha görə bilməyəcəksiniz!"
+      },
+      "DELETE": {
+        "TITLE": "Tokeni silin",
+        "DESCRIPTION": "Siz şəxsi giriş nişanını silmək üzrəsiniz. əminsən?"
+      },
+      "DELETED": "Token uğurla silindi."
+    }
+  },
+  "METADATA": {
+    "TITLE": "Metaməlumat",
+    "KEY": "Açar",
+    "VALUE": "Dəyər",
+    "ADD": "Yeni Giriş",
+    "SAVE": "Yadda saxla",
+    "EMPTY": "Metadata yoxdur",
+    "SETSUCCESS": "Element uğurla yadda saxlanıldı",
+    "REMOVESUCCESS": "Element uğurla silindi"
+  },
+  "FLOWS": {
+    "ID": "ID",
+    "NAME": "Ad",
+    "STATE": "Vəziyyət",
+    "STATES": {
+      "0": "statusu yoxdur",
+      "1": "qeyri-aktiv",
+      "2": "aktiv"
+    },
+    "ADDTRIGGER": "Tətik əlavə edin",
+    "FLOWCHANGED": "Axın uğurla dəyişdirildi",
+    "FLOWCLEARED": "Axın uğurla sıfırlandı",
+    "TIMEOUT": "Taymout",
+    "TIMEOUTINSEC": "Saniyələrlə vaxt aşımı",
+    "ALLOWEDTOFAIL": "Uğursuzluğa İcazə Verilir",
+    "ALLOWEDTOFAILWARN": {
+      "TITLE": "Xəbərdarlıq",
+      "DESCRIPTION": "Bu ayarı deaktiv etsəniz, bu, təşkilatınızdakı istifadəçilərin daxil ola bilməməsinə səbəb ola bilər. Bundan əlavə, əməliyyatı deaktiv etmək üçün daha idarəetmə konsoluna daxil ola bilməyəcəksiniz. Ayrı bir təşkilatda administrator istifadəçisi yaratmağı və ya ilk olaraq inkişaf mühitində və ya inkişaf təşkilatında skriptləri sınaqdan keçirməyi tövsiyə edirik."
+    },
+    "SCRIPT": "Skript",
+    "FLOWTYPE": "Axın növü",
+    "TRIGGERTYPE": "Tətik növü",
+    "ACTIONS": "Əməliyyatlar",
+    "ACTIONSMAX": "Səviyyənizə əsasən, məhdud sayda Fəaliyyətiniz var ({{value}}). Ehtiyacınız olmayanları deaktiv etməyinizə əmin olun və ya səviyyənizi yüksəltməyi düşünün.",
+    "DIALOG": {
+      "ADD": {
+        "TITLE": "Fəaliyyət yaradın"
+      },
+      "UPDATE": {
+        "TITLE": "Fəaliyyəti yeniləyin"
+      },
+      "DELETEACTION": {
+        "TITLE": "Fəaliyyət silinsin?",
+        "DESCRIPTION": "Siz əməliyyatı silmək üzrəsiniz. Bu geri qaytarıla bilməz. əminsən?",
+        "DELETE_SUCCESS": "Əməliyyat uğurla silindi."
+      },
+      "CLEAR": {
+        "TITLE": "Təmiz axın?",
+        "DESCRIPTION": "Siz axını onun tətikləri və hərəkətləri ilə birlikdə sıfırlamaq üzrəsiniz. Bu dəyişiklik bərpa edilə bilməz. əminsən?"
+      },
+      "REMOVEACTIONSLIST": {
+        "TITLE": "Seçilmiş Əməliyyatlar silinsin?",
+        "DESCRIPTION": "Seçilmiş əməliyyatları axından silmək istədiyinizə əminsiniz?"
+      },
+      "ABOUTNAME": "Fəaliyyətin adı və javascript-dəki funksiyanın adı eyni olmalıdır"
+    },
+    "TOAST": {
+      "ACTIONSSET": "Tədbirlər təyin edildi",
+      "ACTIONREACTIVATED": "Fəaliyyətlər müvəffəqiyyətlə yenidən aktivləşdirildi",
+      "ACTIONDEACTIVATED": "Fəaliyyətlər uğurla deaktiv edildi"
+    }
+  },
+  "IAM": {
+    "POLICIES": {
+      "TITLE": "Sistem Siyasətləri və Giriş Parametrləri",
+      "DESCRIPTION": "Qlobal Siyasətlərinizi və İdarəetmə Giriş Ayarlarınızı idarə edin."
+    },
+    "EVENTSTORE": {
+      "TITLE": "IAM Saxlama İdarəsi",
+      "DESCRIPTION": "Zitadel baxışlarınızı və uğursuz hadisələri idarə edin."
+    },
+    "MEMBER": {
+      "TITLE": "Administratorlar",
+      "DESCRIPTION": "Bu administratorlara instansiyanızdə dəyişiklik etməyə icazə verilir."
+    },
+    "PAGES": {
+      "STATE": "Status",
+      "DOMAINLIST": "Fərdi Domenlər"
+    },
+    "STATE": {
+      "0": "Müəyyən edilməmiş",
+      "1": "Yaradılır",
+      "2": "Qaçış",
+      "3": "Dayanmaq",
+      "4": "Dayandı"
+    },
+    "VIEWS": {
+      "VIEWNAME": "Ad",
+      "DATABASE": "Verilənlər bazası",
+      "SEQUENCE": "Ardıcıllıq",
+      "EVENTTIMESTAMP": "Vaxt möhürü",
+      "LASTSPOOL": "Uğurlu makara",
+      "ACTIONS": "Əməliyyatlar",
+      "CLEAR": "Təmiz",
+      "CLEARED": "Görünüş uğurla silindi!",
+      "DIALOG": {
+        "VIEW_CLEAR_TITLE": "Görünüşü təmizləyin",
+        "VIEW_CLEAR_DESCRIPTION": "Görünüşü təmizləmək üzrəsiniz. Görünüşün silinməsi məlumatların son istifadəçilər üçün mümkün olmadığı bir proses yaradır. Həqiqətən əminsən?"
+      }
+    },
+    "FAILEDEVENTS": {
+      "VIEWNAME": "Ad",
+      "DATABASE": "Verilənlər bazası",
+      "FAILEDSEQUENCE": "Uğursuz ardıcıllıq",
+      "FAILURECOUNT": "Uğursuzluq sayı",
+      "LASTFAILED": "Sonuncu dəfə uğursuz oldu",
+      "ERRORMESSAGE": "Xəta Mesajı",
+      "ACTIONS": "Əməliyyatlar",
+      "DELETE": "Sil",
+      "DELETESUCCESS": "Uğursuz hadisələr silindi."
+    },
+    "EVENTS": {
+      "EDITOR": "redaktor",
+      "EDITORID": "Redaktor ID",
+      "AGGREGATE": "Ümumi",
+      "AGGREGATEID": "Ümumi ID",
+      "AGGREGATETYPE": "Aqreqat növü",
+      "RESOURCEOWNER": "Resurs Sahibi",
+      "SEQUENCE": "Ardıcıllıq",
+      "CREATIONDATE": "Yaradıldı",
+      "TYPE": "Növ",
+      "PAYLOAD": "Faydalı yük",
+      "FILTERS": {
+        "BTN": "Filtr",
+        "USER": {
+          "IDLABEL": "ID",
+          "CHECKBOX": "Redaktor tərəfindən süzün"
+        },
+        "AGGREGATE": {
+          "TYPELABEL": "Aqreqat növü",
+          "IDLABEL": "ID",
+          "CHECKBOX": "Aqreqat üzrə süzün"
+        },
+        "TYPE": {
+          "TYPELABEL": "Növ",
+          "CHECKBOX": "Növə görə süzün"
+        },
+        "RESOURCEOWNER": {
+          "LABEL": "ID",
+          "CHECKBOX": "Resurs Sahibi üzrə filtrləyin"
+        },
+        "SEQUENCE": {
+          "LABEL": "Ardıcıllıq",
+          "CHECKBOX": "Ardıcıllıqla süzün"
+        },
+        "SORT": "Sırala",
+        "ASC": "Artan",
+        "DESC": "Azalan",
+        "CREATIONDATE": {
+          "RADIO_FROM": "Başlanğıc",
+          "RADIO_RANGE": "Aralığı",
+          "LABEL_SINCE": "ildən",
+          "LABEL_UNTIL": "qədər"
+        },
+        "OTHER": "başqa",
+        "OTHERS": "başqaları"
+      },
+      "DIALOG": {
+        "TITLE": "Hadisə təfərrüatı"
+      }
+    },
+    "TOAST": {
+      "MEMBERREMOVED": "Administrator silindi.",
+      "MEMBERSADDED": "Administratorlar əlavə edildi.",
+      "MEMBERADDED": "Administrator əlavə etdi.",
+      "MEMBERCHANGED": "Administrator dəyişdi.",
+      "ROLEREMOVED": "Rol silindi.",
+      "ROLECHANGED": "Rol dəyişdi.",
+      "REACTIVATED": "Yenidən aktivləşdirildi",
+      "DEACTIVATED": "Deaktiv edilib"
+    }
+  },
+  "ORG": {
+    "PAGES": {
+      "NAME": "Ad",
+      "ID": "Təşkilat ID",
+      "CREATIONDATE": "Yaradılma tarixi",
+      "DATECHANGED": "Dəyişdirilib",
+      "FILTER": "Filtr",
+      "FILTERPLACEHOLDER": "Ad üçün filtr",
+      "LIST": "Təşkilatlar",
+      "LISTDESCRIPTION": "Bir təşkilat seçin.",
+      "ACTIVE": "Aktiv",
+      "CREATE": "Təşkilat yaradın",
+      "DEACTIVATE": "Təşkilatı deaktiv edin",
+      "REACTIVATE": "Təşkilatı yenidən aktivləşdirin",
+      "NOPERMISSION": "Sizin təşkilat ayarlarına daxil olmaq icazəniz yoxdur.",
+      "USERSELFACCOUNT": "Təşkilat sahibi kimi şəxsi hesabınızdan istifadə edin",
+      "ORGDETAIL_TITLE": "Yeni təşkilatınızın adını və domenini daxil edin.",
+      "ORGDETAIL_TITLE_WITHOUT_DOMAIN": "Yeni təşkilatınızın adını daxil edin.",
+      "ORGDETAILUSER_TITLE": "Təşkilat Sahibini konfiqurasiya edin",
+      "DELETE": "Təşkilatı silin",
+      "DEFAULTLABEL": "Standart",
+      "SETASDEFAULT": "Defolt təşkilat olaraq təyin edin",
+      "DEFAULTORGSET": "Defolt təşkilat uğurla dəyişdirildi",
+      "RENAME": {
+        "ACTION": "Adını dəyişdir",
+        "TITLE": "Təşkilatın adını dəyişdirin",
+        "DESCRIPTION": "Təşkilatınız üçün yeni adı daxil edin",
+        "BTN": "Adını dəyişdir"
+      },
+      "ORGDOMAIN": {
+        "TITLE": "{{value}} sahibliyini doğrulayın",
+        "VERIFICATION": "Domeninizi əl ilə doğrulamaq üçün sizə iki üsul təklif edirik:",
+        "VERIFICATION_HTML": "- HTTP. Veb saytınızda müvəqqəti doğrulama faylı yerləşdirin",
+        "VERIFICATION_DNS": "- DNS. TXT Record DNS girişi yaradın",
+        "VERIFICATION_DNS_DESC": "{{ value }}-ni idarə edirsinizsə və DNS qeydlərinizə giriş əldə edirsinizsə, aşağıdakı dəyərlərlə yeni TXT qeydi yarada bilərsiniz:",
+        "VERIFICATION_DNS_HOST_LABEL": "Ev sahibi:",
+        "VERIFICATION_DNS_CHALLENGE_LABEL": "TXT qeydinin dəyəri üçün bu kodu istifadə edin:",
+        "VERIFICATION_HTTP_DESC": "Veb saytınızın hostinqinə girişiniz varsa, sadəcə olaraq doğrulama faylını endirin və URL ünvanına yükləyin.",
+        "VERIFICATION_HTTP_URL_LABEL": "Gözlənilən URL:",
+        "VERIFICATION_HTTP_FILE_LABEL": "Doğrulama faylı:",
+        "VERIFICATION_SKIP": "Siz hələlik doğrulamanı atlaya və təşkilatınızı yaratmağa davam edə bilərsiniz, lakin domeninizdən istifadə etmək üçün bu addım tamamlanmalıdır!",
+        "VERIFICATION_VALIDATION_DESC": "Doğrulama kodunu silməyin, çünki Zitadel vaxtaşırı domeninizin sahibliyini yenidən yoxlayacaq.",
+        "VERIFICATION_NEWTOKEN_TITLE": "Yeni Token tələb edin",
+        "VERIFICATION_VALIDATION_ONGOING": "{{ value }} metodu Təşkilatınızın Domenini yoxlamaq üçün seçilib. Doğrulama yoxlamasını işə salmaq və ya yoxlama prosesini sıfırlamaq üçün düyməni klikləyin.",
+        "VERIFICATION_SUCCESSFUL": "Domen uğurla doğrulandı!",
+        "RESETMETHOD": "Doğrulama metodunu sıfırlayın"
+      },
+      "DOWNLOAD_FILE": "Faylı Yükləyin",
+      "SELECTORGTOOLTIP": "Bu təşkilatı seçin.",
+      "PRIMARYDOMAIN": "Təşkilat domeni",
+      "STATE": "Vəziyyət",
+      "USEPASSWORD": "İlkin Şifrəni təyin edin",
+      "USEPASSWORDDESC": "İstifadəçinin işə salınması zamanı parol təyin etməsinə ehtiyac yoxdur."
+    },
+    "LIST": {
+      "TITLE": "Təşkilatlar",
+      "DESCRIPTION": "Bunlar sizin instansiyanızdəki təşkilatlardır"
+    },
+    "DOMAINS": {
+      "NEW": "Domen əlavə edin",
+      "TITLE": "Təşkilat Domenləri",
+      "DESCRIPTION": "Təşkilatınızın Domenlərini konfiqurasiya edin. Bu domen domen kəşfi və istifadəçi adı şəkilçisi üçün istifadə edilə bilər.",
+      "SETPRIMARY": "Təşkilat Domeni olaraq təyin edin",
+      "DELETE": {
+        "TITLE": "Domeni silin",
+        "DESCRIPTION": "Domenlərinizdən birini silmək üzrəsiniz."
+      },
+      "ADD": {
+        "TITLE": "Domen əlavə edin",
+        "DESCRIPTION": "Siz təşkilatınız üçün domen əlavə etmək üzrəsiniz. Uğurlu prosesdən sonra domen domen kəşfi və istifadəçiləriniz üçün şəkilçi kimi istifadə edilə bilər."
+      }
+    },
+    "STATE": {
+      "0": "Müəyyən edilməyib",
+      "1": "Aktiv",
+      "2": "Deaktiv edilib"
+    },
+    "MEMBER": {
+      "TITLE": "Təşkilat Administratorları",
+      "DESCRIPTION": "Təşkilatınızın seçimlərini dəyişə biləcək istifadəçiləri müəyyənləşdirin."
+    },
+    "TOAST": {
+      "UPDATED": "Təşkilat uğurla yeniləndi.",
+      "DEACTIVATED": "Təşkilat deaktiv edilib.",
+      "REACTIVATED": "Təşkilat yenidən aktivləşdirildi.",
+      "DOMAINADDED": "Domen əlavə edildi.",
+      "DOMAINREMOVED": "Silinmiş domen.",
+      "MEMBERADDED": "Administrator əlavə etdi.",
+      "MEMBERREMOVED": "Administrator silindi.",
+      "MEMBERCHANGED": "Administrator dəyişdi.",
+      "SETPRIMARY": "Təşkilat Domeni uğurla quruldu.",
+      "DELETED": "Təşkilat uğurla silindi",
+      "DEFAULTORGNOTFOUND": "Defolt təşkilat tapılmadı",
+      "ORG_WAS_DELETED": "Təşkilat silindi."
+    },
+    "DIALOG": {
+      "DEACTIVATE": {
+        "TITLE": "Təşkilatı deaktiv edin",
+        "DESCRIPTION": "Siz təşkilatınızı deaktiv etmək üzrəsiniz. İstifadəçilər bundan sonra daxil ola bilməyəcəklər. Davam etməyə əminsiniz?"
+      },
+      "REACTIVATE": {
+        "TITLE": "Təşkilatı yenidən aktivləşdirin",
+        "DESCRIPTION": "Siz təşkilatınızı yenidən aktivləşdirmək üzrəsiniz. İstifadəçilər yenidən daxil ola biləcəklər. Davam etməyə əminsiniz?"
+      },
+      "DELETE": {
+        "TITLE": "Təşkilatı silin",
+        "DESCRIPTION": "Siz təşkilatınızı silmək üzrəsiniz. Bu, təşkilatla əlaqəli bütün məlumatların silinəcəyi bir prosesi başlatır. Bu əməliyyatı indiyə kimi geri qaytara bilməzsiniz.",
+        "TYPENAME": "Təşkilatınızı silmək üçün '{{value}}' yazın.",
+        "ORGNAME": "Ad",
+        "BTN": "Sil"
+      }
+    }
+  },
+  "SETTINGS": {
+    "LIST": {
+      "ORGS": "Təşkilatlar",
+      "FEATURESETTINGS": "Xüsusiyyətlər",
+      "LANGUAGES": "Dillər",
+      "LOGIN": "Giriş Davranışı və Təhlükəsizlik",
+      "LOCKOUT": "Lokaut",
+      "AGE": "Parolun müddəti",
+      "COMPLEXITY": "Şifrə mürəkkəbliyi",
+      "NOTIFICATIONS": "Bildirişlər",
+      "SMTP_PROVIDER": "SMTP Provayderi",
+      "SMS_PROVIDER": "SMS/Telefon Provayderi",
+      "NOTIFICATIONS_DESC": "SMTP və SMS Parametrləri",
+      "MESSAGETEXTS": "Mesaj Mətnləri",
+      "IDP": "Kimlik provayderləri",
+      "VERIFIED_DOMAINS": "Təşkilat Domenləri",
+      "DOMAIN": "Domen parametrləri",
+      "LOGINTEXTS": "Giriş interfeysi mətnləri",
+      "BRANDING": "Brendləşmə",
+      "PRIVACYPOLICY": "Xarici bağlantılar",
+      "OIDC": "OIDC Tokenin istifadə müddəti və istifadə müddəti",
+      "WEB_KEYS": "OIDC Veb Açarları",
+      "SECRETS": "Gizli Generator",
+      "SECURITY": "Təhlükəsizlik parametrləri",
+      "EVENTS": "Hadisələr",
+      "FAILEDEVENTS": "Uğursuz Hadisələr",
+      "VIEWS": "Baxışlar",
+      "ACTIONS": "Əməliyyatlar",
+      "TARGETS": "Hədəflər"
+    },
+    "GROUPS": {
+      "GENERAL": "Ümumi məlumat",
+      "NOTIFICATIONS": "Bildirişlər",
+      "LOGIN": "Giriş və Giriş",
+      "DOMAIN": "Domen",
+      "TEXTS": "Mətnlər və Dillər",
+      "APPEARANCE": "Görünüş",
+      "OTHER": "Digər",
+      "STORAGE": "Saxlama",
+      "ACTIONS": "Əməliyyatlar"
+    },
+    "BETA": "BETA"
+  },
+  "SETTING": {
+    "LANGUAGES": {
+      "DEFAULT": "Defolt Dil",
+      "ALLOWED": "İcazə verilən dillər",
+      "NOT_ALLOWED": "İcazə verilməyən dillər",
+      "ALLOW_ALL": "Hamısına icazə verin",
+      "DISALLOW_ALL": "Hamısına icazə vermə",
+      "SETASDEFAULT": "Defolt Dil kimi təyin edin",
+      "DEFAULT_SAVED": "Defolt Dil saxlandı",
+      "ALLOWED_SAVED": "İcazə verilən dillər yadda saxlanıldı",
+      "OPTIONS": {
+        "de": "Deutsch",
+        "en": "English",
+        "es": "Español",
+        "fr": "Français",
+        "it": "Italiano",
+        "ja": "日本語",
+        "pl": "Polski",
+        "zh": "简体中文",
+        "bg": "Български",
+        "pt": "Portuguese",
+        "mk": "Македонски",
+        "cs": "Čeština",
+        "ru": "Русский",
+        "nl": "Nederlands",
+        "sv": "Svenska",
+        "id": "Bahasa Indonesia",
+        "hu": "Magyar",
+        "ko": "한국어",
+        "ro": "Română",
+        "tr": "Türkçe",
+        "uk": "Українська",
+        "ar": "العربية",
+        "az": "Azərbaycanca"
+      }
+    },
+    "SMTP": {
+      "TITLE": "SMTP Provayderi",
+      "DESCRIPTION": "Təsvir",
+      "SENDERADDRESS": "Göndərənin E-poçt ünvanı",
+      "SENDERNAME": "Göndərən Adı",
+      "REPLYTOADDRESS": "Cavab Ünvanı",
+      "HOSTANDPORT": "Host və Port",
+      "USER": "İstifadəçi",
+      "PASSWORD": "Şifrə",
+      "SETPASSWORD": "SMTP parol təyin edin",
+      "PASSWORDSET": "SMTP Parol uğurla təyin edildi.",
+      "TLS": "Nəqliyyat Qatının Təhlükəsizliyi (TLS)",
+      "SAVED": "Uğurla yadda saxlandı!",
+      "NOCHANGES": "Dəyişiklik yoxdur!",
+      "REQUIREDWARN": "Domeninizdən bildirişlər göndərmək üçün SMTP məlumatlarınızı daxil etməlisiniz."
+    },
+    "SMS": {
+      "PROVIDERS": "Provayderlər",
+      "PROVIDER": "SMS Provayderi",
+      "ADDPROVIDER": "SMS Provayderi əlavə edin",
+      "ADDPROVIDERDESCRIPTION": "Mövcud provayderlərdən birini seçin və tələb olunan məlumatları daxil edin.",
+      "REMOVEPROVIDER": "Provayderi silin",
+      "REMOVEPROVIDER_DESC": "Siz provayderi silmək üzrəsiniz. Davam etmək istəyirsiniz?",
+      "SMSPROVIDERSTATE": {
+        "0": "Müəyyən edilməmiş",
+        "1": "Aktiv",
+        "2": "Qeyri-aktiv"
+      },
+      "ACTIVATED": "Provayder aktivləşdirildi.",
+      "DEACTIVATED": "Provayder deaktiv edilib.",
+      "TWILIO": {
+        "SID": "Sid",
+        "TOKEN": "Token",
+        "SENDERNUMBER": "Göndərən Nömrə",
+        "VERIFYSERVICESID": "Doğrulama Xidməti Sid",
+        "VERIFYSERVICESID_DESCRIPTION": "Doğrulama Xidməti Sid-nin qurulması telefon nömrələrinin və OTP SMS-nin yoxlanması üçün Mesaj Xidməti əvəzinə Twilio Doğrulama Xidmətindən istifadə etməyə imkan verir.",
+        "ADDED": "Twilio uğurla əlavə edildi.",
+        "UPDATED": "Twilio uğurla yeniləndi.",
+        "REMOVED": "Twilio çıxarıldı",
+        "CHANGETOKEN": "Tokeni dəyişdirin",
+        "SETTOKEN": "Token təyin edin",
+        "TOKENSET": "Token uğurla quruldu."
+      }
+    },
+    "SECRETS": {
+      "TYPES": "Gizli növlər",
+      "TYPE": {
+        "1": "Initializasiya poçtu",
+        "2": "E-poçt təsdiqi",
+        "3": "Telefon yoxlanışı",
+        "4": "Parolun Sıfırlanması",
+        "5": "Keçid açarının işə salınması",
+        "6": "Tətbiq sirri",
+        "7": "OTP - SMS",
+        "8": "OTP - E-poçt",
+        "9": "Dəvət Kodu"
+      },
+      "EXPIRY": "İstifadə müddəti (dəqiqələrlə)",
+      "INCLUDEDIGITS": "Nömrələri daxil edin",
+      "INCLUDESYMBOLS": "Simvolları daxil edin",
+      "INCLUDELOWERLETTERS": "Aşağı hərfləri daxil edin",
+      "INCLUDEUPPERLETTERS": "Üst hərfləri daxil edin",
+      "LENGTH": "Uzunluq",
+      "UPDATED": "Parametrlər yeniləndi."
+    },
+    "SECURITY": {
+      "IFRAMETITLE": "iFrame",
+      "IFRAMEDESCRIPTION": "Bu parametr icazə verilən domenlər dəstindən çərçivəyə icazə vermək üçün CSP-ni təyin edir. Nəzərə alın ki, iFrames-in istifadəsinə imkan verməklə siz kliklərə icazə vermək riskini daşıyırsınız.",
+      "IFRAMEENABLED": "iFrame-ə icazə verin",
+      "ALLOWEDORIGINS": "İcazə verilən URL-lər",
+      "IMPERSONATIONTITLE": "Təqlid",
+      "IMPERSONATIONENABLED": "Təqlid etməyə icazə verin",
+      "IMPERSONATIONDESCRIPTION": "Bu parametr prinsipcə təqliddən istifadə etməyə imkan verir. Nəzərə alın ki, təqlidçinin təyin olunmuş müvafiq `*_IMPERSONATOR` rolları da lazımdır."
+    },
+    "FEATURES": {
+      "LOGINDEFAULTORG": "Giriş Defolt Org",
+      "LOGINDEFAULTORG_DESCRIPTION": "Heç bir təşkilat konteksti təyin edilmədikdə, giriş UI defolt təşkilatın parametrlərindən istifadə edəcək (instansiyadan deyil)",
+      "USERSCHEMA": "İstifadəçi sxemi",
+      "USERSCHEMA_DESCRIPTION": "İstifadəçi sxemləri istifadəçinin məlumat sxemlərini idarə etməyə imkan verir. Əgər bayraq aktivdirsə, siz yeni API və onun xüsusiyyətlərindən istifadə edə biləcəksiniz.",
+      "ACTIONS": "Əməliyyatlar",
+      "ACTIONS_DESCRIPTION": "Actions v2 verilənlərin icrasını və hədəfləri idarə etməyə imkan verir. Əgər bayraq aktivdirsə, siz yeni API və onun xüsusiyyətlərindən istifadə edə biləcəksiniz.",
+      "OIDCSINGLEV1SESSIONTERMINATION": "OIDC Tək V1 Sessiyanın Sonu",
+      "OIDCSINGLEV1SESSIONTERMINATION_DESCRIPTION": "Əgər bayraq aktivləşdirilibsə, sessiyanın son nöqtəsində id_token_hint kimi `sid` iddiası ilə id_token təqdim etməklə giriş UI-dən tək sessiyanı dayandıra biləcəksiniz. Qeyd edək ki, hazırda eyni istifadəçi agentindən (brauzerdən) bütün sessiyalar giriş UI-də dayandırılır. API Sessiyası vasitəsilə idarə olunan sessiyalar artıq tək sessiyaların dayandırılmasına imkan verir.",
+      "DEBUGOIDCPARENTERROR": "Sazlama OIDC Ana Səhv",
+      "DEBUGOIDCPARENTERROR_DESCRIPTION": "Bayraq aktiv edilərsə, OIDC ana xətası konsolda qeyd olunacaq.",
+      "PERMISSIONCHECKV2": "İcazə Yoxlanışı V2",
+      "PERMISSIONCHECKV2_DESCRIPTION": "Əgər bayraq aktivdirsə, siz yeni API və onun xüsusiyyətlərindən istifadə edə biləcəksiniz.",
+      "STATES": {
+        "INHERITED": "Vərəsəlik",
+        "ENABLED": "Aktiv",
+        "DISABLED": "Deaktiv"
+      },
+      "INHERITED_DESCRIPTION": "Bu, dəyəri sistemin standart dəyərinə təyin edir.",
+      "INHERITEDINDICATOR_DESCRIPTION": {
+        "ENABLED": "\"Enabled\" miras alınır",
+        "DISABLED": "\"Deaktiv\" miras alınır"
+      },
+      "RESET": "Hamısını miras almağa təyin edin",
+      "CONSOLEUSEV2USERAPI": "İstifadəçi yaratmaq üçün İdarəetmə Konsolunda V2 Api istifadə edin",
+      "CONSOLEUSEV2USERAPI_DESCRIPTION": "Bu bayraq aktiv edildikdə, İdarəetmə Konsolu yeni istifadəçilər yaratmaq üçün V2 İstifadəçi API istifadə edir. V2 API ilə yeni yaradılmış istifadəçilər ilkin vəziyyət olmadan işə başlayırlar.",
+      "LOGINV2": "Giriş V2",
+      "LOGINV2_DESCRIPTION": "Bunun aktivləşdirilməsi təkmilləşdirilmiş təhlükəsizlik, performans və fərdiləşdirmə ilə yeni TypeScript əsaslı giriş UI-ni aktivləşdirir.",
+      "LOGINV2_BASEURI": "Baza URI",
+      "ENABLERELATIONALTABLES": "Əlaqəli cədvəllər",
+      "ENABLERELATIONALTABLES_DESCRIPTION": "Məlumatların saxlanması üçün proqnozlar əvəzinə əlaqəli cədvəllərdən istifadə etmək üçün bunu aktiv edin. Hazırda bu keçid heç nə etmir."
+    },
+    "DIALOG": {
+      "RESET": {
+        "DEFAULTTITLE": "Parametrləri Sıfırlayın",
+        "DEFAULTDESCRIPTION": "Parametrlərinizi instansiyanızin standart parametrlərinə sıfırlamaq üzrəsiniz. Davam etmək istədiyinizə əminsiniz?",
+        "LOGINPOLICY_DESCRIPTION": "Xəbərdarlıq: Davam etsəniz, Şəxsiyyət Provayderi parametrləri də instansiya ayarına sıfırlanacaq."
+      }
+    }
+  },
+  "POLICY": {
+    "APPLIEDTO": "-a müraciət edib",
+    "PWD_COMPLEXITY": {
+      "TITLE": "Parolun mürəkkəbliyi",
+      "DESCRIPTION": "Bütün təyin edilmiş parolların müəyyən bir nümunəyə uyğun olmasını təmin edir",
+      "SYMBOLANDNUMBERERROR": "Rəqəm və simvol/ durğu işarəsindən ibarət olmalıdır.",
+      "SYMBOLERROR": "Simvol/punktuasiya işarəsi olmalıdır.",
+      "NUMBERERROR": "Rəqəm daxil edilməlidir.",
+      "PATTERNERROR": "Parol tələb olunan nümunəyə uyğun gəlmir."
+    },
+    "NOTIFICATION": {
+      "TITLE": "Bildiriş",
+      "DESCRIPTION": "Hansı dəyişikliklərin, bildirişlərin göndəriləcəyini müəyyən edir.",
+      "PASSWORDCHANGE": "Parol dəyişdirildi"
+    },
+    "PRIVATELABELING": {
+      "DESCRIPTION": "Girişə fərdiləşdirilmiş üslubunuzu verin və davranışını dəyişdirin.",
+      "PREVIEW_DESCRIPTION": "Siyasətdə edilən dəyişikliklər avtomatik olaraq önizləmə mühitinə yerləşdiriləcək.",
+      "BTN": "Fayl seçin",
+      "ACTIVATEPREVIEW": "Parametrləri tətbiq edin",
+      "DARK": "Qaranlıq rejim",
+      "LIGHT": "İşıq rejimi",
+      "CHANGEVIEW": "Görünüşü dəyişdirin",
+      "ACTIVATED": "Siyasət dəyişiklikləri indi CANLIdır",
+      "THEME": "Mövzu",
+      "COLORS": "Rənglər",
+      "FONT": "Şrift",
+      "ADVANCEDBEHAVIOR": "Qabaqcıl Davranış",
+      "DROP": "Şəkli bura buraxın və ya",
+      "RELEASE": "Buraxın",
+      "DROPFONT": "Şrift faylını bura buraxın",
+      "RELEASEFONT": "Buraxın",
+      "USEOFLOGO": "Logonuz Girişdə və e-poçtlarda istifadə olunacaq, ikona isə idarəetmə konsolunda təşkilat dəyişdiricisində olduğu kimi daha kiçik UI elementləri üçün istifadə olunur.",
+      "MAXSIZE": "Maksimum ölçü 524 kB ilə məhdudlaşır",
+      "EMAILNOSVG": "SVG fayl formatı e-poçtlarda dəstəklənmir. Buna görə logonuzu PNG və ya digər dəstəklənən formatda yükləyin.",
+      "MAXSIZEEXCEEDED": "Maksimum 524 kB ölçüsü keçildi.",
+      "NOSVGSUPPORTED": "SVG dəstəklənmir!",
+      "FONTINLOGINONLY": "Şrift hazırda yalnız giriş interfeysində göstərilir.",
+      "BACKGROUNDCOLOR": "Fon rəngi",
+      "PRIMARYCOLOR": "Əsas rəng",
+      "WARNCOLOR": "Xəbərdarlıq rəngi",
+      "FONTCOLOR": "Şrift rəngi",
+      "VIEWS": {
+        "PREVIEW": "Önizləmə",
+        "CURRENT": "Cari Parametrlər"
+      },
+      "PREVIEW": {
+        "TITLE": "Giriş",
+        "SECOND": "Zitadel-Hesabınızla daxil olun.",
+        "ERROR": "İstifadəçi tapılmadı!",
+        "PRIMARYBUTTON": "növbəti",
+        "SECONDARYBUTTON": "qeydiyyatdan keçin"
+      },
+      "THEMEMODE": {
+        "THEME_MODE_AUTO": "Avtomatik rejim",
+        "THEME_MODE_LIGHT": "Yalnız İşıq rejimi",
+        "THEME_MODE_DARK": "Yalnız Qaranlıq rejim"
+      }
+    },
+    "PWD_AGE": {
+      "TITLE": "Parolun müddəti",
+      "DESCRIPTION": "Parolların müddətinin bitməsi üçün siyasət təyin edə bilərsiniz. Bu siyasət istifadəçini müddəti bitdikdən sonra növbəti girişdə parolu dəyişməyə məcbur edəcək. Avtomatik xəbərdarlıqlar və bildirişlər yoxdur."
+    },
+    "PWD_LOCKOUT": {
+      "TITLE": "Lokaut Siyasəti",
+      "DESCRIPTION": "Parolun təkrar cəhdlərinin maksimum sayını təyin edin, bundan sonra hesablar bloklanacaq."
+    },
+    "PRIVATELABELING_POLICY": {
+      "TITLE": "Brendləşmə",
+      "BTN": "Fayl seçin",
+      "DESCRIPTION": "Girişin görünüşünü fərdiləşdirin",
+      "ACTIVATEPREVIEW": "Parametrləri aktivləşdirin"
+    },
+    "LOGIN_POLICY": {
+      "TITLE": "Giriş Parametrləri",
+      "DESCRIPTION": "İstifadəçilərin necə autentifikasiya oluna biləcəyini müəyyənləşdirin və Kimlik Provayderlərini konfiqurasiya edin",
+      "DESCRIPTIONCREATEADMIN": "İstifadəçilər aşağıdakı mövcud kimlik provayderlərindən seçim edə bilərlər.",
+      "DESCRIPTIONCREATEMGMT": "İstifadəçilər aşağıdakı mövcud identifikasiya təminatçılarından birini seçə bilərlər. Qeyd: Siz yalnız təşkilatınız üçün qurulmuş sistem provayderlərindən, eləcə də provayderlərdən istifadə edə bilərsiniz.",
+      "LIFETIME_INVALID": "Formada yanlış dəyər(lər) var.",
+      "SAVED": "Uğurla yadda saxlandı!",
+      "PROVIDER_ADDED": "Şəxsiyyət provayderi aktivləşdirildi."
+    },
+    "PRIVACY_POLICY": {
+      "DESCRIPTION": "Məxfilik Siyasətinizi və Xidmət Şərtləri Linklərini təyin edin",
+      "TOSLINK": "Xidmət Şərtlərinə keçid",
+      "POLICYLINK": "Məxfilik Siyasətinə keçid",
+      "HELPLINK": "Kömək üçün keçid",
+      "SUPPORTEMAIL": "Dəstək E-poçtu",
+      "DOCSLINK": "Sənəd Linki (İdarəetmə Konsolu)",
+      "CUSTOMLINK": "Fərdi Link (İdarəetmə Konsolu)",
+      "CUSTOMLINKTEXT": "Fərdi Link Mətni (İdarəetmə Konsolu)",
+      "SAVED": "Uğurla yadda saxlandı!",
+      "RESET_TITLE": "Defolt dəyərləri bərpa edin",
+      "RESET_DESCRIPTION": "Siz TOS və Məxfilik Siyasəti üçün defolt Linkləri bərpa etmək üzrəsiniz. Həqiqətən davam etmək istəyirsən?"
+    },
+    "LOGIN_TEXTS": {
+      "TITLE": "Giriş interfeysi mətnləri",
+      "DESCRIPTION": "Giriş interfeysləri üçün mətnlərinizi müəyyənləşdirin. Mətnlər boşdursa, yertutan kimi göstərilən defolt Dəyər istifadə olunacaq.",
+      "DESCRIPTION_SHORT": "Giriş interfeysləri üçün mətnlərinizi müəyyənləşdirin.",
+      "NEWERVERSIONEXISTS": "Daha Yeni Versiya mövcuddur",
+      "CURRENTDATE": "Cari parametrlər",
+      "CHANGEDATE": "Yeni versiya",
+      "KEYNAME": "Giriş Ekranı / İnterfeys",
+      "RESET_TITLE": "Defolt dəyərləri bərpa edin",
+      "RESET_DESCRIPTION": "Siz bütün standart dəyərləri bərpa etmək üzrəsiniz. Etdiyiniz bütün dəyişikliklər həmişəlik silinəcək. Həqiqətən davam etmək istəyirsən?",
+      "UNSAVED_TITLE": "Yadda saxlamadan davam edilsin?",
+      "UNSAVED_DESCRIPTION": "Siz yadda saxlamadan dəyişikliklər etdiniz. İndi qənaət etmək istəyirsiniz?",
+      "ACTIVE_LANGUAGE_NOT_ALLOWED": "Siz icazə verilməyən dil seçdiniz. Mətnləri dəyişdirməyə davam edə bilərsiniz. Ancaq istifadəçilərinizin həqiqətən bu dildən istifadə edə bilməsini istəyirsinizsə, instansiya məhdudiyyətlərinizi dəyişdirin.",
+      "LANGUAGES_NOT_ALLOWED": "İcazə verilmir:",
+      "LANGUAGE": "Dil",
+      "LANGUAGES": {
+        "de": "Deutsch",
+        "en": "English",
+        "es": "Español",
+        "fr": "Français",
+        "it": "Italiano",
+        "ja": "日本語",
+        "pl": "Polski",
+        "zh": "简体中文",
+        "bg": "Български",
+        "pt": "Portuguese",
+        "mk": "Македонски",
+        "cs": "Čeština",
+        "ru": "Русский",
+        "nl": "Nederlands",
+        "sv": "Svenska",
+        "id": "Bahasa Indonesia",
+        "hu": "Magyar",
+        "ko": "한국어",
+        "ro": "Română",
+        "tr": "Türkçe",
+        "uk": "Українська",
+        "ar": "العربية",
+        "az": "Azərbaycanca"
+      },
+      "KEYS": {
+        "emailVerificationDoneText": "E-poçtun doğrulanması tamamlandı",
+        "emailVerificationText": "E-poçt təsdiqi",
+        "externalUserNotFoundText": "Xarici istifadəçi tapılmadı",
+        "footerText": "Altbilgi",
+        "initMfaDoneText": "MFA işə salındı",
+        "initMfaOtpText": "MFA-ni işə salın",
+        "initMfaPromptText": "MFA sorğusunu işə salın",
+        "initMfaU2fText": "Universal İkinci Faktoru işə salın",
+        "initPasswordDoneText": "Parolun işə salınması tamamlandı",
+        "initPasswordText": "Şifrəni işə salın",
+        "initializeDoneText": "İstifadəçinin işə salınması tamamlandı",
+        "initializeUserText": "İstifadəçini işə salın",
+        "linkingUserDoneText": "İstifadəçinin əlaqələndirilməsi tamamlandı",
+        "loginText": "Giriş",
+        "logoutText": "Çıxış",
+        "mfaProvidersText": "MFA Provayderlər",
+        "passwordChangeDoneText": "Parol dəyişikliyi edildi",
+        "passwordChangeText": "Şifrə dəyişikliyi",
+        "passwordResetDoneText": "Parolun sıfırlanması tamamlandı",
+        "passwordText": "Şifrə",
+        "registrationOptionText": "Qeydiyyat Seçimləri",
+        "registrationOrgText": "Qeydiyyatdan keçin Org",
+        "registrationUserText": "İstifadəçi qeydiyyatdan keçin",
+        "selectAccountText": "Hesab seçin",
+        "successLoginText": "Uğurla daxil olun",
+        "usernameChangeDoneText": "İstifadəçi adı dəyişdirildi",
+        "usernameChangeText": "İstifadəçi adı dəyişikliyi",
+        "verifyMfaOtpText": "OTP-ni təsdiqlə",
+        "verifyMfaU2fText": "Universal İkinci Faktoru yoxlayın",
+        "passwordlessPromptText": "Keçid açarı sorğusu",
+        "passwordlessRegistrationDoneText": "Keçid açarının qeydiyyatı tamamlandı",
+        "passwordlessRegistrationText": "Keçid açarının qeydiyyatı",
+        "passwordlessText": "Keçid açarı",
+        "externalRegistrationUserOverviewText": "Xarici Qeydiyyat İstifadəçi Baxışı"
+      }
+    },
+    "MESSAGE_TEXTS": {
+      "TYPE": "Bildiriş",
+      "TYPES": {
+        "INIT": "İnisiallaşdırma",
+        "VE": "E-poçtu təsdiqləyin",
+        "VP": "Telefonu Doğrulayın",
+        "VSO": "OTP SMS-ni yoxlayın",
+        "VEO": "OTP E-poçtunu yoxlayın",
+        "PR": "Parolun Sıfırlanması",
+        "DC": "Domen iddiası",
+        "PL": "Keçid açarı",
+        "PC": "Parolun dəyişdirilməsi",
+        "IU": "İstifadəçi dəvət et"
+      },
+      "CHIPS": {
+        "firstname": "Ad",
+        "lastname": "Soyad",
+        "code": "Kod",
+        "preferredLoginName": "Tercih Edilən Giriş Adı",
+        "displayName": "Ekran adı",
+        "nickName": "Ləqəb",
+        "loginnames": "Giriş adları",
+        "domain": "Domen",
+        "lastEmail": "Son e-poçt",
+        "lastPhone": "Son telefon",
+        "verifiedEmail": "Doğrulanmış e-poçt",
+        "verifiedPhone": "Təsdiqlənmiş telefon",
+        "changedate": "Tarixi dəyişdirin",
+        "username": "İstifadəçi adı",
+        "tempUsername": "Müvəqqəti istifadəçi adı",
+        "otp": "OTP",
+        "verifyUrl": "OTP URL-ni yoxlayın",
+        "expiry": "İstifadə müddəti",
+        "applicationName": "Tətbiq adı"
+      },
+      "TOAST": {
+        "UPDATED": "Fərdi Mətnlər saxlandı."
+      }
+    },
+    "DEFAULTLABEL": "Cari parametrlər instansiyanızın standartına uyğundur.",
+    "BTN_INSTALL": "Quraşdırma",
+    "BTN_EDIT": "Dəyişdirin",
+    "DATA": {
+      "DESCRIPTION": "Təsvir",
+      "MINLENGTH": "minimum uzunluğa malik olmalıdır",
+      "HASNUMBER": "nömrə daxil edilməlidir",
+      "HASSYMBOL": "simvolu daxil etməlidir",
+      "HASLOWERCASE": "kiçik hərf daxil edilməlidir",
+      "HASUPPERCASE": "böyük hərf daxil edilməlidir",
+      "SHOWLOCKOUTFAILURES": "kilidləmə uğursuzluqlarını göstərin",
+      "MAXPASSWORDATTEMPTS": "Maksimum parol cəhdləri",
+      "MAXOTPATTEMPTS": "OTP maksimum cəhdlər",
+      "EXPIREWARNDAYS": "Günlərdən sonra İstifadə müddəti Xəbərdarlığı",
+      "MAXAGEDAYS": "Günlərlə maksimum etibarlılıq",
+      "USERLOGINMUSTBEDOMAIN": "Giriş adlarına şəkilçi kimi Təşkilat Domeni əlavə edin",
+      "USERLOGINMUSTBEDOMAIN_DESCRIPTION": "Bu ayarı aktiv etsəniz, bütün giriş adları Təşkilat Domeni ilə şəkilçilənəcək. Bu parametrlər söndürülübsə, istifadəçi adlarının bütün təşkilatlar üçün unikal olmasını təmin etməlisiniz.",
+      "VALIDATEORGDOMAINS": "Təşkilat Domeni doğrulaması tələb olunur (DNS və ya HTTP problemi)",
+      "SMTPSENDERADDRESSMATCHESINSTANCEDOMAIN": "SMTP göndərən ünvanı instansiya domeninə uyğun gəlir",
+      "ALLOWUSERNAMEPASSWORD_DESC": "İstifadəçi adı və şifrə ilə adi girişə icazə verilir.",
+      "ALLOWEXTERNALIDP_DESC": "Əsas şəxsiyyət təminatçıları üçün girişə icazə verilir",
+      "ALLOWREGISTER_DESC": "Seçim seçilibsə, girişdə istifadəçinin qeydiyyatı üçün əlavə addım görünür.",
+      "FORCEMFA": "MFA-ni bütün istifadəçilər üçün məcbur edin",
+      "FORCEMFALOCALONLY": "MFA-ni yalnız yerli autentifikasiya edilmiş istifadəçilər üçün məcbur edin",
+      "FORCEMFALOCALONLY_DESC": "Seçim seçilərsə, yerli autentifikasiya edilmiş istifadəçilər giriş üçün ikinci faktoru konfiqurasiya etməlidirlər.",
+      "HIDEPASSWORDRESET_DESC": "Seçim seçilərsə, istifadəçi giriş prosesində parolunu sıfırlaya bilməz.",
+      "HIDELOGINNAMESUFFIX": "Giriş adı şəkilçisini gizlədin",
+      "HIDELOGINNAMESUFFIX_DESC": "Giriş interfeysində giriş adı şəkilçisini gizlədir",
+      "IGNOREUNKNOWNUSERNAMES_DESC": "Seçim seçilərsə, istifadəçi tapılmasa belə, parol ekranı giriş prosesində görünəcək. İstifadəçi adı və ya parol səhv olubsa, parol yoxlamasındakı xəta açıqlanmayacaq.",
+      "ALLOWDOMAINDISCOVERY_DESC": "Seçim seçilərsə, giriş ekranında naməlum istifadəçi adı daxil edilməsinin şəkilçisi (@domain.com) Təşkilatın Domenləri ilə uyğunlaşdırılacaq və müvəffəqiyyətlə həmin təşkilatın qeydiyyatına yönləndiriləcək.",
+      "DEFAULTREDIRECTURI": "Defolt Yönləndirmə URI",
+      "DEFAULTREDIRECTURI_DESC": "Tətbiq konteksti olmadan (məsələn, poçtdan) giriş başlasa, istifadəçinin hara yönləndiriləcəyini müəyyən edir.",
+      "ERRORMSGPOPUP": "Dialoqda xətanı göstərin",
+      "DISABLEWATERMARK": "Su nişanını gizlədin",
+      "DISABLEWATERMARK_DESC": "Gizlət Giriş interfeysində Zitadel su nişanı ilə təchiz edilmişdir"
+    },
+    "RESET": "İnstansiya standartına sıfırla",
+    "CREATECUSTOM": "Fərdi Siyasət yaradın",
+    "TOAST": {
+      "SET": "Siyasət uğurla quruldu!",
+      "RESETSUCCESS": "Siyasət uğurla sıfırlandı!",
+      "UPLOADSUCCESS": "Uğurla yükləndi!",
+      "DELETESUCCESS": "Uğurla silindi!",
+      "UPLOADFAILED": "Yükləmə uğursuz oldu!"
+    }
+  },
+  "ORG_DETAIL": {
+    "TITLE": "Təşkilat",
+    "DESCRIPTION": "Burada təşkilatınızın parametrlərini redaktə edə və üzvləri idarə edə bilərsiniz.",
+    "DETAIL": {
+      "TITLE": "Detal",
+      "NAME": "Ad",
+      "DOMAIN": "Domen",
+      "STATE": {
+        "0": "Müəyyən edilməyib",
+        "1": "Aktiv",
+        "2": "Qeyri-aktiv"
+      }
+    },
+    "MEMBER": {
+      "TITLE": "Administratorlar",
+      "USERNAME": "İstifadəçi adı",
+      "DISPLAYNAME": "Göstərilən ad",
+      "LOGINNAME": "Giriş Adı",
+      "EMAIL": "E-poçt",
+      "ROLES": "Rollar",
+      "ADD": "Administrator əlavə edin",
+      "ADDDESCRIPTION": "Əlavə ediləcək istifadəçilərin adlarını daxil edin."
+    },
+    "TABLE": {
+      "TOTAL": "Girişlərin cəmi",
+      "SELECTION": "Seçilmiş Elementlər",
+      "DEACTIVATE": "İstifadəçini deaktiv edin",
+      "ACTIVATE": "İstifadəçini aktivləşdirin",
+      "DELETE": "İstifadəçini sil",
+      "CLEAR": "Seçimi təmizləyin"
+    }
+  },
+  "PROJECT": {
+    "PAGES": {
+      "ID": "Layihə ID",
+      "TITLE": "Layihə",
+      "DESCRIPTION": "Burada siz proqramları müəyyən edə, rolları idarə edə və digər təşkilatlara layihənizdən istifadə etmək imkanı verə bilərsiniz.",
+      "DELETE": "Layihəni silin",
+      "DETAIL": "Detal",
+      "CREATE": "Layihə yaradın",
+      "CREATE_DESC": "Layihənizin adını daxil edin.",
+      "ROLE": "Rol",
+      "NOITEMS": "Layihə yoxdur",
+      "ZITADELPROJECT": "Bu Zitadel layihəsinə aiddir. Ehtiyatlı olun: Dəyişikliklər etsəniz, Zitadel nəzərdə tutulduğu kimi davranmaya bilər.",
+      "TYPE": {
+        "OWNED": "Sahib olunan Layihələr",
+        "OWNED_SINGULAR": "Sahib olunan Layihə",
+        "GRANTED_SINGULAR": "{{name}} tərəfindən verilmiş layihə"
+      },
+      "PRIVATELABEL": {
+        "TITLE": "Brendləşdirmə Parametri",
+        "0": {
+          "TITLE": "Müəyyən edilməmiş",
+          "DESC": "İstifadəçi müəyyən edilən kimi, sistemin defolt göstəricisi göstərilməzdən əvvəl müəyyən edilmiş istifadəçinin təşkilatının markası göstəriləcək."
+        },
+        "1": {
+          "TITLE": "Layihə parametrindən istifadə edin",
+          "DESC": "Layihənin sahibi olan təşkilatın brendinqi göstəriləcək"
+        },
+        "2": {
+          "TITLE": "İstifadəçi Təşkilatı parametrindən istifadə edin",
+          "DESC": "Layihənin təşkilatının brendinqi göstəriləcək, lakin istifadəçi müəyyən edilən kimi, müəyyən edilmiş istifadəçinin təşkilatının parametrləri göstəriləcək."
+        },
+        "DIALOG": {
+          "TITLE": "Brendləşdirmə Parametri",
+          "DESCRIPTION": "Layihədən istifadə edərkən girişin davranışını seçin."
+        }
+      },
+      "PINNED": "Saxlanmış",
+      "ALL": "Hamısı",
+      "CREATEDON": "tarixində yaradılmışdır",
+      "LASTMODIFIED": "Sonuncu dəfə dəyişdirildi",
+      "ADDNEW": "Yeni Layihə Yaradın",
+      "DIALOG": {
+        "REACTIVATE": {
+          "TITLE": "Layihəni yenidən aktivləşdirin",
+          "DESCRIPTION": "Həqiqətən layihənizi yenidən aktivləşdirmək istəyirsiniz?"
+        },
+        "DEACTIVATE": {
+          "TITLE": "Layihəni deaktiv edin",
+          "DESCRIPTION": "Həqiqətən layihənizi deaktiv etmək istəyirsiniz?"
+        },
+        "DELETE": {
+          "TITLE": "Layihəni silin",
+          "DESCRIPTION": "Həqiqətən layihənizi silmək istəyirsiniz?",
+          "TYPENAME": "Onu həmişəlik silmək üçün layihənin adını yazın."
+        }
+      }
+    },
+    "SETTINGS": {
+      "TITLE": "Parametrlər",
+      "DESCRIPTION": ""
+    },
+    "STATE": {
+      "TITLE": "Status",
+      "0": "Müəyyən edilməyib",
+      "1": "Aktiv",
+      "2": "Qeyri-aktiv"
+    },
+    "TYPE": {
+      "TITLE": "Növ",
+      "0": "Naməlum növ",
+      "1": "sahibidir",
+      "2": "Verildi"
+    },
+    "NAME": "Ad",
+    "NAMEDIALOG": {
+      "TITLE": "Layihənin adını dəyişdirin",
+      "DESCRIPTION": "Layihəniz üçün yeni ad daxil edin",
+      "NAME": "Yeni Ad"
+    },
+    "MEMBER": {
+      "TITLE": "Administratorlar",
+      "TITLEDESC": "Administratorlar öz rollarına əsasən bu layihədə dəyişiklik edə bilərlər.",
+      "DESCRIPTION": "Bu administratorlar layihənizi redaktə edə bilər.",
+      "USERNAME": "İstifadəçi adı",
+      "DISPLAYNAME": "Göstərilən ad",
+      "LOGINNAME": "Giriş adı",
+      "EMAIL": "E-poçt",
+      "ROLES": "Rollar",
+      "USERID": "İstifadəçi ID"
+    },
+    "GRANT": {
+      "EMPTY": "Təqdim olunan təşkilat yoxdur.",
+      "TITLE": "Layihə Qrantları",
+      "DESCRIPTION": "Başqa təşkilata layihənizdən istifadə etməyə icazə verin.",
+      "EDITTITLE": "Rolları redaktə edin",
+      "CREATE": {
+        "TITLE": "Layihə Qrantı yaradın",
+        "SEL_USERS": "Giriş icazəsi vermək istədiyiniz istifadəçiləri seçin",
+        "SEL_PROJECT": "Layihə axtarın",
+        "SEL_ROLES": "Layihə qrantına əlavə etmək istədiyiniz rolları seçin",
+        "SEL_USER": "İstifadəçiləri seçin",
+        "SEL_ORG": "Bir təşkilat axtarın",
+        "SEL_ORG_DESC": "Qrant vermək üçün təşkilatı axtarın.",
+        "ORG_DESCRIPTION": "Siz {{name}} təşkilatı üçün istifadəçiyə icazə vermək üzrəsiniz.",
+        "ORG_DESCRIPTION_DESC": "Başqa təşkilat üçün istifadəçiyə icazə vermək üçün yuxarıdakı başlıqdakı konteksti dəyişin.",
+        "SEL_ORG_FORMFIELD": "Təşkilat",
+        "FOR_ORG": "Layihə qrantı aşağıdakılar üçün yaradılır:"
+      },
+      "DETAIL": {
+        "TITLE": "Layihə Qrantı",
+        "DESC": "Siz müəyyən edilmiş təşkilat tərəfindən hansı rolların istifadə oluna biləcəyini seçə və idarəçiləri seçə bilərsiniz",
+        "MEMBERTITLE": "Administratorlar",
+        "MEMBERDESC": "Bunlar verilmiş təşkilatın idarəçiləridir. Layihənin məlumatlarını redaktə etmək imkanı əldə etməli olan istifadəçiləri buraya əlavə edin.",
+        "PROJECTNAME": "Layihənin adı",
+        "GRANTEDORG": "Təqdim olunan təşkilat",
+        "RESOURCEOWNER": "Resurs Sahibi"
+      },
+      "STATE": "Status",
+      "STATES": {
+        "1": "Aktiv",
+        "2": "Qeyri-aktiv"
+      },
+      "ALL": "Hamısı",
+      "SHOWDETAIL": "Təfərrüatları göstərin",
+      "USER": "İstifadəçi",
+      "MEMBERS": "Administratorlar",
+      "ORG": "Təşkilat",
+      "PROJECTNAME": "Layihənin adı",
+      "GRANTEDORG": "Təqdim olunan təşkilat",
+      "GRANTEDORGDOMAIN": "Domen",
+      "RESOURCEOWNER": "Resurs Sahibi",
+      "GRANTEDORGNAME": "Təşkilatın adı",
+      "GRANTID": "Qrant ID",
+      "CREATIONDATE": "Yaradılma tarixi",
+      "CHANGEDATE": "Son redaktə",
+      "DATES": "Tarixlər",
+      "ROLENAMESLIST": "Rollar",
+      "NOROLES": "Rol yoxdur",
+      "TYPE": "Növ",
+      "TOAST": {
+        "PROJECTGRANTUSERGRANTADDED": "Layihə Qrantı yaradıldı.",
+        "PROJECTGRANTADDED": "Layihə Qrantı yaradıldı.",
+        "PROJECTGRANTCHANGED": "Layihə Qrantı dəyişdirildi.",
+        "PROJECTGRANTMEMBERADDED": "Qrant administratoru əlavə edildi.",
+        "PROJECTGRANTMEMBERCHANGED": "Qrant administratoru dəyişdi.",
+        "PROJECTGRANTMEMBERREMOVED": "Qrant administratoru silindi.",
+        "PROJECTGRANTUPDATED": "Layihə Qrantı yeniləndi"
+      },
+      "DIALOG": {
+        "DELETE_TITLE": "Layihə Qrantını silin",
+        "DELETE_DESCRIPTION": "Siz layihə qrantını silmək üzrəsiniz. əminsən?"
+      },
+      "ROLES": "Layihə Rolları"
+    },
+    "APP": {
+      "TITLE": "Tətbiqlər",
+      "NAME": "Ad",
+      "NAMEREQUIRED": "Ad tələb olunur."
+    },
+    "ROLE": {
+      "EMPTY": "Hələ heç bir rol yaradılmayıb.",
+      "ADDNEWLINE": "Əlavə rol əlavə edin",
+      "KEY": "Açar",
+      "TITLE": "Rollar",
+      "DESCRIPTION": "Layihə qrantları yaratmaq üçün istifadə edilə bilən bəzi rolları müəyyənləşdirin.",
+      "NAME": "Ad",
+      "DISPLAY_NAME": "Göstərilən ad",
+      "GROUP": "Qrup",
+      "ACTIONS": "Əməliyyatlar",
+      "ADDTITLE": "Rol Yaradın",
+      "ADDDESCRIPTION": "Yeni rol üçün məlumatları daxil edin.",
+      "EDITTITLE": "Rolu redaktə edin",
+      "EDITDESCRIPTION": "Rol üçün yeni məlumatları daxil edin.",
+      "DELETE": "Rolu silin",
+      "CREATIONDATE": "Yaradılıb",
+      "CHANGEDATE": "Son Dəyişiklik",
+      "SELECTGROUPTOOLTIP": "{{group}} qrupunun bütün Rollarını seçin.",
+      "OPTIONS": "Seçimlər",
+      "ASSERTION": "Doğrulama zamanı istifadəçi rollarını qaytarın",
+      "ASSERTION_DESCRIPTION": "İstifadəçi autentifikasiya etdikdə, onların rolu haqqında məlumat tətbiqinizə təqdim olunur. OpenID Connect üçün, rollar UserInfo son nöqtəsindən tələb oluna və ya tətbiqinizin parametrlərinə əsasən ID və ya Giriş Tokenində göndərilə bilər.",
+      "CHECK": "Yalnız səlahiyyətli istifadəçilər autentifikasiya edə bilər",
+      "CHECK_DESCRIPTION": "İstifadəçinin bu layihəyə təyin edilmiş heç bir rolu yoxdursa, autentifikasiyanı rədd edin. İstifadəçiyə təyin edilmiş xüsusi rol olmadan layihəyə girişə icazə verilir.",
+      "DIALOG": {
+        "DELETE_TITLE": "Rolu silin",
+        "DELETE_DESCRIPTION": "Siz layihə rolunu silmək üzrəsiniz. əminsən?"
+      }
+    },
+    "HAS_PROJECT": "Doğrulama bu layihəyə giriş icazəsi verilmiş təşkilatların istifadəçiləri üçün məhdudlaşdırılıb",
+    "HAS_PROJECT_DESCRIPTION": "İstifadəçi autentifikasiya edilməzdən əvvəl onun əlaqəli təşkilatına bu layihəyə giriş icazəsi verildiyi yoxlanılır. İcazəsiz təşkilatlardan olan istifadəçilər üçün autentifikasiyaya icazə verilmir.",
+    "TABLE": {
+      "TOTAL": "Yazıların cəmi:",
+      "SELECTION": "Seçilmiş Elementlər",
+      "DEACTIVATE": "Layihəni deaktiv edin",
+      "ACTIVATE": "Layihəni aktivləşdirin",
+      "DELETE": "Layihəni silin",
+      "ORGNAME": "Təşkilatın adı",
+      "ORGID": "Təşkilat ID",
+      "ORGDOMAIN": "Təşkilat domeni",
+      "STATE": "Status",
+      "TYPE": "Növ",
+      "CREATIONDATE": "Yaradılıb",
+      "CHANGEDATE": "Son redaktə",
+      "RESOURCEOWNER": "Sahibi",
+      "SHOWTABLE": "Cədvəl göstərin",
+      "SHOWGRID": "Şəbəkəni göstərin",
+      "EMPTY": "Heç bir layihə tapılmadı"
+    },
+    "TOAST": {
+      "MEMBERREMOVED": "Administrator silindi.",
+      "MEMBERSADDED": "Administratorlar əlavə edildi.",
+      "MEMBERADDED": "Administrator əlavə etdi.",
+      "MEMBERCHANGED": "Administrator dəyişdi.",
+      "ROLESCREATED": "Yaradılan rollar.",
+      "ROLEREMOVED": "Rol silindi.",
+      "ROLECHANGED": "Rol dəyişdi.",
+      "REACTIVATED": "Yenidən aktivləşdirildi.",
+      "DEACTIVATED": "Deaktiv edilib.",
+      "CREATED": "Layihə yaradıldı.",
+      "UPDATED": "Layihə dəyişdirildi.",
+      "GRANTUPDATED": "Layihə Qrantı dəyişdirildi.",
+      "DELETED": "Layihə silindi."
+    }
+  },
+  "ROLES": {
+    "DIALOG": {
+      "DELETE_TITLE": "Rolu silin",
+      "DELETE_DESCRIPTION": "Siz rolu silmək üzrəsiniz. əminsən?"
+    }
+  },
+  "NEXTSTEPS": {
+    "TITLE": "Növbəti addımlar"
+  },
+  "IDP": {
+    "LIST": {
+      "ACTIVETITLE": "Aktiv şəxsiyyət təminatçıları"
+    },
+    "CREATE": {
+      "TITLE": "Provayder əlavə edin",
+      "DESCRIPTION": "Aşağıdakı provayderlərdən birini və ya bir neçəsini seçin.",
+      "STEPPERTITLE": "Provayder yaradın",
+      "OIDC": {
+        "TITLE": "OIDC Provayderi",
+        "DESCRIPTION": "OIDC provayderiniz üçün tələb olunan məlumatları daxil edin."
+      },
+      "OAUTH": {
+        "TITLE": "OAuth Provayderi",
+        "DESCRIPTION": "OAuth provayderiniz üçün tələb olunan məlumatları daxil edin."
+      },
+      "JWT": {
+        "TITLE": "JWT Provayderi",
+        "DESCRIPTION": "JWT provayderiniz üçün tələb olunan məlumatları daxil edin."
+      },
+      "GOOGLE": {
+        "TITLE": "Google Provayderi",
+        "DESCRIPTION": "Google Şəxsiyyət Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "GITLAB": {
+        "TITLE": "Gitlab Provayderi",
+        "DESCRIPTION": "Gitlab Identity Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "GITLABSELFHOSTED": {
+        "TITLE": "Gitlab Özünə Hosted Provayderi",
+        "DESCRIPTION": "Gitlab Self Hosted Identity Provideriniz üçün etimadnaməsini daxil edin"
+      },
+      "GITHUBES": {
+        "TITLE": "GitHub Enterprise Server Provayderi",
+        "DESCRIPTION": "GitHub Enterprise Server Identity Provider üçün etimadnaməsini daxil edin"
+      },
+      "GITHUB": {
+        "TITLE": "Github Provayderi",
+        "DESCRIPTION": "Github Identity Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "AZUREAD": {
+        "TITLE": "Microsoft Provayderi",
+        "DESCRIPTION": "Microsoft Şəxsiyyət Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "LDAP": {
+        "TITLE": "Active Directory / LDAP",
+        "DESCRIPTION": "LDAP Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "APPLE": {
+        "TITLE": "Apple ilə daxil olun",
+        "DESCRIPTION": "Apple Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "SAML": {
+        "TITLE": "SAML ilə daxil olun",
+        "DESCRIPTION": "SAML Provayderiniz üçün etimadnaməsini daxil edin"
+      },
+      "ZITADEL": {
+        "TITLE": "ZITADEL",
+        "DESCRIPTION": "Başqa ZITADEL instansiyasının istifadəçilərinin autentifikasiyasına icazə vermək üçün tələb olunan məlumatları daxil edin."
+      }
+    },
+    "DETAIL": {
+      "TITLE": "Şəxsiyyət Provayderi",
+      "DESCRIPTION": "Provayder parametrlərinizi yeniləyin",
+      "DATECREATED": "Yaradılıb",
+      "DATECHANGED": "Dəyişdirilib"
+    },
+    "OPTIONS": {
+      "ISAUTOCREATION": "Avtomatik yaradılması",
+      "ISAUTOCREATION_DESC": "Seçilmişsə, hələ mövcud deyilsə, hesab yaradılacaq.",
+      "ISAUTOUPDATE": "Avtomatik yeniləmə",
+      "ISAUTOUPDATE_DESC": "Əgər seçilibsə, hesablar yenidən doğrulama zamanı yenilənir.",
+      "ISCREATIONALLOWED": "Hesabın yaradılmasına icazə verilir (əl ilə)",
+      "ISCREATIONALLOWED_DESC": "Xarici hesabdan istifadə edərək hesabların yaradılmasının mümkün olub-olmadığını müəyyən edir. Əgər auto_creation aktivləşdirildikdə istifadəçilər hesab məlumatlarını redaktə edə bilməyəcəklərsə, söndürün.",
+      "ISLINKINGALLOWED": "Hesabın əlaqələndirilməsinə icazə verilir (əl ilə)",
+      "ISLINKINGALLOWED_DESC": "Şəxsiyyətin mövcud hesabla əl ilə əlaqələndirilə biləcəyini müəyyən edir. Əgər istifadəçilərə yalnız aktiv auto_linking zamanı təklif olunan hesabı əlaqələndirməyə icazə verilməlidirsə, deaktiv edin.",
+      "AUTOLINKING_DESC": "Şəxsiyyətin mövcud hesabla əlaqələndirilməsinin tələb edilib-edilməyəcəyini müəyyən edir.",
+      "AUTOLINKINGTYPE": {
+        "0": "Deaktiv",
+        "1": "Mövcud İstifadəçi adını yoxlayın",
+        "2": "Mövcud E-poçtu yoxlayın"
+      }
+    },
+    "OWNERTYPES": {
+      "0": "naməlum",
+      "1": "İnstansiya",
+      "2": "Təşkilat"
+    },
+    "STATES": {
+      "1": "aktiv",
+      "2": "qeyri-aktiv"
+    },
+    "AZUREADTENANTTYPES": {
+      "3": "Kirayəçi ID",
+      "0": "Ümumi",
+      "1": "Təşkilatlar",
+      "2": "İstehlakçılar"
+    },
+    "AZUREADTENANTTYPE": "Kirayəçi növü",
+    "AZUREADTENANTID": "Kirayəçi ID",
+    "EMAILVERIFIED": "E-poçt təsdiqləndi",
+    "NAMEHINT": "Müəyyən edilərsə, giriş interfeysində göstəriləcəkdir.",
+    "OPTIONAL": "isteğe bağlıdır",
+    "LDAPATTRIBUTES": "LDAP Atributları",
+    "UPDATEBINDPASSWORD": "Bağlama Şifrəsini yeniləyin",
+    "UPDATECLIENTSECRET": "müştəri sirrini yeniləyin",
+    "ADD": "Şəxsiyyət Provayderi əlavə edin",
+    "TYPE": "Növ",
+    "OWNER": "Sahibi",
+    "ID": "Şəxsiyyət Provayderinin ID-si",
+    "NAME": "Ad",
+    "AUTHORIZATIONENDPOINT": "Avtorizasiyanın son nöqtəsi",
+    "TOKENENDPOINT": "Token endpointi",
+    "USERENDPOINT": "İstifadəçinin son nöqtəsi",
+    "IDATTRIBUTE": "ID Atributu",
+    "AVAILABILITY": "Mövcudluq",
+    "AVAILABLE": "mövcuddur",
+    "AVAILABLEBUTINACTIVE": "mövcuddur, lakin qeyri-aktivdir",
+    "SETAVAILABLE": "mövcud kimi təyin edin",
+    "SETUNAVAILABLE": "mövcud olmayan kimi təyin edin",
+    "CONFIG": "Parametrlər",
+    "STATE": "Status",
+    "ISSUER": "Emitent",
+    "SCOPESLIST": "Əhatə dairələri siyahısı",
+    "INSTANCEROLESINFO": "Instansiya rolunun xəritəsi",
+    "INSTANCEROLESINFO_DESC": "Bu provayderlə autentifikasiya edən istifadəçilərə uzaq ZITADEL instansiyasının sadalanan təşkilatlarında sahib olduqları instansiya üzv rolları (IAM_ prefiksi) verilir. Təşkilat ID və əsas domen hər ikisi uyğun olmalıdır.",
+    "ORGANIZATIONID": "Təşkilat ID",
+    "ORGANIZATIONDOMAIN": "Təşkilat domeni",
+    "CLIENTID": "Müştəri ID",
+    "CLIENTSECRET": "Müştəri sirri",
+    "LDAPCONNECTION": "Əlaqə",
+    "LDAPUSERBINDING": "İstifadəçi bağlaması",
+    "BASEDN": "BaseDn",
+    "BINDDN": "BindDn",
+    "BINDPASSWORD": "Şifrə bağlayın",
+    "SERVERS": "Serverlər",
+    "STARTTLS": "TLS-ə başlayın",
+    "TIMEOUT": "Saniyələrlə vaxt aşımı",
+    "USERBASE": "İstifadəçi bazası",
+    "USERFILTERS": "İstifadəçi filtrləri",
+    "USEROBJECTCLASSES": "İstifadəçi obyekt sinifləri",
+    "REQUIRED": "tələb olunur",
+    "LDAPIDATTRIBUTE": "ID atributu",
+    "AVATARURLATTRIBUTE": "Avatar Url atributu",
+    "DISPLAYNAMEATTRIBUTE": "Ekran adı atributu",
+    "EMAILATTRIBUTEATTRIBUTE": "E-poçt atributu",
+    "EMAILVERIFIEDATTRIBUTE": "E-poçtla təsdiqlənmiş atribut",
+    "FIRSTNAMEATTRIBUTE": "Ad atributu",
+    "LASTNAMEATTRIBUTE": "Soyad atributu",
+    "NICKNAMEATTRIBUTE": "Ləqəb atributu",
+    "PHONEATTRIBUTE": "Telefon atributu",
+    "PHONEVERIFIEDATTRIBUTE": "Telefon tərəfindən təsdiqlənmiş atribut",
+    "PREFERREDLANGUAGEATTRIBUTE": "Üstünlük verilən dil atributu",
+    "PREFERREDUSERNAMEATTRIBUTE": "Tercih edilən istifadəçi adı atributu",
+    "PROFILEATTRIBUTE": "Profil atributu",
+    "IDPDISPLAYNAMMAPPING": "IdP Ekran Adı Xəritəçəkmə",
+    "USERNAMEMAPPING": "İstifadəçi adı Xəritəçəkmə",
+    "DATES": "Tarixlər",
+    "CREATIONDATE": "Yaradıldı",
+    "CHANGEDATE": "Son Dəyişiklik",
+    "DEACTIVATE": "Deaktiv et",
+    "ACTIVATE": "Aktivləşdir",
+    "DELETE": "Sil",
+    "DELETE_TITLE": "IdP-ni silin",
+    "DELETE_DESCRIPTION": "Siz şəxsiyyət provayderini silmək üzrəsiniz. Nəticədə dəyişikliklər geri alınmazdır. Bunu həqiqətən etmək istəyirsən?",
+    "REMOVE_WARN_TITLE": "IdP-ni çıxarın",
+    "REMOVE_WARN_DESCRIPTION": "Siz şəxsiyyət provayderini silmək üzrəsiniz. Bu, istifadəçiləriniz üçün mövcud IdP seçimini siləcək və artıq qeydiyyatdan keçmiş istifadəçilər yenidən daxil ola bilməyəcəklər. Davam etməyə əminsiniz?",
+    "DELETE_SELECTION_TITLE": "IdP-ni silin",
+    "DELETE_SELECTION_DESCRIPTION": "Siz şəxsiyyət provayderini silmək üzrəsiniz. Nəticədə dəyişikliklər geri alınmazdır. Bunu həqiqətən etmək istəyirsən?",
+    "FEDERATEDLOGOUTENABLED": "Federativ Çıxış Aktivdir",
+    "FEDERATEDLOGOUTENABLED_DESC": "Aktiv edilərsə, istifadəçi Zitadel-də sessiyanı dayandırarsa, istifadəçi də IdP-dən çıxacaq.",
+    "EMPTY": "IdP mövcud deyil",
+    "OIDC": {
+      "GENERAL": "Ümumi məlumat",
+      "TITLE": "OIDC Parametrlər",
+      "DESCRIPTION": "OIDC Şəxsiyyət Provayderi üçün məlumatları daxil edin."
+    },
+    "JWT": {
+      "TITLE": "JWT Parametrlər",
+      "DESCRIPTION": "JWT Şəxsiyyət Provayderi üçün məlumatları daxil edin.",
+      "HEADERNAME": "Başlıq Adı",
+      "JWTENDPOINT": "JWT Son nöqtə",
+      "JWTKEYSENDPOINT": "JWT Açarların Son nöqtəsi",
+      "AUDIENCE": "Tamaşaçılar"
+    },
+    "APPLE": {
+      "TEAMID": "Komanda ID",
+      "KEYID": "Açar ID",
+      "PRIVATEKEY": "Şəxsi Açar",
+      "UPDATEPRIVATEKEY": "Şəxsi Açarı yeniləyin",
+      "UPLOADPRIVATEKEY": "Şəxsi açarı yükləyin",
+      "KEYMAXSIZEEXCEEDED": "Maksimum 5 kB ölçüsü keçildi."
+    },
+    "SAML": {
+      "METADATAXML": "Metaməlumat XML-i",
+      "METADATAURL": "Metaməlumat URL-i",
+      "BINDING": "Bağlama",
+      "SIGNEDREQUEST": "İmzalanmış Sorğu",
+      "SIGNATUREALGORITHM": "İmza alqoritmi",
+      "NAMEIDFORMAT": "NameID formatı",
+      "TRANSIENTMAPPINGATTRIBUTENAME": "Fərdi Xəritəçəkmə Atribut Adı",
+      "TRANSIENTMAPPINGATTRIBUTENAME_DESC": "Qaytarılan `nameid-format` `transient` olduğu halda istifadəçini xəritələşdirmək üçün alternativ atribut adı, məs. `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`"
+    },
+    "TOAST": {
+      "SAVED": "Uğurla yadda saxlanıldı.",
+      "REACTIVATED": "Idp yenidən aktivləşdirildi.",
+      "DEACTIVATED": "Idp deaktiv edilib.",
+      "SELECTEDREACTIVATED": "Seçilmiş Idps yenidən aktivləşdirildi.",
+      "SELECTEDDEACTIVATED": "Seçilmiş Idps deaktiv edilib.",
+      "SELECTEDKEYSDELETED": "Seçilmiş Idps silindi.",
+      "DELETED": "Idp uğurla silindi!",
+      "ADDED": "Uğurla əlavə edildi.",
+      "REMOVED": "Uğurla silindi."
+    },
+    "ISIDTOKENMAPPING": "ID işarəsindən xəritə",
+    "ISIDTOKENMAPPING_DESC": "Seçilərsə, provayder məlumatı istifadəçi məlumatının son nöqtəsindən deyil, ID işarəsindən xəritələnir.",
+    "USEPKCE": "PKCE istifadə edin",
+    "USEPKCE_DESC": "code_challenge və code_challenge_method parametrlərinin auth sorğusuna daxil olub-olmadığını müəyyən edir"
+  },
+  "MFA": {
+    "LIST": {
+      "MULTIFACTORTITLE": "Keçid açarı",
+      "MULTIFACTORDESCRIPTION": "Keçid açarınız üçün çoxfaktorlu autentifikasiyanı burada müəyyən edin.",
+      "SECONDFACTORTITLE": "Multifaktorlu Doğrulama",
+      "SECONDFACTORDESCRIPTION": "Parolun autentifikasiyasını təmin edə biləcəyiniz digər mümkün amilləri müəyyənləşdirin."
+    },
+    "CREATE": {
+      "TITLE": "Yeni Faktor",
+      "DESCRIPTION": "Yeni Faktor növünüzü seçin."
+    },
+    "DELETE": {
+      "TITLE": "Faktoru silin",
+      "DESCRIPTION": "Siz Giriş Ayarlarından Faktoru silmək üzrəsiniz. əminsən?"
+    },
+    "TOAST": {
+      "ADDED": "Uğurla əlavə edildi.",
+      "SAVED": "Uğurla yadda saxlandı.",
+      "DELETED": "Uğurla silindi"
+    },
+    "TYPE": "Növ",
+    "MULTIFACTORTYPES": {
+      "0": "Naməlum",
+      "1": "Keçid açarı"
+    },
+    "SECONDFACTORTYPES": {
+      "0": "Naməlum",
+      "1": "TOTP (Authenticator Tətbiqi)",
+      "2": "Keçid açarı",
+      "3": "E-poçtla OTP (OTP E-poçt)",
+      "4": "OTP, SMS tərəfindən (OTP SMS)",
+      "5": "Bərpa kodları"
+    }
+  },
+  "LOGINPOLICY": {
+    "CREATE": {
+      "TITLE": "Giriş Parametrləri",
+      "DESCRIPTION": "İstifadəçilərinizin təşkilatınızda necə autentifikasiya oluna biləcəyini müəyyənləşdirin."
+    },
+    "IDPS": "Kimlik provayderləri",
+    "ADDIDP": {
+      "TITLE": "Şəxsiyyət Provayderi əlavə edin",
+      "DESCRIPTION": "Doğrulama üçün əvvəlcədən təyin edilmiş və ya öz-özünə yaradılmış provayderləri seçə bilərsiniz.",
+      "SELECTIDPS": "Şəxsiyyət təminatçıları"
+    },
+    "PASSWORDLESS": "Keçid açarı ilə giriş",
+    "PASSWORDLESSTYPE": {
+      "0": "İcazə verilmir",
+      "1": "İcazə verilir"
+    }
+  },
+  "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "Aktiv e-poçt provayderi ZITADEL operatoru tərəfindən idarə olunur və işə başlamaq üçün nəzərdə tutulub.",
+      "LIMIT": "E-poçt limiti: {{count}} {{duration}} daxilində. Əlavə e-poçtlar göndərilmir.",
+      "RESERVED_DOMAINS": "example.com və ya .test kimi domenləri sınamaq üçün e-poçtlar çatdırılmır.",
+      "HTML": "Fərdi mesaj mətnlərində HTML sadə formatlaşdırmaya endirilir. Linklər, şəkillər və üslublar silinir.",
+      "OWN_PROVIDER": "İstehsalda istifadə üçün öz provayderinizi konfiqurasiya edin.",
+      "HTML_HINT": "Aktiv e-poçt provayderi yalnız mesaj mətnlərində sadə formatlaşdırmaya icazə verir. Linklər, şəkillər və üslublar silinir.",
+      "HTML_HINT_LINK": "Öz provayderinizi konfiqurasiya edin",
+      "ROW_TOOLTIP": "ZITADEL operatoru tərəfindən idarə olunur. Bu provayder aktiv olduqda məhdudiyyətlər tətbiq olunur."
+    },
+    "LIST": {
+      "TITLE": "SMTP Provayderi",
+      "DESCRIPTION": "Bunlar Zitadel instansiyanız üçün SMTP provayderləridir. İstifadəçilərinizə bildiriş göndərmək üçün istifadə etmək istədiyinizi aktivləşdirin.",
+      "EMPTY": "SMTP Provayderi yoxdur",
+      "ACTIVATED": "Aktivləşdirilib",
+      "ACTIVATE": "Provayderi aktivləşdirin",
+      "DEACTIVATE": "Provayderi deaktiv edin",
+      "TEST": "Provayderinizi sınayın",
+      "TYPE": "Növ",
+      "DIALOG": {
+        "ACTIVATED": "SMTP provayderi aktivləşdirilib",
+        "ACTIVATE_WARN_TITLE": "SMTP parametrlərini aktivləşdirin",
+        "ACTIVATE_WARN_DESCRIPTION": "Siz SMTP provayderini aktivləşdirmək üzrəsiniz. Əvvəlcə cari aktiv provayderi deaktiv edəcəyik, sonra isə onu aktivləşdirəcəyik. əminsən?",
+        "DEACTIVATE_WARN_TITLE": "SMTP parametrlərini deaktiv edin",
+        "DEACTIVATE_WARN_DESCRIPTION": "Siz SMTP provayderini deaktiv etmək üzrəsiniz. əminsən?",
+        "DEACTIVATED": "SMTP provayderi deaktiv edilib",
+        "DELETE_TITLE": "SMTP provayderini silin",
+        "DELETE_DESCRIPTION": "Siz provayderi silmək üzrəsiniz. Göndərənin adını yazaraq bu hərəkəti təsdiqləyin",
+        "DELETED": "SMTP provayderi silindi",
+        "SENDER": "Bu SMTP provayderini silmək üçün {{value}} yazın.",
+        "TEST_TITLE": "SMTP parametrlərinizi yoxlayın",
+        "TEST_DESCRIPTION": "SMTP parametrlərinizi yoxlamaq üçün e-poçt ünvanı göstərin",
+        "TEST_EMAIL": "E-poçt ünvanı",
+        "TEST_RESULT": "Test nəticəsi"
+      }
+    },
+    "CREATE": {
+      "TITLE": "SMTP provayderi əlavə edin",
+      "DESCRIPTION": "Aşağıdakı provayderlərdən birini və ya bir neçəsini seçin.",
+      "STEPS": {
+        "TITLE": "{{ value }} SMTP Provayderi əlavə edin",
+        "CREATE_DESC_TITLE": "{{ value }} SMTP parametrlərinizi addım-addım daxil edin",
+        "CURRENT_DESC_TITLE": "Bunlar sizin SMTP parametrlərinizdir",
+        "PROVIDER_SETTINGS": "SMTP Provayder Parametrləri",
+        "SENDER_SETTINGS": "Göndərən Parametrləri",
+        "NEXT_STEPS": "Növbəti addımlar",
+        "ACTIVATE": {
+          "TITLE": "SMTP Provayderinizi aktivləşdirin",
+          "DESCRIPTION": "Zitadel siz onu aktivləşdirənə qədər bu SMTP Provayderindən bildirişlər göndərmək üçün istifadə edə bilməz. Bu provayderi aktivləşdirsəniz, aktiv olan hər hansı digər provayder indi deaktiv ediləcək."
+        },
+        "DEACTIVATE": {
+          "TITLE": "SMTP Provayderinizi deaktiv edin",
+          "DESCRIPTION": "Bu SMTP Provayderini deaktiv etsəniz, Zitadel onu yenidən aktivləşdirənə qədər bildiriş göndərmək üçün istifadə edə bilməz."
+        },
+        "SAVE_SETTINGS": "Parametrlərinizi yadda saxlayın",
+        "TEST": {
+          "TITLE": "Parametrlərinizi sınayın",
+          "DESCRIPTION": "Siz SMTP provayder parametrlərinizi sınaqdan keçirə və onları saxlamazdan əvvəl test nəticəsini yoxlaya bilərsiniz",
+          "RESULT": "E-poçtunuz uğurla göndərildi"
+        }
+      }
+    },
+    "DETAIL": {
+      "TITLE": "SMTP Provayder Parametrləri"
+    },
+    "EMPTY": "SMTP provayderi mövcud deyil",
+    "STEPS": {
+      "SENDGRID": {}
+    }
+  },
+  "APP": {
+    "LIST": "Tətbiqlər",
+    "COMPLIANCE": "OIDC Uyğunluğu",
+    "URLS": "URL-lər",
+    "CONFIGURATION": "Parametrlər",
+    "TOKEN": "Token Parametrləri",
+    "PAGES": {
+      "TITLE": "Tətbiq",
+      "ID": "Tətbiq ID",
+      "DESCRIPTION": "Burada proqram məlumatlarınızı və onun parametrlərini redaktə edə bilərsiniz.",
+      "CREATE": "Tətbiq yaradın",
+      "CREATE_SELECT_PROJECT": "Əvvəlcə layihənizi seçin",
+      "CREATE_NEW_PROJECT": "və ya yeni layihənizin adını daxil edin",
+      "CREATE_DESC_TITLE": "Tətbiq təfərrüatlarını addım-addım daxil edin",
+      "CREATE_DESC_SUB": "Tövsiyə olunan quraşdırma avtomatik olaraq yaradılacaq.",
+      "STATE": "Status",
+      "DATECREATED": "Yaradılıb",
+      "DATECHANGED": "Dəyişdirilib",
+      "URLS": "URL-lər",
+      "DELETE": "Proqramı silin",
+      "JUMPTOPROJECT": "Rolları, rol təyinatlarını və daha çoxunu konfiqurasiya etmək üçün layihəyə keçin.",
+      "DETAIL": {
+        "TITLE": "Detal",
+        "STATE": {
+          "0": "Müəyyən edilməyib",
+          "1": "Aktiv",
+          "2": "Qeyri-aktiv"
+        }
+      },
+      "DIALOG": {
+        "CONFIG": {
+          "TITLE": "OIDC Parametrlərini dəyişdirin"
+        },
+        "DELETE": {
+          "TITLE": "Proqramı silin",
+          "DESCRIPTION": "Bu proqramı həqiqətən silmək istəyirsiniz?"
+        }
+      },
+      "NEXTSTEPS": {
+        "TITLE": "Növbəti addımlar",
+        "0": {
+          "TITLE": "Rolları əlavə edin",
+          "DESC": "Layihə rollarınızı daxil edin"
+        },
+        "1": {
+          "TITLE": "İstifadəçilər əlavə edin",
+          "DESC": "Təşkilatınızın yeni istifadəçilərini əlavə edin"
+        },
+        "2": {
+          "TITLE": "Yardım və Dəstək",
+          "DESC": "Tətbiqlərin yaradılması ilə bağlı sənədlərimizi oxuyun və ya dəstəyimizlə əlaqə saxlayın"
+        }
+      }
+    },
+    "NAMEDIALOG": {
+      "TITLE": "Proqramın adını dəyişdirin",
+      "DESCRIPTION": "Tətbiqiniz üçün yeni adı daxil edin",
+      "NAME": "Yeni Ad"
+    },
+    "NAME": "Ad",
+    "TYPE": "Tətbiq növü",
+    "AUTHMETHOD": "Doğrulama Metodu",
+    "AUTHMETHODSECTION": "Doğrulama Metodu",
+    "GRANT": "Qrant növləri",
+    "ADDITIONALORIGINS": "Əlavə mənşəli",
+    "ADDITIONALORIGINSDESC": "İstiqamətləndirmə kimi istifadə edilməyən tətbiqinizə əlavə Origins əlavə etmək istəyirsinizsə, bunu burada edə bilərsiniz.",
+    "ORIGINS": "Mənşəyi",
+    "NOTANORIGIN": "Daxil edilmiş dəyər mənbə deyil",
+    "PROSWITCH": "Mən peşəkaram. Bu sehrbazdan keçin.",
+    "NAMEANDTYPESECTION": "Adı və növü",
+    "TITLEFIRST": "Tətbiqin adı",
+    "TYPETITLE": "Tətbiq növü",
+    "OIDC": {
+      "WELLKNOWN": "Əlavə keçidlər <a href='{{url}}' title='Discovery endpoint' target='_blank'>kəşf son nöqtəsindən</a>-dən götürülə bilər.",
+      "INFO": {
+        "ISSUER": "Emitent",
+        "CLIENTID": "Müştəri İD"
+      },
+      "CURRENT": "Cari konfiqurasiya",
+      "TOKENSECTIONTITLE": "AuthToken Seçimləri",
+      "REDIRECTSECTIONTITLE": "Yönləndirmə Parametrləri",
+      "REDIRECTTITLE": "Girişin yönləndiriləcəyi URIs-ni göstərin.",
+      "POSTREDIRECTTITLE": "Bu çıxışdan sonra URI yönləndirməsidir.",
+      "REDIRECTDESCRIPTIONWEB": "Yönləndirmə URIs https://. ilə başlamalıdır http:// yalnız aktiv inkişaf rejimi ilə etibarlıdır.",
+      "REDIRECTDESCRIPTIONNATIVE": "Yönləndirmə URIs öz protokolunuzla başlamalıdır, http://127.0.0.1, http://[::1] və ya http://localhost.",
+      "REDIRECTNOTVALID": "Bu yönləndirmə URI etibarlı deyil.",
+      "COMMAORENTERSEPERATION": "↵ ilə ayırın",
+      "TYPEREQUIRED": "Növ tələb olunur.",
+      "TITLE": "OIDC Parametrlər",
+      "CLIENTID": "Müştəri ID",
+      "CLIENTDETAILS": "Müştəri Təfərrüatları",
+      "CLIENTSECRET_NOSECRET": "Seçdiyiniz autentifikasiya axını ilə heç bir sirr tələb olunmur və buna görə də mövcud deyil.",
+      "CLIENTSECRET_DESCRIPTION": "Müştəri sirrini təhlükəsiz yerdə saxlayın, çünki dialoq bağlandıqdan sonra o, yox olacaq.",
+      "REGENERATESECRET": "Müştəri sirrini bərpa edin",
+      "DEVMODE": "İnkişaf rejimi",
+      "DEVMODE_ENABLED": "Aktiv",
+      "DEVMODE_DISABLED": "Deaktiv",
+      "DEVMODEDESC": "Diqqət edin: İnkişaf rejimi aktiv olduqda, URIs yönləndirməsi təsdiqlənməyəcək.",
+      "SKIPNATIVEAPPSUCCESSPAGE": "Giriş Uğur Səhifəsini keçin",
+      "SKIPNATIVEAPPSUCCESSPAGE_DESCRIPTION": "Bu yerli proqrama daxil olduqdan sonra uğur səhifəsini keçin.",
+      "APPLINKSSECTION": "Doğma Tətbiq Bağlantıları",
+      "APPLINKSDESC": "iOS və Android əlaqələndirməsini konfiqurasiya edin ki, bu instansiya yerli tətbiqləriniz üçün keçid açarı etimad fayllarını təqdim edə bilsin.",
+      "IOSTITLE": "iOS",
+      "IOSDESC": "TEAMID.BUNDLEID veb etimadnaməsi girişi kimi apple-app-site-assosiasiyasında xidmət göstərir.",
+      "TEAMID": "Komanda ID",
+      "TEAMIDPLACEHOLDER": "ABCDE12345",
+      "TEAMIDDESC": "Apple Komanda ID-si tam olaraq 10 hərf-rəqəm simvolu olmalıdır, məs. ABCDE12345.",
+      "TEAMIDLENGTH": "Komanda ID-si tam olaraq 10 alfasayısal simvoldan ibarət olmalıdır.",
+      "BUNDLEID": "Paket ID",
+      "BUNDLEIDPLACEHOLDER": "com.example.app",
+      "BUNDLEIDDESC": "iOS Bundle Identifier (CFBundleIdentifier), məs. com.example.app. Komanda ID prefiksini daxil etməyin.",
+      "ANDROIDTITLE": "Android",
+      "ANDROIDDESC": "Rəqəmsal Aktiv Linkləri / keçid açarı etimadnamələri üçün assetlinks.json faylında təqdim edilir.",
+      "PACKAGENAME": "Paket Adı",
+      "PACKAGENAMEPLACEHOLDER": "com.example.app",
+      "PACKAGENAMEDESC": "Android proqram ID/paket adı, məs. com.example.app.",
+      "FINGERPRINTS": "SHA-256 Sertifikat Barmaq İzləri",
+      "FINGERPRINTSPLACEHOLDER": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
+      "FINGERPRINTSDESC": "Hər sətirdə bir barmaq izi (64 hex simvol, isteğe bağlı iki nöqtə). Sazlama əlavə edin və lazım olduqda buraxın.",
+      "IOSAPPLINKINCOMPLETE": "iOS Komanda ID-si və Paket ID-si ayarlanmalı və ya hər ikisi boş qalmalıdır.",
+      "ANDROIDPACKAGEREQUIRED": "Sertifikat barmaq izləri təyin edildikdə Android paket adı tələb olunur.",
+      "REDIRECT": "Yönləndirin URIs",
+      "REDIRECTSECTION": "Yönləndirin URIs",
+      "POSTLOGOUTREDIRECT": "Post Çıxış URIs",
+      "RESPONSESECTION": "Cavab növləri",
+      "GRANTSECTION": "Qrant növləri",
+      "GRANTTITLE": "Qrant növlərinizi seçin. Qeyd: Gizli yalnız brauzer əsaslı proqramlar üçün mövcuddur.",
+      "APPTYPE": {
+        "0": "Veb",
+        "1": "İstifadəçi Agenti",
+        "2": "Doğma"
+      },
+      "RESPONSETYPE": "Cavab növləri",
+      "RESPONSE": {
+        "0": "Kod",
+        "1": "ID tokeni",
+        "2": "Token-ID tokeni"
+      },
+      "REFRESHTOKEN": "Tokeni yeniləyin",
+      "GRANTTYPE": "Qrant növləri",
+      "GRANT": {
+        "0": "İcazə kodu",
+        "1": "Gizli",
+        "2": "Tokeni yeniləyin",
+        "3": "Cihaz kodu",
+        "4": "Token mübadiləsi"
+      },
+      "AUTHMETHOD": {
+        "0": "Əsas",
+        "1": "Post",
+        "2": "Heç biri",
+        "3": "Şəxsi Açar JWT"
+      },
+      "TOKENTYPE": "Auth Token növü",
+      "TOKENTYPE0": "Daşıyıcı Token",
+      "TOKENTYPE1": "JWT",
+      "UNSECUREREDIRECT": "Əminəm ki, nə etdiyinizi bilirsiniz.",
+      "OVERVIEWSECTION": "Ümumi baxış",
+      "OVERVIEWTITLE": "Artıq işiniz bitdi. Parametrlərinizi nəzərdən keçirin.",
+      "ACCESSTOKENROLEASSERTION": "Giriş işarəsinə istifadəçi rolları əlavə edin",
+      "ACCESSTOKENROLEASSERTION_DESCRIPTION": "Seçildikdə, təsdiqlənmiş istifadəçinin tələb olunan rolları giriş nişanına əlavə edilir.",
+      "IDTOKENROLEASSERTION": "ID Token daxilində istifadəçi rolları",
+      "IDTOKENROLEASSERTION_DESCRIPTION": "Bu seçim aktivləşdirildikdə, təsdiqlənmiş istifadəçinin təyin edilmiş rolları birbaşa onların ID işarəsinə əlavə olunacaq. \"Autentifikasiya zamanı istifadəçi rollarını təyin edin\" və ya xüsusi əhatə dairəsi vasitəsilə sorğunun Layihə parametrini aktivləşdirdiyinizə əmin olun.",
+      "IDTOKENUSERINFOASSERTION": "İstifadəçinin profil məlumatını ID Tokeninə daxil edin",
+      "IDTOKENUSERINFOASSERTION_DESCRIPTION": "Tətbiqlərə ID işarəsindən profil, e-poçt, telefon və ünvan iddialarını əldə etməyə imkan verir.",
+      "CLOCKSKEW": "Tətbiqlərə OP və tətbiqin saat əyriliyini idarə etməyə imkan verir. Müddət (0-5s) eks iddiaya əlavə olunacaq və iats, auth_time və nbf-dən çıxılacaq.",
+      "RECOMMENDED": "tövsiyə olunur",
+      "NOTRECOMMENDED": "tövsiyə edilmir",
+      "SELECTION": {
+        "APPTYPE": {
+          "WEB": {
+            "TITLE": "Veb",
+            "DESCRIPTION": ".net, PHP, Node.js, Java və s. kimi müntəzəm Veb proqramları."
+          },
+          "NATIVE": {
+            "TITLE": "Doğma",
+            "DESCRIPTION": "Mobil Proqramlar, Masaüstü, Ağıllı Cihazlar və s."
+          },
+          "USERAGENT": {
+            "TITLE": "İstifadəçi Agenti",
+            "DESCRIPTION": "Tək Səhifə Tətbiqləri (SPA) və ümumiyyətlə brauzerlərdə icra edilən bütün JS çərçivələri"
+          }
+        }
+      },
+      "BACKCHANNELLOOGOUTURI": "Arxa Kanaldan Çıxış URI"
+    },
+    "API": {
+      "INFO": {
+        "CLIENTID": "Müştəri İD"
+      },
+      "REGENERATESECRET": "Müştəri sirrini bərpa edin",
+      "SELECTION": {
+        "TITLE": "API",
+        "DESCRIPTION": "Ümumilikdə API-lər"
+      },
+      "AUTHMETHOD": {
+        "0": "Əsas",
+        "1": "Şəxsi Açar JWT"
+      }
+    },
+    "SAML": {
+      "SELECTION": {
+        "TITLE": "SAML",
+        "DESCRIPTION": "SAML Proqramlar"
+      },
+      "CONFIGSECTION": "SAML Parametrlər",
+      "CHOOSEMETADATASOURCE": "Aşağıdakı seçimlərdən birini istifadə edərək SAML parametrlərinizi təmin edin:",
+      "METADATAOPT1": "Seçim 1. Metadata faylının yerləşdiyi url-i göstərin",
+      "METADATAOPT2": "Seçim 2. XML metadatanızı ehtiva edən faylı yükləyin",
+      "METADATAOPT3": "Seçim 3. ENTITYID və ACS URL təmin edən minimal metadata faylı yaradın",
+      "UPLOAD": "XML faylını yükləyin",
+      "METADATA": "Metaməlumat",
+      "METADATAFROMFILE": "Fayldan metadata",
+      "CERTIFICATE": "SAML sertifikatı",
+      "DOWNLOADCERT": "SAML sertifikatını yükləyin",
+      "CREATEMETADATA": "Metadata yaradın",
+      "ENTITYID": "Müəssisə ID",
+      "ACSURL": "ACS son nöqtəsi URL"
+    },
+    "AUTHMETHODS": {
+      "CODE": {
+        "TITLE": "Kod",
+        "DESCRIPTION": "Tokenlər üçün icazə kodunu dəyişdirin"
+      },
+      "PKCE": {
+        "TITLE": "PKCE",
+        "DESCRIPTION": "Daha çox təhlükəsizlik üçün statik müştəri sirri əvəzinə təsadüfi hash istifadə edin"
+      },
+      "POST": {
+        "TITLE": "POST",
+        "DESCRIPTION": "Formanın bir hissəsi kimi client_id və client_secret göndərin"
+      },
+      "PK_JWT": {
+        "TITLE": "Şəxsi Açar JWT",
+        "DESCRIPTION": "Tətbiqinizə icazə vermək üçün şəxsi açardan istifadə edin"
+      },
+      "BASIC": {
+        "TITLE": "Əsas",
+        "DESCRIPTION": "İstifadəçi adı və şifrə ilə identifikasiya"
+      },
+      "IMPLICIT": {
+        "TITLE": "Gizli",
+        "DESCRIPTION": "Tokenləri birbaşa icazənin son nöqtəsindən əldə edin"
+      },
+      "DEVICECODE": {
+        "TITLE": "Cihaz kodu",
+        "DESCRIPTION": "Cihazı kompüterdə və ya smartfonda avtorizasiya edin."
+      },
+      "CUSTOM": {
+        "TITLE": "Xüsusi",
+        "DESCRIPTION": "Parametriniz heç bir başqa seçimə uyğun gəlmir."
+      }
+    },
+    "TOAST": {
+      "REACTIVATED": "Tətbiq yenidən aktivləşdirildi.",
+      "DEACTIVATED": "Tətbiq deaktiv edilib.",
+      "OIDCUPDATED": "Tətbiq yeniləndi.",
+      "APIUPDATED": "Tətbiq yeniləndi",
+      "UPDATED": "Tətbiq yeniləndi.",
+      "CREATED": "Tətbiq yaradıldı.",
+      "CLIENTSECRETREGENERATED": "müştəri sirri yaradıldı.",
+      "DELETED": "Proqram silindi.",
+      "CONFIGCHANGED": "Dəyişikliklər aşkar edildi!"
+    },
+    "LOGINV2": {
+      "USEV2": "Yeni Giriş UI istifadə edin",
+      "BASEURL": "Yeni Giriş UI üçün fərdi baza URL"
+    }
+  },
+  "GENDERS": {
+    "0": "Naməlum",
+    "1": "Qadın",
+    "2": "Kişi",
+    "3": "Digər"
+  },
+  "LANGUAGES": {
+    "de": "Deutsch",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "it": "Italiano",
+    "ja": "日本語",
+    "pl": "Polski",
+    "zh": "简体中文",
+    "bg": "Български",
+    "pt": "Portuguese",
+    "mk": "Македонски",
+    "cs": "Čeština",
+    "ru": "Русский",
+    "nl": "Nederlands",
+    "sv": "Svenska",
+    "id": "Bahasa Indonesia",
+    "hu": "Magyar",
+    "ko": "한국어",
+    "ro": "Română",
+    "tr": "Türkçe",
+    "uk": "Українська",
+    "ar": "العربية",
+    "az": "Azərbaycanca"
+  },
+  "MEMBER": {
+    "ADD": "Administrator əlavə edin",
+    "CREATIONTYPE": "Yaradılma növü",
+    "CREATIONTYPES": {
+      "3": "IAM",
+      "2": "Təşkilat",
+      "0": "Sahib olunan Layihə",
+      "1": "Təqdim olunan Layihə",
+      "4": "Layihə"
+    },
+    "EDITROLE": "Rolları redaktə edin",
+    "EDITFOR": "İstifadəçi üçün rolları redaktə edin: {{value}}",
+    "DIALOG": {
+      "DELETE_TITLE": "Administratoru silin",
+      "DELETE_DESCRIPTION": "Siz administratoru silmək üzrəsiniz. əminsən?"
+    },
+    "SHOWDETAILS": "Təfərrüatları göstərmək üçün klikləyin."
+  },
+  "ROLESLABEL": "Rollar",
+  "GRANTS": {
+    "TITLE": "Rol təyinatları",
+    "DESC": "Bunlar təşkilatınızdakı bütün rol tapşırıqlarıdır.",
+    "DELETE": "Rol Təyinatını silin",
+    "EMPTY": "Heç bir rol tapşırığı tapılmadı",
+    "ADD": "Rol Təyinatı Yaradın",
+    "ADD_BTN": "Yeni",
+    "PROJECT": {
+      "TITLE": "Rol Təyinatı",
+      "DESCRIPTION": "Müəyyən edilmiş layihə üçün rol təyinatlarını müəyyənləşdirin. Qeyd edək ki, siz yalnız icazəniz olan layihələrin və istifadəçilərin girişlərini görə bilərsiniz."
+    },
+    "USER": {
+      "TITLE": "Rol Təyinatı",
+      "DESCRIPTION": "Göstərilən istifadəçi üçün rol təyinatlarını müəyyənləşdirin. Qeyd edək ki, siz yalnız icazəniz olan layihələrin və istifadəçilərin girişlərini görə bilərsiniz."
+    },
+    "CREATE": {
+      "TITLE": "Rol tapşırığı yaradın",
+      "DESCRIPTION": "Təşkilat, layihə və müvafiq rolları axtarın."
+    },
+    "EDIT": {
+      "TITLE": "Rol təyinatını dəyişdirin"
+    },
+    "DETAIL": {
+      "TITLE": "Rol tapşırığı təfərrüatı",
+      "DESCRIPTION": "Burada rol təyinatının bütün təfərrüatlarını görə bilərsiniz."
+    },
+    "TOAST": {
+      "UPDATED": "Rol təyinatı yeniləndi.",
+      "REMOVED": "Rol təyinatı silindi",
+      "BULKREMOVED": "Rol tapşırıqları silindi.",
+      "CANTSHOWINFO": "Siz bu istifadəçinin profilinə daxil ola bilməzsiniz, çünki bu istifadəçinin aid olduğu təşkilatın administratoru deyilsiniz"
+    },
+    "DIALOG": {
+      "DELETE_TITLE": "Rol təyinatını silin",
+      "DELETE_DESCRIPTION": "Siz rol təyinatını silmək üzrəsiniz. Davam etmək istəyirsiniz?",
+      "BULK_DELETE_TITLE": "Rol tapşırıqlarını silin",
+      "BULK_DELETE_DESCRIPTION": "Siz çoxlu rol tapşırıqlarını silmək üzrəsiniz. Davam etmək istəyirsiniz?"
+    }
+  },
+  "CHANGES": {
+    "LISTTITLE": "Son Dəyişikliklər",
+    "BOTTOM": "Siyahının sonuna çatdınız.",
+    "LOADMORE": "Daha çox yükləyin",
+    "ORG": {
+      "TITLE": "Fəaliyyət",
+      "DESCRIPTION": "Burada təşkilat dəyişikliyinə səbəb olan ən son hadisələri görə bilərsiniz."
+    },
+    "PROJECT": {
+      "TITLE": "Fəaliyyət",
+      "DESCRIPTION": "Burada layihə dəyişikliyi yaradan ən son hadisələri görə bilərsiniz."
+    },
+    "USER": {
+      "TITLE": "Fəaliyyət",
+      "DESCRIPTION": "Burada istifadəçi dəyişikliyi yaradan ən son hadisələri görə bilərsiniz."
+    }
+  }
+}

@@ -1559,7 +1559,8 @@
         "ko": "한국어",
         "ro": "Română",
         "tr": "Türkçe",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       }
     },
     "SMTP": {
@@ -1807,7 +1808,8 @@
         "ko": "한국어",
         "ro": "Română",
         "tr": "Türkçe",
-        "ar": "العربية"
+        "ar": "العربية",
+        "az": "Azərbaycanca"
       },
       "KEYS": {
         "emailVerificationDoneText": "تم التحقق من البريد الإلكتروني",
@@ -2832,7 +2834,8 @@
     "ko": "한국어",
     "ro": "Română",
     "tr": "Türkçe",
-    "ar": "العربية"
+    "ar": "العربية",
+    "az": "Azərbaycanca"
   },
   "MEMBER": {
     "ADD": "إضافة مسؤول النظام",
