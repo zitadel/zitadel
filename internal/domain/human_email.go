@@ -34,6 +34,57 @@ func (e EmailAddress) Normalize() EmailAddress {
 	return EmailAddress(strings.TrimSpace(string(e)))
 }
 
+// Domain returns the part of the address after the last @.
+// It returns an empty string if the address does not contain an @.
+func (e EmailAddress) Domain() string {
+	address := string(e.Normalize())
+	index := strings.LastIndex(address, "@")
+	if index < 0 {
+		return ""
+	}
+	return address[index+1:]
+}
+
+// ParsedDomain returns the domain of the address, which can be written in any valid form,
+// like <user@example.com> or with a comment. Nothing but the domain is returned.
+// It returns an empty string if the address is not valid.
+func (e EmailAddress) ParsedDomain() string {
+	parsed, err := mail.ParseAddress(string(e))
+	if err != nil {
+		return ""
+	}
+	return EmailAddress(parsed.Address).Domain()
+}
+
+// reservedDomains are reserved by RFC 2606 and RFC 6761 and can never receive emails.
+// Subdomains of them are reserved as well.
+var reservedDomains = []string{
+	"example.com",
+	"example.net",
+	"example.org",
+	"localhost",
+	"test",
+	"example",
+	"invalid",
+}
+
+// IsReservedDomain reports whether the domain of the address is reserved (RFC 2606, RFC 6761)
+// and can therefore never receive an email, e.g. example.com or user.test.
+func (e EmailAddress) IsReservedDomain() bool {
+	// a valid address can be written in other forms, which must not hide its domain
+	domain := e.ParsedDomain()
+	if domain == "" {
+		domain = e.Domain()
+	}
+	domain = strings.ToLower(strings.TrimSuffix(domain, "."))
+	for _, reserved := range reservedDomains {
+		if domain == reserved || strings.HasSuffix(domain, "."+reserved) {
+			return true
+		}
+	}
+	return false
+}
+
 type Email struct {
 	es_models.ObjectRoot
 

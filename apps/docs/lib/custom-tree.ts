@@ -2,7 +2,6 @@ import type * as PageTree from 'fumadocs-core/page-tree';
 import {
     guidesSidebar,
     apisSidebar,
-    legalSidebar,
     type SidebarItem,
 } from './sidebar-data';
 
@@ -227,11 +226,6 @@ export function buildCustomTree(originalTree: PageTree.Root, options?: { stripPr
         items: apisSidebar
     });
     if (apisFolder && !Array.isArray(apisFolder)) newChildren.push(apisFolder);
-
-    legalSidebar.forEach(item => {
-        const node = buildNode(item);
-        if (node && !Array.isArray(node)) newChildren.push(node);
-    });
 
     const end = performance.now();
     const duration = end - start;

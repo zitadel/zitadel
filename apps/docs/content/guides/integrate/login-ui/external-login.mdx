@@ -21,6 +21,12 @@ Send the following two URLs in the request body:
 1. SuccessURL: Page that should be shown when the login was successful
 2. ErrorURL: Page that should be shown when an error happens during the authentication
 
+If the caller has the `session.write` permission on the instance, as a login UI with the `IAM_LOGIN_CLIENT` role does, the URLs can be any URL, including the custom scheme or app link of a native app.
+The intent token is sent to the success URL, so make sure it belongs to your application, for example by checking it against the redirect URIs of the app the user signs in to.
+
+For all other callers, both URLs must be relative, or `http` or `https` URLs on a domain of your instance or on one of its trusted domains.
+Otherwise the request is rejected.
+
 In the response, you will get an authentication URL of the provider you like.
 [Start Identity Provider Intent Documentation](/reference/api/user/zitadel.user.v2.UserService.StartIdentityProviderIntent)
 

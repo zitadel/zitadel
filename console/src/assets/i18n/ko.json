@@ -1440,7 +1440,14 @@
       },
       "ADD": {
         "TITLE": "도메인 추가",
-        "DESCRIPTION": "조직에 도메인을 추가하려고 합니다. 프로세스가 성공하면, 이 도메인은 도메인 검색 및 사용자 접미사로 사용할 수 있습니다."
+        "DESCRIPTION": "조직에 도메인을 추가하려고 합니다. 프로세스가 성공하면, 이 도메인은 도메인 검색 및 사용자 접미사로 사용할 수 있습니다.",
+        "VERIFIED": "인증된 상태로 추가",
+        "VERIFIEDDESCRIPTION": "DNS 또는 HTTP 인증을 건너뛰고 도메인을 인증된 상태로 추가합니다."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "인증됨으로 표시",
+        "TITLE": "도메인을 인증됨으로 표시",
+        "DESCRIPTION": "DNS 또는 HTTP 인증 없이 이 도메인을 인증됨으로 표시하려고 합니다."
       }
     },
     "STATE": {
@@ -1464,7 +1471,8 @@
       "SETPRIMARY": "조직 도메인이 성공적으로 설정되었습니다.",
       "DELETED": "조직이 성공적으로 삭제되었습니다",
       "DEFAULTORGNOTFOUND": "기본 조직을 찾을 수 없습니다",
-      "ORG_WAS_DELETED": "조직이 삭제되었습니다."
+      "ORG_WAS_DELETED": "조직이 삭제되었습니다.",
+      "DOMAINVERIFIED": "도메인이 인증됨으로 표시되었습니다."
     },
     "DIALOG": {
       "DEACTIVATE": {
@@ -2464,6 +2472,16 @@
     }
   },
   "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "활성 이메일 제공자는 ZITADEL 운영자가 관리하며 시작 단계를 위한 것입니다.",
+      "LIMIT": "이메일 한도: {{duration}} 이내 {{count}}개. 이후의 이메일은 전송되지 않습니다.",
+      "RESERVED_DOMAINS": "example.com 또는 .test와 같은 테스트 도메인으로 보내는 이메일은 전달되지 않습니다.",
+      "HTML": "사용자 지정 메시지 텍스트의 HTML은 간단한 서식으로 제한됩니다. 링크, 이미지 및 스타일은 제거됩니다.",
+      "OWN_PROVIDER": "프로덕션 용도로는 자체 제공자를 구성하세요.",
+      "HTML_HINT": "활성 이메일 제공자는 메시지 텍스트에서 간단한 서식만 허용합니다. 링크, 이미지 및 스타일은 제거됩니다.",
+      "HTML_HINT_LINK": "자체 제공자 구성",
+      "ROW_TOOLTIP": "ZITADEL 운영자가 관리합니다. 이 제공자가 활성 상태인 동안 제한이 적용됩니다."
+    },
     "LIST": {
       "TITLE": "SMTP 제공자",
       "DESCRIPTION": "이것은 Zitadel 인스턴스에 대한 SMTP 제공자 목록입니다. 사용자에게 알림을 전송할 제공자를 활성화하세요.",

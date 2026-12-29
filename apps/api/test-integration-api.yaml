@@ -93,6 +93,9 @@ Projections:
 DefaultInstance:
   LoginPolicy:
     MfaInitSkipLifetime: "0"
+  DomainPolicy:
+    # Tests add organization domains and expect them to be verified immediately.
+    ValidateOrgDomains: false
 
 SystemAPIUsers:
   - tester:

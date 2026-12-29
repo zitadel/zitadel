@@ -106,7 +106,7 @@
           <h2>{{ 'IDP.LDAPATTRIBUTES' | translate }}</h2>
         </div>
         <cnsl-ldap-attributes
-          [initialAttributes]="provider?.config?.ldap?.attributes"
+          [initialAttributes]="$safeNavigationMigration(provider?.config?.ldap?.attributes)"
           (attributesChanged)="attributes = $event"
         ></cnsl-ldap-attributes>
 
@@ -129,7 +129,7 @@
               <input cnslInput formControlName="timeout" type="number" />
             </cnsl-form-field>
             <cnsl-provider-options
-              [initialOptions]="provider?.config?.options"
+              [initialOptions]="$safeNavigationMigration(provider?.config?.options)"
               (optionsChanged)="options = $event"
             ></cnsl-provider-options>
           </div>

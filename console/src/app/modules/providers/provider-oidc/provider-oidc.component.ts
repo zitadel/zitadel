@@ -1,6 +1,6 @@
 import { COMMA, ENTER, SPACE } from '@angular/cdk/keycodes';
 import { Location } from '@angular/common';
-import { Component, Injector, Type } from '@angular/core';
+import { Component, Injector, Type, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { MatChipInputEvent } from '@angular/material/chips';
 import { ActivatedRoute } from '@angular/router';
@@ -29,6 +29,7 @@ import { ProviderNextService } from '../provider-next/provider-next.service';
   selector: 'cnsl-provider-oidc',
   templateUrl: './provider-oidc.component.html',
   styleUrls: ['./provider-oidc.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProviderOIDCComponent {

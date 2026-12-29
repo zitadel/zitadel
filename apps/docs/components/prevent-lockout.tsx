@@ -5,7 +5,7 @@ export function PreventLockout() {
   return (
     <Callout type="warn" title="Prevent Settings Misconfiguration Lockouts">
       Login policy settings misconfigurations that occur during the testing phase can easily lead to a{' '}
-      <Link href="/legal/policies/account-lockout-policy">lockout</Link>. To ensure you don't lose access to your instance:
+      <Link href="https://zitadel.com/legal/account-lockout-policy">lockout</Link>. To ensure you don't lose access to your instance:
       <ol className="list-decimal list-inside mt-2">
         <li>
           <strong>Generate a backup PAT:</strong> Create a{' '}

@@ -4,7 +4,7 @@
       [loading]="loading()"
       (refreshed)="refresh$.next(true)"
       [hideRefresh]="true"
-      [timestamp]="(users$ | async)?.details?.timestamp"
+      [timestamp]="$safeNavigationMigration((users$ | async)?.details?.timestamp)"
       [selection]="selection"
       [showBorder]="true"
     >
@@ -128,7 +128,7 @@
                     >
                     </cnsl-avatar>
                   } @else {
-                    <cnsl-avatar [forColor]="user?.preferredLoginName" [isMachine]="true">
+                    <cnsl-avatar [forColor]="$safeNavigationMigration(user?.preferredLoginName)" [isMachine]="true">
                       <i class="las la-robot"></i>
                     </cnsl-avatar>
                   }
@@ -243,7 +243,7 @@
         class="paginator"
         [length]="dataSize()"
         [pageSize]="INITIAL_PAGE_SIZE"
-        [timestamp]="(users$ | async)?.details?.timestamp"
+        [timestamp]="$safeNavigationMigration((users$ | async)?.details?.timestamp)"
         [pageSizeOptions]="[10, 20, 50, 100]"
       ></cnsl-paginator>
       <!--    (page)="changePage($event)"-->

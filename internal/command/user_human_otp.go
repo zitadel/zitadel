@@ -184,7 +184,7 @@ func checkTOTP(
 	queryReducer func(ctx context.Context, r eventstore.QueryReducer) error,
 	alg crypto.EncryptionAlgorithm,
 	optionalAuthRequestInfo *user.AuthRequestInfo,
-	tarpit func(failedAttempts uint64),
+	tarpit func(ctx context.Context, failedAttempts uint64),
 ) ([]eventstore.Command, error) {
 	if userID == "" {
 		return nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-8N9ds", "Errors.User.UserIDMissing")
@@ -236,7 +236,7 @@ func checkTOTP(
 	if lockoutPolicy.MaxOTPAttempts > 0 && existingOTP.CheckFailedCount+1 >= lockoutPolicy.MaxOTPAttempts {
 		commands = append(commands, user.NewUserLockedEvent(ctx, userAgg))
 	}
-	tarpit(existingOTP.CheckFailedCount + 1)
+	tarpit(ctx, existingOTP.CheckFailedCount+1)
 	return commands, verifyErr
 }
 
@@ -492,12 +492,12 @@ func (c *Commands) HumanSendOTPEmail(ctx context.Context, userID, resourceOwner 
 	)
 }
 
-func (c *Commands) HumanOTPEmailCodeSent(ctx context.Context, userID, resourceOwner string) (err error) {
+func (c *Commands) HumanOTPEmailCodeSent(ctx context.Context, userID, resourceOwner string, deliveryInfo senders.DeliveryInfo) (err error) {
 	smsWriteModel := func(ctx context.Context, userID string, resourceOwner string) (OTPWriteModel, error) {
 		return c.otpEmailWriteModelByID(ctx, userID, resourceOwner)
 	}
 	codeSentEvent := func(ctx context.Context, aggregate *eventstore.Aggregate) eventstore.Command {
-		return user.NewHumanOTPEmailCodeSentEvent(ctx, aggregate)
+		return user.NewHumanOTPEmailCodeSentEvent(ctx, aggregate, deliveryInfo)
 	}
 	return c.humanOTPSent(ctx, userID, resourceOwner, smsWriteModel, codeSentEvent)
 }
@@ -593,7 +593,7 @@ func checkOTP(
 	alg crypto.EncryptionAlgorithm,
 	getCodeVerifier func(ctx context.Context, id string) (senders.CodeGenerator, error),
 	checkSucceededEvent, checkFailedEvent func(ctx context.Context, aggregate *eventstore.Aggregate, info *user.AuthRequestInfo) eventstore.Command,
-	tarpit func(failedAttempts uint64),
+	tarpit func(ctx context.Context, failedAttempts uint64),
 ) ([]eventstore.Command, error) {
 	if userID == "" {
 		return nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-S453v", "Errors.User.UserIDMissing")
@@ -645,7 +645,7 @@ func checkOTP(
 	if lockoutPolicy != nil && lockoutPolicy.MaxOTPAttempts > 0 && existingOTP.CheckFailedCount()+1 >= lockoutPolicy.MaxOTPAttempts {
 		commands = append(commands, user.NewUserLockedEvent(ctx, userAgg))
 	}
-	tarpit(existingOTP.CheckFailedCount() + 1)
+	tarpit(ctx, existingOTP.CheckFailedCount()+1)
 	return commands, verifyErr
 }
 

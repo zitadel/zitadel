@@ -1,16 +1,21 @@
-import { getValidLocaleFromUILocales } from "@/lib/auth-utils";
-import { isExternalUrl, isSafeRedirectUri } from "@/lib/client-utils";
-import { getLanguageCookie, setLanguageCookie, type Cookie } from "@/lib/cookies";
+import "server-only";
 
+import { addIdpFlowProof } from "@/lib/server/fingerprint";
+
+import { isExternalUrl, isSafeRedirectUri } from "@/lib/client-utils";
+import { getValidLocaleFromUILocales } from "@/lib/server/auth-utils";
+import { getLanguageCookie, setLanguageCookie, type Cookie } from "@/lib/server/cookies";
+
+import { sendLoginname } from "@/lib/actions/loginname";
 import { shouldUILocalesOverrideCookie } from "@/lib/i18n";
 import { idpTypeToSlug } from "@/lib/idp";
-import { createLogger } from "@/lib/logger";
-import { sendLoginname } from "@/lib/server/loginname";
-import { constructUrl } from "@/lib/service-url";
-import { findValidSession } from "@/lib/session";
+import { buildAppRedirectCookie, buildAppSuccessPageUrl, needsAppSuccessPageForClient } from "@/lib/server/app-success-page";
+import { buildCSP } from "@/lib/server/csp";
+import { finishOIDCRequest, finishSAMLRequest } from "@/lib/server/finish-request";
+import { createLogger } from "@/lib/server/logger";
+import { constructUrl } from "@/lib/server/service-url";
+import { findValidSession } from "@/lib/server/session";
 import {
-  createCallback,
-  createResponse,
   getActiveIdentityProviders,
   getAuthRequest,
   getOrgsByDomain,
@@ -18,17 +23,13 @@ import {
   getSecuritySettings,
   ServiceConfig,
   startIdentityProviderFlow,
-} from "@/lib/zitadel";
-import { create } from "@zitadel/client";
+} from "@/lib/server/zitadel";
 import { Prompt } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
-import { CreateCallbackRequestSchema, SessionSchema } from "@zitadel/proto/zitadel/oidc/v2/oidc_service_pb";
-import { CreateResponseRequestSchema } from "@zitadel/proto/zitadel/saml/v2/saml_service_pb";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { IdentityProviderType } from "@zitadel/proto/zitadel/settings/v2/login_settings_pb";
 import { SecuritySettings } from "@zitadel/proto/zitadel/settings/v2/security_settings_pb";
 import escapeHtml from "escape-html";
 import { NextRequest, NextResponse } from "next/server";
-import { buildCSP } from "../csp";
 
 const logger = createLogger("flow-initiation");
 
@@ -82,6 +83,47 @@ function buildAutoSubmitFormResponse(url: string, fields: Record<string, string>
     headers: { "Content-Type": "text/html" },
   });
 }
+
+/**
+ * Native apps (unless "Skip Native App Success Page" is set) get the success page before the
+ * redirect to the app, like in the Go login. The page shows the callback URL, passed in a
+ * short-lived cookie, as a link. Returns undefined if the app gets the direct redirect.
+ */
+const gotoAppSuccessPage = async ({
+  request,
+  serviceConfig,
+  clientId,
+  requestId,
+  session,
+  callbackUrl,
+}: {
+  request: NextRequest;
+  serviceConfig: ServiceConfig;
+  clientId: string;
+  requestId: string;
+  session: Session;
+  callbackUrl: string;
+}): Promise<NextResponse | undefined> => {
+  if (!(await needsAppSuccessPageForClient({ serviceConfig, clientId }))) {
+    return undefined;
+  }
+  const cookie = buildAppRedirectCookie({ requestId, sessionId: session.id, url: callbackUrl });
+  if (!cookie) {
+    return undefined;
+  }
+  const response = NextResponse.redirect(
+    constructUrl(
+      request,
+      buildAppSuccessPageUrl({
+        requestId,
+        sessionId: session.id,
+        organization: session.factors?.user?.organizationId,
+      }),
+    ),
+  );
+  response.cookies.set(cookie);
+  return response;
+};
 
 const gotoAccounts = ({
   request,
@@ -163,7 +205,7 @@ const resolveLoginHint = async ({
   try {
     // sendLoginname derives enumeration protection (ignoreUnknownUsernames) from the
     // same organization context server-side, so an unknown hint redirects to the
-    // (fake) /password step like a known one instead of falling back to /loginname
+    // /password step like a known one instead of falling back to /loginname
     // and disclosing that the user does not exist.
     const res = await sendLoginname({
       loginName: loginHint,
@@ -323,6 +365,9 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
           params.set("organization", organization);
         }
 
+        // binds the flow to this browser; Next.js adds the cookie set via cookies() to the returned response
+        await addIdpFlowProof(params);
+
         const response = await startIdentityProviderFlow({
           serviceConfig,
           idpId,
@@ -446,21 +491,17 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
         sessionToken: cookie.token,
       };
 
-      const { callbackUrl } = await createCallback({
+      const { callbackUrl } = await finishOIDCRequest({
         serviceConfig,
-        req: create(CreateCallbackRequestSchema, {
-          authRequestId: requestId.replace("oidc_", ""),
-          callbackKind: {
-            case: "session",
-            value: create(SessionSchema, session),
-          },
-        }),
+        authRequestId: requestId.replace("oidc_", ""),
+        session,
       });
 
       if (!isSafeRedirectUri(callbackUrl)) {
         logger.warn("Blocked unsafe OIDC callback URL (prompt=none)", { callbackUrl });
         return NextResponse.json({ error: "Unsafe redirect URI was blocked" }, { status: 400 });
       }
+      // No success page for prompt=none, like in the Go login: the request must not show any UI.
       const callbackResponse = NextResponse.redirect(callbackUrl);
       setCSPHeaders(callbackResponse, serviceConfig, securitySettings);
       return callbackResponse;
@@ -518,22 +559,25 @@ export async function handleOIDCFlowInitiation(params: FlowInitiationParams): Pr
       };
 
       try {
-        const { callbackUrl } = await createCallback({
+        const { callbackUrl } = await finishOIDCRequest({
           serviceConfig,
-          req: create(CreateCallbackRequestSchema, {
-            authRequestId: requestId.replace("oidc_", ""),
-            callbackKind: {
-              case: "session",
-              value: create(SessionSchema, session),
-            },
-          }),
+          authRequestId: requestId.replace("oidc_", ""),
+          session,
         });
         if (callbackUrl) {
           if (!isSafeRedirectUri(callbackUrl)) {
             logger.warn("Blocked unsafe OIDC callback URL", { callbackUrl });
             return NextResponse.json({ error: "Unsafe redirect URI was blocked" }, { status: 400 });
           }
-          return NextResponse.redirect(callbackUrl);
+          const successResponse = await gotoAppSuccessPage({
+            request,
+            serviceConfig,
+            clientId: authRequest.clientId,
+            requestId,
+            session: selectedSession,
+            callbackUrl,
+          });
+          return successResponse ?? NextResponse.redirect(callbackUrl);
         } else {
           logger.info("could not create callback, redirect user to choose other account");
           return gotoAccounts({
@@ -644,15 +688,10 @@ export async function handleSAMLFlowInitiation(params: FlowInitiationParams): Pr
   };
 
   try {
-    const { url, binding } = await createResponse({
+    const { url, binding } = await finishSAMLRequest({
       serviceConfig,
-      req: create(CreateResponseRequestSchema, {
-        samlRequestId: requestId.replace("saml_", ""),
-        responseKind: {
-          case: "session",
-          value: session,
-        },
-      }),
+      samlRequestId: requestId.replace("saml_", ""),
+      session,
     });
 
     if (url && binding.case === "redirect") {

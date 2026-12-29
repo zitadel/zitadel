@@ -1,51 +1,104 @@
-"use server";
+import "server-only";
 
-import { getAllSessions } from "@/lib/cookies";
-import { createLogger } from "@/lib/logger";
-import {
-  listSessions,
-  ServiceConfig,
-  getDeviceAuthorizationRequest as zitadelGetDeviceAuthorizationRequest,
-} from "@/lib/zitadel";
-import { headers } from "next/headers";
-import { setDeviceCodeCheckCookie } from "../device-code-check";
-import { getServiceConfig } from "../service-url";
+import { isSafeRedirectUri } from "@/lib/client-utils";
+import { needsAppSuccessPage, setAppRedirectCookie } from "@/lib/server/app-success-page";
+import { Cookie } from "@/lib/server/cookies";
+import { finishOIDCRequest, redirectWithoutRequest } from "@/lib/server/finish-request";
+import { isClassifiedError } from "@/lib/server/grpc/interceptors/error-classification";
+import { passwordChangeRedirect } from "@/lib/server/password-change";
+import { reauthenticate } from "@/lib/server/reauthenticate";
+import { getSessionValidity } from "@/lib/server/session";
+import { ServiceConfig } from "@/lib/server/zitadel";
+import { Code } from "@zitadel/client";
+import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 
-const logger = createLogger("device-code");
+type LoginWithOIDCAndSession = {
+  serviceConfig: ServiceConfig;
+  authRequest: string;
+  sessionId: string;
+  sessions: Session[];
+  sessionCookies: Cookie[];
+};
+export async function loginWithOIDCAndSession({
+  serviceConfig,
+  authRequest,
+  sessionId,
+  sessions,
+  sessionCookies,
+}: LoginWithOIDCAndSession): Promise<
+  { error: string } | { redirect: string } | { samlData: { url: string; fields: Record<string, string> } }
+> {
+  const selectedSession = sessions.find((s) => s.id === sessionId);
 
-// Same rule as flow-initiation.ts for OIDC/SAML: offer the account picker only if
-// this browser has at least one live session, otherwise start at /loginname.
-async function hasLiveSession(serviceConfig: ServiceConfig): Promise<boolean> {
-  const ids = (await getAllSessions()).map((s) => s.id).filter((id) => !!id);
+  if (selectedSession && selectedSession.id) {
+    const validity = await getSessionValidity({ serviceConfig, session: selectedSession });
+    const isValid = validity.valid;
 
-  if (!ids.length) {
-    return false;
+    console.log("Session is valid:", isValid);
+
+    if (!isValid) {
+      // An invalid session (e.g. no verified factor, MFA missing or expired) must never be
+      // linked to the auth request. Send the user to re-authenticate, or fail closed.
+      if (!validity.valid && validity.passwordChange) {
+        // the session passed every check but the required password change: ask for it now
+        return passwordChangeRedirect(selectedSession, undefined, `oidc_${authRequest}`);
+      }
+      return (
+        (await reauthenticate(serviceConfig, selectedSession, `oidc_${authRequest}`)) ?? {
+          error: "Session not found or invalid",
+        }
+      );
+    }
+
+    const cookie = sessionCookies.find((cookie) => cookie.id === selectedSession?.id);
+
+    if (cookie && cookie.id && cookie.token) {
+      const session = {
+        sessionId: cookie?.id,
+        sessionToken: cookie?.token,
+      };
+
+      // Decided before the callback is created: an implicit flow request is completed by
+      // createCallback and can no longer be loaded afterwards.
+      const showAppSuccessPage = await needsAppSuccessPage({ serviceConfig, requestId: `oidc_${authRequest}` });
+
+      try {
+        const { callbackUrl } = await finishOIDCRequest({ serviceConfig, authRequestId: authRequest, session });
+        if (callbackUrl) {
+          if (!isSafeRedirectUri(callbackUrl)) {
+            console.warn("loginWithOIDCAndSession: Blocked unsafe OIDC callback URL:", callbackUrl);
+            return { error: "Unsafe redirect URI was blocked" };
+          }
+          // Native apps (unless "Skip Native App Success Page" is set) get the success page, like in
+          // the Go login. It shows the callback URL as a link: if the browser blocks the automatic
+          // redirect to the app, a tap on the link is a user gesture and opens it.
+          if (showAppSuccessPage) {
+            const successPageUrl = await setAppRedirectCookie({
+              requestId: `oidc_${authRequest}`,
+              sessionId: selectedSession.id,
+              organization: selectedSession.factors?.user?.organizationId,
+              url: callbackUrl,
+            });
+            if (successPageUrl) {
+              return { redirect: successPageUrl };
+            }
+          }
+          return { redirect: callbackUrl };
+        } else {
+          return { error: "An error occurred!" };
+        }
+      } catch (error: unknown) {
+        // handle already handled gracefully as these could come up if old emails with requestId are used (reset password, register emails etc.)
+        console.error(error);
+        if (isClassifiedError(error) && error.code === Code.FailedPrecondition) {
+          return redirectWithoutRequest(serviceConfig, selectedSession);
+        } else {
+          return { error: "Unknown error occurred" };
+        }
+      }
+    }
   }
 
-  try {
-    const response = await listSessions({ serviceConfig, ids });
-    return (response?.sessions?.length ?? 0) > 0;
-  } catch (error) {
-    logger.warn("Failed to load sessions for device flow, falling back to loginname", { error });
-    return false;
-  }
-}
-
-export async function getDeviceAuthorizationRequest(userCode: string) {
-  const _headers = await headers();
-  const { serviceConfig } = getServiceConfig(_headers);
-
-  const { deviceAuthorizationRequest } = await zitadelGetDeviceAuthorizationRequest({ serviceConfig, userCode });
-
-  if (!deviceAuthorizationRequest) {
-    return { deviceAuthorizationRequest: undefined, nextUrl: undefined };
-  }
-
-  await setDeviceCodeCheckCookie(userCode);
-
-  // authenticate first (picker or loginname), consent is asked for afterwards on /device/consent
-  const path = (await hasLiveSession(serviceConfig)) ? "/accounts" : "/loginname";
-  const nextUrl = `${path}?` + new URLSearchParams({ requestId: `device_${userCode}` });
-
-  return { deviceAuthorizationRequest, nextUrl };
+  // If no session found or no valid cookie, return error
+  return { error: "Session not found or invalid" };
 }

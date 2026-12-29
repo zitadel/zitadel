@@ -1103,6 +1103,35 @@ func TestCommandSide_ChangeUserGrant(t *testing.T) {
 			},
 		},
 		{
+			name: "usergrant of other org, not found error",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilterScopedToResourceOwner(
+						eventFromEventPusher(
+							usergrant.NewUserGrantAddedEvent(context.Background(),
+								&usergrant.NewAggregate("usergrant1", "org1").Aggregate,
+								"user1",
+								"project1",
+								"", []string{"rolekey1"}),
+						),
+					),
+				),
+			},
+			args: args{
+				ctx: authz.NewMockContextWithPermissions("", "org2", "user", []string{domain.RoleOrgOwner}),
+				userGrant: &domain.UserGrant{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "usergrant1",
+						ResourceOwner: "org2",
+					},
+					RoleKeys: []string{"rolekey2"},
+				},
+			},
+			res: res{
+				err: zerrors.IsNotFound,
+			},
+		},
+		{
 			name: "usergrant not existing, not found error",
 			fields: fields{
 				eventstore: expectEventstore(

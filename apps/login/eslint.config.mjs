@@ -6,6 +6,7 @@ import prettierConfig from "eslint-config-prettier/flat";
 import importPlugin from "eslint-plugin-import";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 import globals from "globals";
+import moduleBoundaries from "./checks/eslint-module-boundaries.mjs";
 
 export default [
   {
@@ -90,13 +91,51 @@ export default [
       ],
     },
   },
+  // Server Actions live in src/lib/actions, server-only code in src/lib/server
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: {
+      login: moduleBoundaries,
+    },
+    rules: {
+      "login/module-boundaries": "error",
+    },
+  },
+  // Finishing an OIDC or SAML request is only allowed through finish-request.ts, so every way to
+  // finish a request stays in one place.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/server/finish-request.ts", "src/lib/server/zitadel.ts", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/image",
+              message:
+                "Use of next/image is forbidden. Use regular <img> elements instead.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["**/server/zitadel", "./zitadel"],
+              importNames: ["createCallback", "createResponse"],
+              message:
+                "Use finishOIDCRequest / finishSAMLRequest from @/lib/server/finish-request, the only module that finishes a request.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Server components and server actions: must use logger, not console.*
   {
     files: [
       "src/lib/server/**/*.ts",
+      "src/lib/actions/**/*.ts",
       "src/app/**/route.ts",
-      "src/middleware.ts",
-      "src/lib/cookies.ts",
+      "src/proxy.ts",
     ],
     rules: {
       "no-console": "warn",
@@ -123,7 +162,7 @@ export default [
                 "Use of next/image is forbidden. Use regular <img> elements instead.",
             },
             {
-              name: "@/lib/logger",
+              name: "@/lib/server/logger",
               message:
                 "Cannot import logger in client components. Use console.* instead. The logger uses 'server-only' and will fail at build time.",
             },

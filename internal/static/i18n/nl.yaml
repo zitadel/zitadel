@@ -77,6 +77,7 @@ Errors:
     NotFound: "Gebruiker kon niet worden gevonden"
     AlreadyExists: "Gebruiker bestaat al"
     NotFoundOnOrg: "Gebruiker kon niet worden gevonden op gekozen organisatie"
+    IDAmbiguous: "Gebruikers-ID is meer dan één keer aangemaakt. Er kunnen geen nieuwe inloggegevens worden uitgegeven totdat dit is opgelost"
     NotAllowedOrg: "Gebruiker is geen lid van de vereiste organisatie"
     UserIDMissing: "UserID is leeg"
     UserIDWrong: "Verzoekgebruiker niet gelijk aan geverifieerde gebruiker"
@@ -530,6 +531,7 @@ Errors:
     MissingSingleMappingAttribute: "Bevat kenmerk toewijzing niet of heeft meer dan één waarde"
     SuccessURLMissing: "Success URL ontbreekt in het verzoek"
     FailureURLMissing: "Failure URL ontbreekt in het verzoek"
+    RedirectURLNotAllowed: "De success- en failure-URL moeten absolute http- of https-URL's zijn op een domein van de instantie of een van haar vertrouwde domeinen"
     StateMissing: "Staat parameter ontbreekt in het verzoek"
     NotStarted: "Intentie is niet gestart of was al beëindigd"
     NotSucceeded: "Intentie is niet geslaagd"
@@ -542,6 +544,7 @@ Errors:
     NotExisting: "Auth Verzoek bestaat niet"
     WrongLoginClient: "Auth Verzoek aangemaakt door andere login client"
     AlreadyHandled: "Authenticatieverzoek is al verwerkt"
+    NotAuthenticated: "Gebruiker is niet geauthenticeerd"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token is ongeldig"
     Token:
@@ -654,6 +657,8 @@ EventTypes:
     removed: "Doel verwijderd"
   user:
     added: "Gebruiker toegevoegd"
+    notification:
+      rejected: "Melding geweigerd"
     selfregistered: "Gebruiker heeft zichzelf geregistreerd"
     initialization:
       code:

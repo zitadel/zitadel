@@ -79,6 +79,7 @@ Errors:
     NotFound: "User could not be found"
     AlreadyExists: "User already exists"
     NotFoundOnOrg: "User could not be found on chosen organization"
+    IDAmbiguous: "User ID was created more than once. No new credentials can be issued until this is cleaned up"
     NotAllowedOrg: "User is no member of the required organization"
     UserIDMissing: "User ID missing"
     UserIDWrong: "Request user not equal to authenticated user"
@@ -535,6 +536,7 @@ Errors:
     MissingSingleMappingAttribute: "IDP response does not contain the mapping attribute or has more than one value"
     SuccessURLMissing: "Success URL is missing in the request"
     FailureURLMissing: "Failure URL is missing in the request"
+    RedirectURLNotAllowed: "Success and failure URL must be absolute http or https URLs on a domain of the instance or one of its trusted domains"
     StateMissing: "State parameter is missing in the request"
     NotStarted: "Intent is not started or was already terminated"
     NotSucceeded: "Intent has not succeeded"
@@ -547,6 +549,7 @@ Errors:
     NotExisting: "Auth Request does not exist"
     WrongLoginClient: "Auth Request created by other login application"
     AlreadyHandled: "Auth Request has already been handled"
+    NotAuthenticated: "User is not authenticated"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token is invalid"
     Token:
@@ -659,6 +662,8 @@ EventTypes:
     removed: "Target deleted"
   user:
     added: "User added"
+    notification:
+      rejected: "Notification rejected"
     selfregistered: "User registered themself"
     initialization:
       code:

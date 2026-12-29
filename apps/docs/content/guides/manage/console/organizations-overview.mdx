@@ -52,6 +52,10 @@ If you want to enable your customers to create organizations themselves, ZITADEL
 
 The customer simply fills in the organization name and contact details to get started.
 
+<Callout type="warn">
+New instances disable this form by default. To enable it, go to **Default settings** > [**Login Behavior and Security**](/guides/manage/console/default-settings#login-behavior-and-security), select **Organization Registration allowed** and save. When the form is enabled, anyone who can reach the URL can create an organization. Read more in [Feature Restrictions](/guides/manage/customize/restrictions).
+</Callout>
+
 <img
   width="400px"
   src="/docs/img/console_org_register.png"
@@ -101,10 +105,11 @@ If a user `coyote` exists in the global organization with the login name `coyote
 
 ## Domain Verification Guide
 
-If the **validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is set to `true`, you must prove ownership of your domain via DNS or HTTP challenge.
+If the **Validate Organization Domains** setting in [Domain Settings](./default-settings#domain-settings) is enabled (the default for new instances), you must prove ownership of your domain via DNS or HTTP challenge.
 
-<Callout type="info">
-You can disable domain verification requirements in the [default settings](/guides/manage/console/default-settings#domain-settings) if you are running a self-hosted instance and do not require strict validation.
+<Callout type="warn">
+You can disable domain verification in the [default settings](/guides/manage/console/default-settings#validate-organization-domains), but only do so if you trust every organization owner of your instance.
+Without verification, any organization owner can claim any domain and take over the login names of users in other organizations.
 </Callout>
 
 1.  Navigate to your **Organization Settings**.
@@ -129,6 +134,35 @@ You can disable domain verification requirements in the [default settings](/guid
 <Callout type="warn">
 Do not delete the DNS verification record after success. ZITADEL re-checks domain ownership periodically.
 </Callout>
+
+### Add a domain as verified
+
+Instance managers can add a domain to an organization as verified, or mark a pending domain as verified, without a DNS or HTTP challenge.
+This is useful if you already know that the organization owns the domain, for example in B2B setups where your service account provisions the organizations of your customers.
+
+This requires the `org.domain.verify` permission.
+By default, it is granted to the instance roles `IAM_OWNER` and `IAM_ORG_MANAGER`, but not to any organization role.
+The permission applies to all organizations of the instance.
+
+In the Console, the options are only shown if the **validate Organization Domains** setting is enabled, since domains are verified right away otherwise:
+
+* When adding a new domain, select **Add as verified**.
+* For a pending domain, click **Mark as verified** next to the domain.
+
+Over the API, set `is_verified` to `true` when calling [Add Organization Domain](/reference/api/org/zitadel.org.v2.OrganizationService.AddOrganizationDomain):
+
+```bash
+curl -L -X POST "https://${CUSTOM_DOMAIN}/v2/organizations/${ORGANIZATION_ID}/domains" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  --data-raw '{
+    "domain": "acme.ch",
+    "isVerified": true
+  }'
+```
+
+If the domain was already added to the organization but is not verified yet, the same request marks it as verified.
+As with any verified domain, users of other organizations whose username ends with the domain get a new username and receive the [Domain Claim](./default-settings#message-texts) message.
 
 ## Organization Settings
 

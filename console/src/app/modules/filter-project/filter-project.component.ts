@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatCheckboxChange } from '@angular/material/checkbox';
 import { ActivatedRoute, Router } from '@angular/router';
 import { take } from 'rxjs';
@@ -17,6 +17,7 @@ enum SubQuery {
   selector: 'cnsl-filter-project',
   templateUrl: './filter-project.component.html',
   styleUrls: ['./filter-project.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class FilterProjectComponent extends FilterComponent implements OnInit {

@@ -13,15 +13,18 @@ import (
 type IDPIntentWriteModel struct {
 	eventstore.WriteModel
 
-	SuccessURL   *url.URL
-	FailureURL   *url.URL
-	IDPID        string
-	IDPArguments map[string]any
-	IDPUser      []byte
-	IDPUserID    string
-	IDPUserName  string
-	UserID       string
-	LoginHint    string
+	SuccessURL *url.URL
+	FailureURL *url.URL
+	// TrustedRedirectURLs states that the URLs were set by a caller with session.write on the instance
+	// and are not limited to the domains of the instance.
+	TrustedRedirectURLs bool
+	IDPID               string
+	IDPArguments        map[string]any
+	IDPUser             []byte
+	IDPUserID           string
+	IDPUserName         string
+	UserID              string
+	LoginHint           string
 
 	IDPAccessToken  *crypto.CryptoValue
 	IDPRefreshToken *crypto.CryptoValue
@@ -98,6 +101,7 @@ func (wm *IDPIntentWriteModel) Query() *eventstore.SearchQueryBuilder {
 func (wm *IDPIntentWriteModel) reduceStartedEvent(e *idpintent.StartedEvent) {
 	wm.SuccessURL = e.SuccessURL
 	wm.FailureURL = e.FailureURL
+	wm.TrustedRedirectURLs = e.TrustedRedirectURLs
 	wm.IDPID = e.IDPID
 	wm.LoginHint = e.LoginHint
 	wm.IDPArguments = e.IDPArguments

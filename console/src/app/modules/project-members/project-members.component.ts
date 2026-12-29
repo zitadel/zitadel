@@ -1,4 +1,4 @@
-import { Component, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute } from '@angular/router';
@@ -18,6 +18,7 @@ import { ProjectMembersDataSource, ProjectType } from './project-members-datasou
   selector: 'cnsl-project-members',
   templateUrl: './project-members.component.html',
   styleUrls: ['./project-members.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectMembersComponent {

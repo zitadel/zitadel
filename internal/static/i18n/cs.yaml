@@ -77,6 +77,7 @@ Errors:
     NotFound: "Uživatel nenalezen"
     AlreadyExists: "Uživatel již existuje"
     NotFoundOnOrg: "Uživatel v dané organizaci nenalezen"
+    IDAmbiguous: "ID uživatele bylo vytvořeno více než jednou. Dokud to nebude vyřešeno, nelze vydat nové přihlašovací údaje"
     NotAllowedOrg: "Uživatel není členem požadované organizace"
     UserIDMissing: "Chybí ID uživatele"
     UserIDWrong: "Požadovaný uživatel se neshoduje s ověřeným uživatelem"
@@ -528,6 +529,7 @@ Errors:
     MissingSingleMappingAttribute: "Neobsahuje atribut mapování nebo má více než jednu hodnotu"
     SuccessURLMissing: "V požadavku chybí úspěšná URL"
     FailureURLMissing: "V požadavku chybí URL selhání"
+    RedirectURLNotAllowed: "URL pro úspěch a selhání musí být absolutní URL http nebo https na doméně instance nebo na některé z jejích důvěryhodných domén"
     StateMissing: "V požadavku chybí parametr stavu"
     NotStarted: "Záměr nebyl zahájen nebo již byl ukončen"
     NotSucceeded: "Záměr nebyl úspěšný"
@@ -540,6 +542,7 @@ Errors:
     NotExisting: "Požadavek na autentizaci neexistuje"
     WrongLoginClient: "Požadavek na autentizaci vytvořen jiným klientem přihlášení"
     AlreadyHandled: "Žádost o ověření již byla zpracována"
+    NotAuthenticated: "Uživatel není ověřen"
   OIDCSession:
     RefreshTokenInvalid: "Obnovovací token je neplatný"
     Token:
@@ -652,6 +655,8 @@ EventTypes:
     removed: "Cíl smazán"
   user:
     added: "Uživatel přidán"
+    notification:
+      rejected: "Oznámení zamítnuto"
     selfregistered: "Uživatel se zaregistroval sám"
     initialization:
       code:
