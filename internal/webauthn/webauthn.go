@@ -57,7 +57,7 @@ func (w *Config) BeginRegistration(ctx context.Context, user *domain.Human, acco
 	if err != nil {
 		return nil, err
 	}
-	creds := WebAuthNsToCredentials(ctx, webAuthNs, rpID)
+	creds := credentialsForRPID(ctx, webAuthNs, rpID, webAuthNServer.Config.RPID)
 	existing := make([]protocol.CredentialDescriptor, len(creds))
 	for i, cred := range creds {
 		existing[i] = protocol.CredentialDescriptor{
@@ -136,7 +136,7 @@ func (w *Config) BeginLogin(ctx context.Context, user *domain.Human, userVerific
 	}
 	assertion, sessionData, err := webAuthNServer.BeginLogin(&webUser{
 		Human:       user,
-		credentials: WebAuthNsToCredentials(ctx, webAuthNs, rpID),
+		credentials: credentialsForRPID(ctx, webAuthNs, rpID, webAuthNServer.Config.RPID),
 	}, webauthn.WithUserVerification(UserVerificationFromDomain(userVerification)))
 	if err != nil {
 		logging.WithFields("error", tryExtractProtocolErrMsg(err)).Debug("webauthn login could not be started")
@@ -178,13 +178,13 @@ func (w *Config) FinishLogin(ctx context.Context, user *domain.Human, webAuthN *
 		logging.WithFields("error", tryExtractProtocolErrMsg(err)).Debug("webauthn assertion could not be parsed")
 		return nil, zerrors.ThrowInternal(err, "WEBAU-ADgv4", "Errors.User.WebAuthN.ValidateLoginFailed")
 	}
-	webUser := &webUser{
-		Human:       user,
-		credentials: WebAuthNsToCredentials(ctx, webAuthNs, webAuthN.RPID),
-	}
 	webAuthNServer, err := w.serverFromContext(ctx, webAuthN.RPID, assertionData.Response.CollectedClientData.Origin)
 	if err != nil {
 		return nil, err
+	}
+	webUser := &webUser{
+		Human:       user,
+		credentials: credentialsForRPID(ctx, webAuthNs, webAuthN.RPID, webAuthNServer.Config.RPID),
 	}
 	credential, err := webAuthNServer.ValidateLogin(webUser, WebAuthNLoginToSessionData(webAuthN), assertionData)
 	if err != nil {
@@ -249,6 +249,16 @@ func (w *Config) config(id, origin string) *webauthn.Config {
 		RPID:          id,
 		RPOrigins:     []string{origin},
 	}
+}
+
+// credentialsForRPID returns the credentials usable for the requested rpID.
+// If no rpID was requested (Login V1 / Management Console), the rpID is resolved from the request's domain context
+// and credentials without a stored rpID as well as the ones for the resolved rpID are returned.
+func credentialsForRPID(ctx context.Context, webAuthNs []*domain.WebAuthNToken, requestedRPID, resolvedRPID string) []webauthn.Credential {
+	if requestedRPID == "" {
+		return webAuthNsToCredentialsForResolvedRPID(webAuthNs, resolvedRPID)
+	}
+	return WebAuthNsToCredentials(ctx, webAuthNs, requestedRPID)
 }
 
 func tryExtractProtocolErrMsg(err error) string {
