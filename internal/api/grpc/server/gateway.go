@@ -124,7 +124,7 @@ type RegisterGatewayFunc func(ctx context.Context, mux *runtime.ServeMux, conn *
 func CreateGatewayWithPrefix(
 	ctx context.Context,
 	g WithGatewayPrefix,
-	port uint16,
+	address string,
 	hostHeaders []string,
 	accessInterceptor *http_mw.AccessInterceptor,
 	tlsConfig *tls.Config,
@@ -138,7 +138,7 @@ func CreateGatewayWithPrefix(
 		grpc.WithStatsHandler(client_middleware.DefaultTracingClient()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxSendMsgSize)),
 	}
-	connection, err := dial(ctx, port, opts)
+	connection, err := dial(ctx, address, opts)
 	if err != nil {
 		return nil, "", err
 	}
@@ -151,13 +151,13 @@ func CreateGatewayWithPrefix(
 
 func CreateGateway(
 	ctx context.Context,
-	port uint16,
+	address string,
 	hostHeaders []string,
 	accessInterceptor *http_mw.AccessInterceptor,
 	tlsConfig *tls.Config,
 ) (*Gateway, error) {
 	connection, err := dial(ctx,
-		port,
+		address,
 		[]grpc.DialOption{
 			grpc.WithTransportCredentials(grpcCredentials(tlsConfig)),
 			grpc.WithChainUnaryInterceptor(
@@ -185,8 +185,7 @@ func RegisterGateway(ctx context.Context, gateway *Gateway, server WithGateway) 
 	return nil
 }
 
-func dial(ctx context.Context, port uint16, opts []grpc.DialOption) (*grpc.ClientConn, error) {
-	endpoint := fmt.Sprintf("localhost:%d", port)
+func dial(ctx context.Context, endpoint string, opts []grpc.DialOption) (*grpc.ClientConn, error) {
 	conn, err := grpc.Dial(endpoint, opts...)
 	if err != nil {
 		return nil, err

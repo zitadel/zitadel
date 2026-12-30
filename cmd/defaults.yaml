@@ -211,6 +211,9 @@ Telemetry:
 
 # Port ZITADEL will listen on
 Port: 8080 # ZITADEL_PORT
+# ListenAddress is the IP address or hostname of the interface ZITADEL binds to, e.g. 127.0.0.1 or ::1.
+# If empty, ZITADEL listens on all available interfaces.
+ListenAddress: "" # ZITADEL_LISTENADDRESS
 # ExternalPort is the port on which end users access ZITADEL.
 # It can differ from Port e.g. if a reverse proxy forwards the traffic to ZITADEL
 # Read more about external access: https://zitadel.com/docs/self-hosting/manage/custom-domain
