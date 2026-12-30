@@ -2,12 +2,9 @@ package query
 
 import (
 	"context"
-	"crypto/md5"
 	"database/sql"
 	_ "embed"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"dario.cat/mergo"
@@ -17,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/query/projection"
 	"github.com/zitadel/zitadel/internal/repository/instance"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
@@ -201,9 +199,7 @@ func getSystemTranslation(lang, instanceDefaultLang language.Tag) (map[string]an
 		}
 	}
 
-	hash := md5.Sum(fmt.Append(nil, translation))
-
-	return translation, hex.EncodeToString(hash[:]), nil
+	return translation, domain.HostedLoginTranslationEtag(translation), nil
 }
 
 func prepareHostedLoginTranslationQuery() (sq.SelectBuilder, func(*sql.Rows) ([]*HostedLoginTranslation, error)) {

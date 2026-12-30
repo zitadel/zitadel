@@ -1,12 +1,9 @@
 package query
 
 import (
-	"crypto/md5"
 	"database/sql"
 	"database/sql/driver"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"maps"
 	"testing"
 
@@ -19,6 +16,7 @@ import (
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/database"
 	"github.com/zitadel/zitadel/internal/database/mock"
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/zerrors"
 	"github.com/zitadel/zitadel/pkg/grpc/settings/v2"
 )
@@ -29,7 +27,7 @@ func TestGetSystemTranslation(t *testing.T) {
 	parsedOKTranslation := map[string]map[string]any{}
 	require.Nil(t, json.Unmarshal(okTranslation, &parsedOKTranslation))
 
-	hashOK := md5.Sum(fmt.Append(nil, parsedOKTranslation["de"]))
+	etagOK := domain.HostedLoginTranslationEtag(parsedOKTranslation["de"])
 
 	tt := []struct {
 		testName string
@@ -57,7 +55,7 @@ func TestGetSystemTranslation(t *testing.T) {
 			inputInstanceLanguage:  language.MustParse("de"),
 
 			expectedLanguage: parsedOKTranslation["de"],
-			expectedEtag:     hex.EncodeToString(hashOK[:]),
+			expectedEtag:     etagOK,
 		},
 		{
 			testName:               "when input language has translation should return it",
@@ -66,7 +64,7 @@ func TestGetSystemTranslation(t *testing.T) {
 			inputInstanceLanguage:  language.MustParse("en"),
 
 			expectedLanguage: parsedOKTranslation["de"],
-			expectedEtag:     hex.EncodeToString(hashOK[:]),
+			expectedEtag:     etagOK,
 		},
 	}
 
@@ -93,8 +91,7 @@ func TestGetTranslationOutput(t *testing.T) {
 	protoMap, err := structpb.NewStruct(validMap)
 	require.NoError(t, err)
 
-	hash := md5.Sum(fmt.Append(nil, validMap))
-	encodedHash := hex.EncodeToString(hash[:])
+	etag := domain.HostedLoginTranslationEtag(validMap)
 
 	tt := []struct {
 		testName         string
@@ -112,7 +109,7 @@ func TestGetTranslationOutput(t *testing.T) {
 			inputTranslation: validMap,
 			expectedResponse: &settings.GetHostedLoginTranslationResponse{
 				Translations: protoMap,
-				Etag:         hex.EncodeToString(hash[:]),
+				Etag:         etag,
 			},
 		},
 	}
@@ -122,7 +119,7 @@ func TestGetTranslationOutput(t *testing.T) {
 			t.Parallel()
 
 			// When
-			res, err := getTranslationOutputMessage(tc.inputTranslation, encodedHash)
+			res, err := getTranslationOutputMessage(tc.inputTranslation, etag)
 
 			// Verify
 			require.Equal(t, tc.expectedError, err)
@@ -156,7 +153,7 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 	nilProtoDefaultMap, err := structpb.NewStruct(nil)
 	require.NoError(t, err)
 
-	hashDefaultTranslations := md5.Sum(fmt.Append(nil, parsedOKTranslation["en"]))
+	etagDefaultTranslations := domain.HostedLoginTranslationEtag(parsedOKTranslation["en"])
 
 	tt := []struct {
 		testName string
@@ -207,7 +204,7 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 
 			expectedResult: &settings.GetHostedLoginTranslationResponse{
 				Translations: protoDefaultTranslation,
-				Etag:         hex.EncodeToString(hashDefaultTranslations[:]),
+				Etag:         etagDefaultTranslations,
 			},
 		},
 		{
@@ -253,7 +250,7 @@ func TestGetHostedLoginTranslation(t *testing.T) {
 
 			expectedResult: &settings.GetHostedLoginTranslationResponse{
 				Translations: protoDefaultTranslation,
-				Etag:         hex.EncodeToString(hashDefaultTranslations[:]),
+				Etag:         etagDefaultTranslations,
 			},
 		},
 		{

@@ -12,3 +12,7 @@ SystemDefaults:
       Rounds: 290000 # ZITADEL_SYSTEMDEFAULTS_SECRETHASHER_HASHER_ROUNDS
       Hash: sha256 # ZITADEL_SYSTEMDEFAULTS_SECRETHASHER_HASHER_HASH
     Verifiers: [] # ZITADEL_SYSTEMDEFAULTS_SECRETHASHER_VERIFIERS
+EncryptionKeys:
+  OIDC:
+    # Tokens created by older ZITADEL versions are encrypted with AES-CFB, which is not FIPS 140-3 approved.
+    LegacyToken: false # ZITADEL_ENCRYPTIONKEYS_OIDC_LEGACYTOKEN

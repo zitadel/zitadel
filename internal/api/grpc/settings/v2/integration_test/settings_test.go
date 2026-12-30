@@ -4,9 +4,6 @@ package settings_test
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
-	"fmt"
 	"testing"
 	"time"
 
@@ -18,6 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/integration"
 	object_pb "github.com/zitadel/zitadel/pkg/grpc/object/v2"
 	"github.com/zitadel/zitadel/pkg/grpc/settings/v2"
@@ -136,8 +134,6 @@ func TestSetHostedLoginTranslation(t *testing.T) {
 	protoTranslations, err := structpb.NewStruct(translations)
 	require.Nil(t, err)
 
-	hash := md5.Sum(fmt.Append(nil, translations))
-
 	tt := []struct {
 		testName     string
 		inputCtx     context.Context
@@ -170,7 +166,7 @@ func TestSetHostedLoginTranslation(t *testing.T) {
 				Locale:       "en-US",
 			},
 			expectedResponse: &settings.SetHostedLoginTranslationResponse{
-				Etag: hex.EncodeToString(hash[:]),
+				Etag: domain.HostedLoginTranslationEtag(translations),
 			},
 		},
 	}

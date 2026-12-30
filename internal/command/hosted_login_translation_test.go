@@ -2,10 +2,7 @@ package command
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +12,7 @@ import (
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/api/service"
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/repository/instance"
 	"github.com/zitadel/zitadel/internal/repository/org"
@@ -103,9 +101,6 @@ func TestSetHostedLoginTranslation(t *testing.T) {
 	protoTranslation, err := structpb.NewStruct(testTranslation)
 	require.NoError(t, err)
 
-	hashTestTranslation := md5.Sum(fmt.Append(nil, testTranslation))
-	require.NotEmpty(t, hashTestTranslation)
-
 	tt := []struct {
 		testName string
 
@@ -186,7 +181,7 @@ func TestSetHostedLoginTranslation(t *testing.T) {
 			},
 
 			expectedResult: &settings.SetHostedLoginTranslationResponse{
-				Etag: hex.EncodeToString(hashTestTranslation[:]),
+				Etag: domain.HostedLoginTranslationEtag(testTranslation),
 			},
 		},
 	}
