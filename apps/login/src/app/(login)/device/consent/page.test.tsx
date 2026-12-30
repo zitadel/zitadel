@@ -113,4 +113,19 @@ describe("device consent page", () => {
     expect(ConsentScreen).toHaveBeenCalledWith(expect.not.objectContaining({ loginName: expect.anything() }), undefined);
     expect(UserAvatar).toHaveBeenCalledWith(expect.objectContaining({ loginName: "user@example.com" }), undefined);
   });
+
+  test("lets the user switch to an account of any organization", async () => {
+    const { UserAvatar } = await import("@/components/user-avatar");
+
+    render(
+      await Page({
+        searchParams: Promise.resolve({ requestId: "device_ABCD-1234", sessionId: "session-1", organization: "org-1" }),
+      }),
+    );
+
+    expect(UserAvatar).toHaveBeenCalledWith(
+      expect.objectContaining({ showDropdown: true, searchParams: { requestId: "device_ABCD-1234" } }),
+      undefined,
+    );
+  });
 });
