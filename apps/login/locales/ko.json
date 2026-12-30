@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "현재 비밀번호가 올바르지 않습니다.",
         "couldNotChangePassword": "비밀번호를 변경할 수 없습니다",
-        "couldNotVerifyPassword": "비밀번호를 확인할 수 없습니다",
-        "unknownError": "알 수 없는 오류"
+        "couldNotVerifyPassword": "비밀번호를 확인할 수 없습니다"
       }
     },
     "complexity": {
@@ -401,6 +400,7 @@
   "signedin": {
     "title": "환영합니다, {user}님!",
     "description": "로그인되었습니다.",
+    "appDescription": "애플리케이션으로 자동으로 돌아갑니다. 돌아가지 않으면 아래 버튼을 클릭하세요. 이후에는 이 창을 닫아도 됩니다.",
     "continue": "계속",
     "error": {
       "title": "오류",
