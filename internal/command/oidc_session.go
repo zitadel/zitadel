@@ -262,7 +262,7 @@ func oidcSessionTokenIDsFromToken(token string) (oidcSessionID, refreshTokenID, 
 // if the OIDCSession cannot be retrieved by the provided token, is not active or if the token is already revoked,
 // then no error will be returned.
 // The only possible error (except db connection or other internal errors) occurs if a client tries to revoke a token,
-// which was not part of the audience.
+// which was neither in the audience nor the issuing client of a resource grant.
 func (c *Commands) RevokeOIDCSessionToken(ctx context.Context, token, clientID string) (err error) {
 	oidcSessionID, refreshTokenID, accessTokenID, err := oidcSessionTokenIDsFromToken(token)
 	if err != nil {

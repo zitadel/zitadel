@@ -51,7 +51,7 @@ func (o *OPStorage) GetClientByClientID(ctx context.Context, id string) (_ op.Cl
 	if err != nil {
 		return nil, err
 	}
-	return ClientFromBusiness(client, o.defaultLoginURL, o.defaultLoginURLV2), nil
+	return ClientFromBusiness(client, o.defaultLoginURL, o.defaultLoginURLV2, o.resources.clientScopes(op.IssuerFromContext(ctx), id)...), nil
 }
 
 func (o *OPStorage) GetKeyByIDAndClientID(context.Context, string, string) (*jose.JSONWebKey, error) {

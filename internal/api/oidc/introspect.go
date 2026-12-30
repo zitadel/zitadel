@@ -93,7 +93,7 @@ func (s *Server) Introspect(ctx context.Context, r *op.Request[op.IntrospectionR
 		}
 	}
 
-	if err = validateIntrospectionAudience(token.audience, client.clientID, client.projectID); err != nil {
+	if err = s.resources.introspection(op.IssuerFromContext(ctx), token.accessToken, client.clientID, client.projectID); err != nil {
 		return nil, err
 	}
 	userInfo, err := s.userInfo(
