@@ -5,7 +5,7 @@
     </span>
     <span class="right name">
       <span>{{ name }}</span>
-      <button (click)="changeName.emit()" mat-icon-button><i class="las la-pen"></i></button>
+      <button (click)="changeName.emit()" mat-icon-button [attr.aria-label]="'ACTIONS.EDIT' | translate"><i class="las la-pen"></i></button>
     </span>
   </div>
 
