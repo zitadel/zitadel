@@ -168,6 +168,11 @@ func (c *Commands) RemoveUserV2(ctx context.Context, userID, resourceOwner strin
 			logging.WithFields("usergrantid", grantID).WithError(err).Warn("could not cascade remove role on user grant")
 			continue
 		}
+		// ignoreNotFound returns a nil command when the grant is already gone.
+		// Appending it makes eventstore.Push dereference nil.
+		if removeEvent == nil {
+			continue
+		}
 		skipCascadeUniqueConstraints(ownerDeleteReady, removeEvent)
 		events = append(events, removeEvent)
 	}

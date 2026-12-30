@@ -15,6 +15,7 @@ import (
 	"github.com/zitadel/zitadel/internal/repository/group"
 	"github.com/zitadel/zitadel/internal/repository/org"
 	"github.com/zitadel/zitadel/internal/repository/user"
+	"github.com/zitadel/zitadel/internal/repository/usergrant"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
@@ -1421,6 +1422,165 @@ func TestCommandSide_RemoveUserV2(t *testing.T) {
 					"group1",
 					"group2",
 				},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "remove user, already removed grant is skipped",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(ctx,
+								userAgg,
+								"username",
+								"firstname",
+								"lastname",
+								"nickname",
+								"displayname",
+								language.German,
+								domain.GenderUnspecified,
+								"email@test.ch",
+								true,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								orgAgg,
+								true,
+								true,
+								true,
+							),
+						),
+					),
+					expectFilterOrganizationSettings("org1", false, false),
+					expectFilter(
+						eventFromEventPusher(
+							usergrant.NewUserGrantAddedEvent(context.Background(),
+								&usergrant.NewAggregate("grant-removed", "org1").Aggregate,
+								"user1",
+								"project1",
+								"",
+								[]string{"role"},
+							),
+						),
+						eventFromEventPusher(
+							usergrant.NewUserGrantRemovedEvent(context.Background(),
+								&usergrant.NewAggregate("grant-removed", "org1").Aggregate,
+								"user1",
+								"project1",
+								"",
+							),
+						),
+					),
+					expectPush(
+						user.NewUserRemovedEvent(ctx,
+							userAgg,
+							"username",
+							nil,
+							true,
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				userID:   "user1",
+				grantIDs: []string{"grant-removed"},
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org1",
+				},
+			},
+		},
+		{
+			name: "remove user, live grant cascaded and removed grant skipped",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							user.NewHumanAddedEvent(ctx,
+								userAgg,
+								"username",
+								"firstname",
+								"lastname",
+								"nickname",
+								"displayname",
+								language.German,
+								domain.GenderUnspecified,
+								"email@test.ch",
+								true,
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								orgAgg,
+								true,
+								true,
+								true,
+							),
+						),
+					),
+					expectFilterOrganizationSettings("org1", false, false),
+					expectFilter(
+						eventFromEventPusher(
+							usergrant.NewUserGrantAddedEvent(context.Background(),
+								&usergrant.NewAggregate("grant-removed", "org1").Aggregate,
+								"user1",
+								"project1",
+								"",
+								[]string{"role"},
+							),
+						),
+						eventFromEventPusher(
+							usergrant.NewUserGrantRemovedEvent(context.Background(),
+								&usergrant.NewAggregate("grant-removed", "org1").Aggregate,
+								"user1",
+								"project1",
+								"",
+							),
+						),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							usergrant.NewUserGrantAddedEvent(context.Background(),
+								&usergrant.NewAggregate("grant-live", "org1").Aggregate,
+								"user1",
+								"project1",
+								"",
+								[]string{"role"},
+							),
+						),
+					),
+					expectPush(
+						user.NewUserRemovedEvent(ctx,
+							userAgg,
+							"username",
+							nil,
+							true,
+						),
+						usergrant.NewUserGrantCascadeRemovedEvent(ctx,
+							&usergrant.NewAggregate("grant-live", "org1").Aggregate,
+							"user1",
+							"project1",
+							"",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+			},
+			args: args{
+				userID:   "user1",
+				grantIDs: []string{"grant-removed", "grant-live"},
 			},
 			res: res{
 				want: &domain.ObjectDetails{
