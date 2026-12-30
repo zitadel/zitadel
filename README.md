@@ -145,7 +145,7 @@ Explore the full [API reference](https://zitadel.com/docs/apis/introduction) —
 - [Custom branding](https://zitadel.com/docs/guides/manage/customize/branding) per organization
 
 **Deployment**
-- [PostgreSQL](https://zitadel.com/docs/self-hosting/manage/database#postgres) (≥ 14) · [Zero-downtime updates](https://zitadel.com/docs/concepts/architecture/solution#zero-downtime-updates) · [High scalability](https://zitadel.com/docs/self-hosting/manage/production)
+- [PostgreSQL](https://zitadel.com/docs/self-hosting/manage/database#postgres) (≥ 15) · [Zero-downtime updates](https://zitadel.com/docs/concepts/architecture/solution#zero-downtime-updates) · [High scalability](https://zitadel.com/docs/self-hosting/manage/production)
 
 Track upcoming features on our [roadmap](https://zitadel.com/roadmap) and follow our [changelog](https://zitadel.com/changelog) for recent updates.
 
