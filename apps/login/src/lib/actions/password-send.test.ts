@@ -93,7 +93,7 @@ describe("sendPassword", () => {
     const { headers } = await import("next/headers");
     const { getServiceConfig } = await import("@/lib/server/service-url");
     const { getSessionCookieByLoginName } = await import("@/lib/server/cookies");
-    const { getLoginSettings, listAuthenticationMethodTypes, searchUsers, getUserByID } =
+    const { getLoginSettings, getSession, listAuthenticationMethodTypes, searchUsers, getUserByID } =
       await import("@/lib/server/zitadel");
     const { createSessionAndUpdateCookie, setSessionAndUpdateCookie } = await import("@/lib/server/session-cookie");
     const { completeFlowOrGetUrl } = await import("@/lib/actions/flow");
@@ -114,6 +114,10 @@ describe("sendPassword", () => {
 
     mockHeaders.mockResolvedValue({});
     mockGetServiceConfig.mockReturnValue({ serviceConfig: { baseUrl: "https://api.example.com" } });
+    // the session of the cookie still belongs to the login name of the tests
+    vi.mocked(getSession).mockResolvedValue({
+      session: { id: "session-id", factors: { user: { id: "user123", loginName: "testuser" } } },
+    } as any);
   });
 
   test("should create session and verify password when no session exists", async () => {
