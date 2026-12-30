@@ -51,9 +51,7 @@ vi.mock("@/lib/server/cookies", () => ({
 }));
 
 vi.mock("@/lib/server/mail-request-proof", () => ({
-  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
-    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
-  ),
+  mailLinkRequestParams: vi.fn(async (requestId?: string) => (requestId ? "&mailId=MAIL-ID-12ch" : "")),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -944,7 +942,7 @@ describe("resetPassword", () => {
     expect(mockPasswordReset).not.toHaveBeenCalled();
   });
 
-  test("should add the URL-encoded request to the reset link", async () => {
+  test("should add the mail ID for the request to the reset link", async () => {
     mockSearchUsers.mockResolvedValue({
       result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
     });
@@ -956,15 +954,19 @@ describe("resetPassword", () => {
     expect(mockPasswordReset).toHaveBeenCalledWith(
       expect.objectContaining({
         urlTemplate: expect.stringMatching(
-          /\/password\/set\?code={{\.Code}}&userId={{\.UserID}}&organization={{\.OrgID}}&requestId=oidc_1%26code%3Dinjected&mailId=MAIL-ID-12ch$/,
+          /\/password\/set\?code={{\.Code}}&userId={{\.UserID}}&organization={{\.OrgID}}&mailId=MAIL-ID-12ch$/,
         ),
       }),
     );
+    const { mailLinkRequestParams } = await import("@/lib/server/mail-request-proof");
+    expect(mailLinkRequestParams).toHaveBeenLastCalledWith("oidc_1&code=injected");
   });
 
   test("should keep the reset link within the 200 characters the API accepts for a link template", async () => {
     vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
-    mockHeaders.mockResolvedValue({ get: vi.fn(() => "login.customer-company.example.com") });
+    mockHeaders.mockResolvedValue({
+      get: vi.fn(() => "login.identity-platform.eu-central-1.production.customer-company.example.com"),
+    });
     mockSearchUsers.mockResolvedValue({
       result: [{ userId: "user123", preferredLoginName: "user@example.com", type: { case: "human", value: {} } }],
     });
@@ -975,8 +977,10 @@ describe("resetPassword", () => {
     vi.unstubAllEnvs();
 
     const { urlTemplate } = mockPasswordReset.mock.calls[0][0];
-    expect(urlTemplate).toContain("login.customer-company.example.com/ui/v2/login/password/set?");
-    expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+    expect(urlTemplate).toContain(
+      "login.identity-platform.eu-central-1.production.customer-company.example.com/ui/v2/login/password/set?",
+    );
+    expect(urlTemplate).toContain("&mailId=MAIL-ID-12ch");
     expect(urlTemplate.length).toBeLessThanOrEqual(200);
   });
 

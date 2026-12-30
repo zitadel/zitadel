@@ -105,10 +105,10 @@ describe("mail-request-proof", () => {
       expect(setBrowserCookie).not.toHaveBeenCalled();
     });
 
-    test("adds the URL-encoded request and a short mail ID to the link, the proof stays in the browser", async () => {
+    test("adds only a short mail ID to the link, the request and the proof stay in the browser", async () => {
       const link = await mailLinkRequestParams("oidc_1&code=injected");
 
-      expect(link).toMatch(/^&requestId=oidc_1%26code%3Dinjected&mailId=[A-Za-z0-9_-]{12}$/);
+      expect(link).toMatch(/^&mailId=[A-Za-z0-9_-]{12}$/);
       expect(setBrowserCookie).toHaveBeenCalledWith(
         MAIL_REQUESTS_COOKIE,
         expect.any(String),
@@ -181,6 +181,35 @@ describe("mail-request-proof", () => {
       expect(await resolveMailLinkRequestId({ code, ...first })).toBe(REQUEST_ID);
     });
 
+    test("keeps the request each mail was sent for", async () => {
+      const first = await sendMail(REQUEST_ID);
+      const second = await sendMail("oidc_V2_456");
+
+      expect(await resolveMailLinkRequestId({ code, ...first })).toBe(REQUEST_ID);
+      expect(await resolveMailLinkRequestId({ code, ...second })).toBe("oidc_V2_456");
+    });
+
+    test("finds the request by the mail ID alone", async () => {
+      jar[MAIL_REQUESTS_COOKIE] = JSON.stringify([
+        [REQUEST_ID, MAIL_ID, createMailRequestProof("browser-1", REQUEST_ID, MAIL_ID)],
+      ]);
+
+      expect(await resolveMailLinkRequestId({ code, requestId: undefined, mailId: MAIL_ID })).toBe(REQUEST_ID);
+    });
+
+    test("drops the request of a mail link that carries an empty one", async () => {
+      const link = await sendMail(REQUEST_ID);
+
+      expect(await resolveMailLinkRequestId({ code, ...link, requestId: "" })).toBeUndefined();
+    });
+
+    // links sent by v4.23.2 carry the request as well
+    test("keeps the request of a mail link that also carries it", async () => {
+      const link = await sendMail(REQUEST_ID);
+
+      expect(await resolveMailLinkRequestId({ code, ...link, requestId: REQUEST_ID })).toBe(REQUEST_ID);
+    });
+
     test("drops the request of a mail that was asked for in another browser", async () => {
       useBrowser("attacker");
       const link = await sendMail(REQUEST_ID);
@@ -200,6 +229,7 @@ describe("mail-request-proof", () => {
 
       useBrowser("browser-1");
       expect(await resolveMailLinkRequestId({ code, ...attackerLink })).toBeUndefined();
+      expect(await resolveMailLinkRequestId({ code, ...attackerLink, requestId: REQUEST_ID })).toBeUndefined();
     });
 
     test("drops the request of a mail link without a mail ID", async () => {
@@ -252,8 +282,8 @@ describe("mail-request-proof", () => {
       expect(getBindingIdCookie).not.toHaveBeenCalled();
     });
 
-    test("has nothing to resolve without a request", async () => {
-      expect(await resolveMailLinkRequestId({ code, requestId: undefined, mailId: MAIL_ID })).toBeUndefined();
+    test("has nothing to resolve for a mail sent without a request", async () => {
+      expect(await resolveMailLinkRequestId({ code, requestId: undefined, mailId: undefined })).toBeUndefined();
     });
   });
 });

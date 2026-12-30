@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { getSessionCookieByLoginName } from "@/lib/server/cookies";
 import { getPublicHostWithProtocol } from "@/lib/server/host";
+import { mailLinkRequestParams } from "@/lib/server/mail-request-proof";
 import { createSessionAndUpdateCookie } from "@/lib/server/session-cookie";
 import {
   createInviteCode,
@@ -62,9 +63,7 @@ vi.mock("@/lib/server/host", () => ({
 }));
 
 vi.mock("@/lib/server/mail-request-proof", () => ({
-  mailLinkRequestParams: vi.fn(async (requestId?: string) =>
-    requestId ? `&requestId=${encodeURIComponent(requestId)}&mailId=MAIL-ID-12ch` : "",
-  ),
+  mailLinkRequestParams: vi.fn(async (requestId?: string) => (requestId ? "&mailId=MAIL-ID-12ch" : "")),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -294,7 +293,7 @@ describe("trySendVerification", () => {
     expect(mockSendEmailCode).not.toHaveBeenCalled();
   });
 
-  test("should include URL-encoded requestId in URL template", async () => {
+  test("should include the mail ID for the request in URL template", async () => {
     const result = await trySendVerification({
       userId: "user-1",
       isInvite: false,
@@ -306,27 +305,12 @@ describe("trySendVerification", () => {
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req-123&mailId=MAIL-ID-12ch",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&mailId=MAIL-ID-12ch",
     });
+    expect(mailLinkRequestParams).toHaveBeenLastCalledWith("req-123");
   });
 
-  test("should URL-encode special characters in requestId", async () => {
-    const result = await trySendVerification({
-      userId: "user-1",
-      isInvite: false,
-      requestId: "req&id=injected",
-    });
-
-    expect(result).toBe(true);
-    expect(mockSendEmailCode).toHaveBeenCalledWith({
-      serviceConfig: {},
-      userId: "user-1",
-      urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req%26id%3Dinjected&mailId=MAIL-ID-12ch",
-    });
-  });
-
-  test("should include invite=true and requestId for invite with requestId", async () => {
+  test("should include invite=true and the mail ID for invite with requestId", async () => {
     const result = await trySendVerification({
       userId: "user-1",
       isInvite: true,
@@ -338,8 +322,9 @@ describe("trySendVerification", () => {
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&requestId=req-456&mailId=MAIL-ID-12ch",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&mailId=MAIL-ID-12ch",
     });
+    expect(mailLinkRequestParams).toHaveBeenLastCalledWith("req-456");
   });
 
   test("should return false when sendEmailCode fails", async () => {
@@ -461,39 +446,45 @@ describe("resendVerification", () => {
     vi.unstubAllEnvs();
   });
 
-  test("adds the request to the verification link", async () => {
+  test("adds the mail ID for the request to the verification link", async () => {
     await resendVerification({ userId: "user-1", isInvite: false, requestId: "req-123" });
 
     expect(zitadelSendEmailCode).toHaveBeenCalledWith({
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&requestId=req-123&mailId=MAIL-ID-12ch",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&mailId=MAIL-ID-12ch",
     });
+    expect(mailLinkRequestParams).toHaveBeenLastCalledWith("req-123");
   });
 
-  test("adds the request to the invite link", async () => {
+  test("adds the mail ID for the request to the invite link", async () => {
     await resendVerification({ userId: "user-1", isInvite: true, requestId: "req-123" });
 
     expect(createInviteCode).toHaveBeenCalledWith({
       serviceConfig: {},
       userId: "user-1",
       urlTemplate:
-        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&requestId=req-123&mailId=MAIL-ID-12ch",
+        "https://example.com/ui/v2/login/verify?code={{.Code}}&userId={{.UserID}}&organization={{.OrgID}}&invite=true&mailId=MAIL-ID-12ch",
     });
+    expect(mailLinkRequestParams).toHaveBeenLastCalledWith("req-123");
   });
 
   test.each([false, true])(
     "keeps the link within the 200 characters the API accepts for a link template (invite: %s)",
     async (isInvite) => {
-      vi.mocked(getPublicHostWithProtocol).mockReturnValueOnce("https://login.customer-company.example.com");
+      vi.mocked(getPublicHostWithProtocol).mockReturnValueOnce(
+        "https://login.identity-platform.eu-central-1.production.customer-company.example.com",
+      );
 
       await resendVerification({ userId: "user-1", isInvite, requestId: "oidc_V2_329474821345098765" });
 
       const sender = isInvite ? createInviteCode : zitadelSendEmailCode;
       const { urlTemplate } = vi.mocked(sender).mock.calls[0][0];
-      expect(urlTemplate).toContain("https://login.customer-company.example.com/ui/v2/login/verify?");
-      expect(urlTemplate).toContain("&requestId=oidc_V2_329474821345098765&mailId=MAIL-ID-12ch");
+      expect(urlTemplate).toContain(
+        "https://login.identity-platform.eu-central-1.production.customer-company.example.com/ui/v2/login/verify?",
+      );
+      expect(urlTemplate).toContain("&mailId=MAIL-ID-12ch");
       expect(urlTemplate.length).toBeLessThanOrEqual(200);
     },
   );
