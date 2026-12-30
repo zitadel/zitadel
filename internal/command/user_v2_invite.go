@@ -139,6 +139,17 @@ func (c *Commands) VerifyInviteCodeSetPassword(ctx context.Context, userID, code
 		logging.WithFields("userID", userAgg.ID).OnError(err).Error("NewHumanInviteCheckFailedEvent push failed")
 		return nil, zerrors.ThrowInvalidArgument(err, "COMMAND-Wgn4q", "Errors.User.Code.Invalid")
 	}
+	// An invitation exists to get a user who has no credential yet to set one up.
+	// Once any primary auth method is established (through a v1 initialization
+	// code, an admin setting a password, an IDP link, a passkey, ...), an
+	// outstanding code must not be redeemable anymore, or whoever holds it could
+	// overwrite that credential. This mirrors CreateInviteCode / ResendInviteCode,
+	// which refuse to issue a code in the same state.
+	// Checked only after the code itself verified, so that it cannot be used to
+	// probe the auth methods of an arbitrary user ID.
+	if !wm.CreationAllowed() {
+		return nil, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Ks4mD", "Errors.User.AlreadyInitialised")
+	}
 	commands := []eventstore.Command{
 		user.NewHumanInviteCheckSucceededEvent(ctx, userAgg),
 		user.NewHumanEmailVerifiedEvent(ctx, userAgg),
