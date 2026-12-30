@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inicjalizacja użytkownika"
   Subject: "Inicjalizacja użytkownika"
   Greeting: "Witaj {{.DisplayName}},"
-  Text: "Ten użytkownik został utworzony w Zitadel. Aby się zalogować, użyj nazwy użytkownika {{.PreferredLoginName}}. Kliknij poniższy przycisk, aby zakończyć proces inicjalizacji. (Kod {{.Code}}) Jeśli nie wystąpiła prośba o ten e-mail, proszę go zignorować."
+  Text: "Ten użytkownik został utworzony w Zitadel. Aby się zalogować, użyj nazwy użytkownika {{.PreferredLoginName}}. Kliknij poniższy przycisk, aby zakończyć proces inicjalizacji.<br>(Kod <strong>{{.Code}}</strong>)<br>Jeśli nie wystąpiła prośba o ten e-mail, proszę go zignorować."
   ButtonText: "Zakończ inicjalizację"
 PasswordReset:
   Title: "Zitadel - Resetowanie hasła"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Weryfikacja adresu e-mail"
   Subject: "Weryfikacja adresu e-mail"
   Greeting: "Witaj {{.DisplayName}},"
-  Text: "Został dodany nowy adres e-mail. Użyj poniższego przycisku, aby zweryfikować swój adres e-mail. (Kod {{.Code}}) Jeśli nie dodałeś nowego adresu e-mail, proszę zignoruj ten e-mail."
+  Text: "Został dodany nowy adres e-mail. Użyj poniższego przycisku, aby zweryfikować swój adres e-mail.<br>(Kod <strong>{{.Code}}</strong>)<br>Jeśli nie dodałeś nowego adresu e-mail, proszę zignoruj ten e-mail."
   ButtonText: "Zweryfikuj adres e-mail"
 VerifyPhone:
   Title: "Zitadel - Weryfikacja numeru telefonu"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Zaproszenie do {{.ApplicationName}}"
   Subject: "Zaproszenie do {{.ApplicationName}}"
   Greeting: "Witaj {{.DisplayName}},"
-  Text: "Twój użytkownik został zaproszony do {{.ApplicationName}}. Kliknij poniższy przycisk, aby zakończyć proces zaproszenia. Jeśli nie zażądałeś tego e-maila, zignoruj go."
+  Text: "Twój użytkownik został zaproszony do {{.ApplicationName}}. Kliknij poniższy przycisk, aby zakończyć proces zaproszenia.<br>(Kod <strong>{{.Code}}</strong>)<br>Jeśli nie zażądałeś tego e-maila, zignoruj go."
   ButtonText: "Akceptuj zaproszenie"

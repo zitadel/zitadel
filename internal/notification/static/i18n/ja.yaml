@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "ユーザーの初期セットアップ"
   Subject: "ユーザーの初期セットアップ"
   Greeting: "こんにちは {{.DisplayName}} さん、"
-  Text: "このユーザーはZitadelで作成されました。ユーザー名 {{.PreferredLoginName}} を使用してログインします。以下のボタンから、初期セットアップを完了してください。（コード {{.Code}}）このメールの受信を希望していない場合は、無視してください。"
+  Text: "このユーザーはZitadelで作成されました。ユーザー名 {{.PreferredLoginName}} を使用してログインします。以下のボタンから、初期セットアップを完了してください。<br>（コード <strong>{{.Code}}</strong>）<br>このメールの受信を希望していない場合は、無視してください。"
   ButtonText: "初期セットアップを完了する"
 PasswordReset:
   Title: "Zitadel - パスワードをリセットします"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "メールアドレスの認証"
   Subject: "メールアドレスの認証"
   Greeting: "こんにちは {{.DisplayName}} さん、"
-  Text: "新しいメールアドレスが追加されました。以下のボタンから、メールアドレスを認証してください。（コード {{.Code}}）新しいメールアドレスを追加していない場合は、このメールを無視してください。"
+  Text: "新しいメールアドレスが追加されました。以下のボタンから、メールアドレスを認証してください。<br>（コード <strong>{{.Code}}</strong>）<br>新しいメールアドレスを追加していない場合は、このメールを無視してください。"
   ButtonText: "メールアドレスを認証"
 VerifyPhone:
   Title: "Zitadel - 電話番号の認証"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}}への招待"
   Subject: "{{.ApplicationName}}への招待"
   Greeting: "こんにちは {{.DisplayName}} さん、"
-  Text: "あなたのユーザーは{{.ApplicationName}}に招待されました。下のボタンをクリックして、招待プロセスを完了してください。このメールをリクエストしていない場合は、無視してください。"
+  Text: "あなたのユーザーは{{.ApplicationName}}に招待されました。下のボタンをクリックして、招待プロセスを完了してください。<br>（コード <strong>{{.Code}}</strong>）<br>このメールをリクエストしていない場合は、無視してください。"
   ButtonText: "招待を受け入れる"

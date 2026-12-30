@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "Inicializace uživatele"
   Subject: "Inicializace uživatele"
   Greeting: "Dobrý den, {{.DisplayName}},"
-  Text: "Tento uživatel byl vytvořen. Pro přihlášení použijte uživatelské jméno {{.PreferredLoginName}}. Prosím klikněte na tlačítko níže k dokončení procesu inicializace. (Kód {{.Code}}) Pokud jste o tento email nepožádali, prosím ignorujte ho."
+  Text: "Tento uživatel byl vytvořen. Pro přihlášení použijte uživatelské jméno {{.PreferredLoginName}}. Prosím klikněte na tlačítko níže k dokončení procesu inicializace.<br>(Kód <strong>{{.Code}}</strong>)<br>Pokud jste o tento email nepožádali, prosím ignorujte ho."
   ButtonText: "Dokončit inicializaci"
 PasswordReset:
   Title: "Reset hesla"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "Ověření emailu"
   Subject: "Ověření emailu"
   Greeting: "Dobrý den, {{.DisplayName}},"
-  Text: "Byl přidán nový email. Pro ověření vašeho emailu prosím použijte tlačítko níže. (Kód {{.Code}}) Pokud jste nepřidávali nový email, prosím ignorujte tento email."
+  Text: "Byl přidán nový email. Pro ověření vašeho emailu prosím použijte tlačítko níže.<br>(Kód <strong>{{.Code}}</strong>)<br>Pokud jste nepřidávali nový email, prosím ignorujte tento email."
   ButtonText: "Ověřit email"
 VerifyPhone:
   Title: "Ověření telefonu"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "Pozvánka do {{.ApplicationName}}"
   Subject: "Pozvánka do {{.ApplicationName}}"
   Greeting: "Dobrý den, {{.DisplayName}},"
-  Text: "Váš uživatel byl pozván do {{.ApplicationName}}. Klikněte prosím na tlačítko níže, abyste dokončili proces pozvání. Pokud jste o tento e-mail nepožádali, prosím, ignorujte ho."
+  Text: "Váš uživatel byl pozván do {{.ApplicationName}}. Klikněte prosím na tlačítko níže, abyste dokončili proces pozvání.<br>(Kód <strong>{{.Code}}</strong>)<br>Pokud jste o tento e-mail nepožádali, prosím, ignorujte ho."
   ButtonText: "Přijmout pozvání"

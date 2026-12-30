@@ -3,7 +3,7 @@ InitCode:
   PreHeader: "사용자 초기화"
   Subject: "사용자 초기화"
   Greeting: "안녕하세요, {{.DisplayName}}님,"
-  Text: "사용자가 생성되었습니다. 로그인하려면 사용자 이름 {{.PreferredLoginName}}을 사용하세요. 초기화 프로세스를 완료하려면 아래 버튼을 클릭하세요. (코드 {{.Code}}) 이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
+  Text: "사용자가 생성되었습니다. 로그인하려면 사용자 이름 {{.PreferredLoginName}}을 사용하세요. 초기화 프로세스를 완료하려면 아래 버튼을 클릭하세요.<br>(코드 <strong>{{.Code}}</strong>)<br>이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
   ButtonText: "초기화 완료"
 PasswordReset:
   Title: "비밀번호 재설정"
@@ -17,7 +17,7 @@ VerifyEmail:
   PreHeader: "이메일 인증"
   Subject: "이메일 인증"
   Greeting: "안녕하세요, {{.DisplayName}}님,"
-  Text: "새 이메일이 추가되었습니다. 이메일을 인증하려면 아래 버튼을 사용하세요. (코드 {{.Code}}) 새로운 이메일을 추가하지 않으셨다면 이 메일을 무시하세요."
+  Text: "새 이메일이 추가되었습니다. 이메일을 인증하려면 아래 버튼을 사용하세요.<br>(코드 <strong>{{.Code}}</strong>)<br>새로운 이메일을 추가하지 않으셨다면 이 메일을 무시하세요."
   ButtonText: "이메일 인증"
 VerifyPhone:
   Title: "전화번호 인증"
@@ -63,5 +63,5 @@ InviteUser:
   PreHeader: "{{.ApplicationName}} 초대"
   Subject: "{{.ApplicationName}} 초대"
   Greeting: "안녕하세요, {{.DisplayName}}님,"
-  Text: "{{.ApplicationName}}에 초대되었습니다. 초대 프로세스를 완료하려면 아래 버튼을 클릭하세요. 이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
+  Text: "{{.ApplicationName}}에 초대되었습니다. 초대 프로세스를 완료하려면 아래 버튼을 클릭하세요.<br>(코드 <strong>{{.Code}}</strong>)<br>이 메일을 요청하지 않으셨다면 무시하셔도 됩니다."
   ButtonText: "초대 수락"
