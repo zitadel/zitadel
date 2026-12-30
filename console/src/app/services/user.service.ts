@@ -14,6 +14,7 @@ import {
   GetUserByIDResponse,
   ListAuthenticationFactorsRequestSchema,
   ListAuthenticationFactorsResponse,
+  ListIDPLinksResponse,
   ListPasskeysRequestSchema,
   ListPasskeysResponse,
   ListUsersRequestSchema,
@@ -137,6 +138,11 @@ export class UserService {
 
   public getUserById(userId: string): Promise<GetUserByIDResponse> {
     return this.grpcService.userNew.getUserByID({ userId });
+  }
+
+  public listIDPLinks(userId: string): Promise<ListIDPLinksResponse> {
+    // Only the existence of a link matters to tell federated users from local ones.
+    return this.grpcService.userNew.listIDPLinks({ userId, query: { limit: 1 } });
   }
 
   public deactivateUser(userId: string): Promise<DeactivateUserResponse> {

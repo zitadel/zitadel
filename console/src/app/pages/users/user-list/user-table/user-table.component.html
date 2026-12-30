@@ -159,6 +159,41 @@
               }
             </td>
           </ng-container>
+          <ng-container matColumnDef="origin">
+            <th mat-header-cell *matHeaderCellDef>{{ 'USER.TABLE.ORIGIN' | translate }}</th>
+            <td mat-cell *matCellDef="let user" [routerLink]="user.userId ? ['/users', user.userId] : null">
+              @switch (userOrigin(user)) {
+                @case ('federated') {
+                  <span
+                    class="state neutral origin origin-federated"
+                    matTooltip="{{ 'USER.ORIGIN.FEDERATED_TOOLTIP' | translate }}"
+                    data-e2e="user-origin-federated"
+                  >
+                    <mat-icon class="origin-icon">link</mat-icon>
+                    {{ 'USER.ORIGIN.FEDERATED' | translate }}
+                  </span>
+                }
+                @case ('local') {
+                  <span
+                    class="state origin origin-local"
+                    matTooltip="{{ 'USER.ORIGIN.LOCAL_TOOLTIP' | translate }}"
+                    data-e2e="user-origin-local"
+                  >
+                    <mat-icon class="origin-icon">person</mat-icon>
+                    {{ 'USER.ORIGIN.LOCAL' | translate }}
+                  </span>
+                }
+                @default {
+                  <span
+                    class="origin origin-unknown"
+                    matTooltip="{{ 'USER.ORIGIN.UNKNOWN' | translate }}"
+                    [attr.aria-label]="'USER.ORIGIN.UNKNOWN' | translate"
+                    >—</span
+                  >
+                }
+              }
+            </td>
+          </ng-container>
           <ng-container matColumnDef="username">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>
               {{ 'USER.PROFILE.USERNAME' | translate }}
