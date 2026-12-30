@@ -340,6 +340,22 @@ export function getAuthMethodFromPartialConfig(config: {
       OIDCAuthMethodType.OIDC_AUTH_METHOD_TYPE_PRIVATE_KEY_JWT,
     ]);
 
+    const pkjwtWithExchange = JSON.stringify([
+      [OIDCResponseType.OIDC_RESPONSE_TYPE_CODE],
+      [OIDCGrantType.OIDC_GRANT_TYPE_AUTHORIZATION_CODE, OIDCGrantType.OIDC_GRANT_TYPE_TOKEN_EXCHANGE].sort(),
+      OIDCAuthMethodType.OIDC_AUTH_METHOD_TYPE_PRIVATE_KEY_JWT,
+    ]);
+
+    const pkjwtWithRefreshAndExchange = JSON.stringify([
+      [OIDCResponseType.OIDC_RESPONSE_TYPE_CODE],
+      [
+        OIDCGrantType.OIDC_GRANT_TYPE_AUTHORIZATION_CODE,
+        OIDCGrantType.OIDC_GRANT_TYPE_REFRESH_TOKEN,
+        OIDCGrantType.OIDC_GRANT_TYPE_TOKEN_EXCHANGE,
+      ].sort(),
+      OIDCAuthMethodType.OIDC_AUTH_METHOD_TYPE_PRIVATE_KEY_JWT,
+    ]);
+
     const implicit = JSON.stringify([
       [OIDCResponseType.OIDC_RESPONSE_TYPE_ID_TOKEN_TOKEN],
       [OIDCGrantType.OIDC_GRANT_TYPE_IMPLICIT],
@@ -388,6 +404,10 @@ export function getAuthMethodFromPartialConfig(config: {
       case pkjwt:
         return PK_JWT_METHOD.key;
       case pkjwtWithRefresh:
+        return PK_JWT_METHOD.key;
+      case pkjwtWithExchange:
+        return PK_JWT_METHOD.key;
+      case pkjwtWithRefreshAndExchange:
         return PK_JWT_METHOD.key;
 
       case implicit:
