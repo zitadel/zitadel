@@ -31,6 +31,7 @@ const (
 	EndpointInitPassword                  = "/password/init"
 	EndpointChangePassword                = "/password/change"
 	EndpointPasswordReset                 = "/password/reset"
+	EndpointPasswordResetDone             = "/password/reset/done"
 	EndpointInitUser                      = "/user/init"
 	EndpointInviteUser                    = "/user/invite"
 	EndpointMFAVerify                     = "/mfa/verify"
@@ -96,6 +97,7 @@ func CreateRouter(login *Login, interceptors ...mux.MiddlewareFunc) *mux.Router 
 	router.HandleFunc(EndpointInitPassword, login.handleInitPassword).Methods(http.MethodGet)
 	router.HandleFunc(EndpointInitPassword, login.handleInitPasswordCheck).Methods(http.MethodPost)
 	router.HandleFunc(EndpointPasswordReset, login.handlePasswordReset).Methods(http.MethodGet)
+	router.HandleFunc(EndpointPasswordResetDone, login.handlePasswordResetDone).Methods(http.MethodGet)
 	router.HandleFunc(EndpointInitUser, login.handleInitUser).Methods(http.MethodGet)
 	router.HandleFunc(EndpointInitUser, login.handleInitUserCheck).Methods(http.MethodPost)
 	router.HandleFunc(EndpointInviteUser, login.handleInviteUser).Methods(http.MethodGet)
