@@ -1,6 +1,7 @@
 import { DynamicTheme } from "@/components/dynamic-theme";
 import { SetRegisterPasswordForm } from "@/components/set-register-password-form";
 import { Translated } from "@/components/translated";
+import { getRegistrationState } from "@/lib/server/registration-state";
 import { getServiceConfig } from "@/lib/server/service-url";
 import {
   getBrandingSettings,
@@ -12,10 +13,11 @@ import {
 import { Organization } from "@zitadel/proto/zitadel/org/v2/org_pb";
 import { headers } from "next/headers";
 
-export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
-  const searchParams = await props.searchParams;
+export default async function Page() {
+  const registrationState = await getRegistrationState();
 
-  let { firstname, lastname, email, organization, requestId } = searchParams;
+  let organization = registrationState?.organization;
+  const email = registrationState?.email;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
@@ -27,7 +29,11 @@ export default async function Page(props: { searchParams: Promise<Record<string 
     }
   }
 
-  const missingData = !firstname || !lastname || !email || !organization;
+  const missingData =
+    !registrationState?.email ||
+    !registrationState.firstName ||
+    !registrationState.lastName ||
+    !registrationState.organization;
 
   const legal = await getLegalAndSupportSettings({ serviceConfig, organization });
   const passwordComplexitySettings = await getPasswordComplexitySettings({ serviceConfig, organization });
@@ -63,12 +69,8 @@ export default async function Page(props: { searchParams: Promise<Record<string 
         {legal && passwordComplexitySettings && (
           <SetRegisterPasswordForm
             passwordComplexitySettings={passwordComplexitySettings}
-            email={email}
-            firstname={firstname}
-            lastname={lastname}
-            organization={organization as string} // organization is guaranteed to be a string here otherwise we would have returned earlier
-            requestId={requestId}
-          ></SetRegisterPasswordForm>
+            email={email ?? ""}
+          />
         )}
       </div>
     </DynamicTheme>

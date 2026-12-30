@@ -3,6 +3,7 @@ import { DynamicTheme } from "@/components/dynamic-theme";
 import { RegisterForm } from "@/components/register-form";
 import { SignInWithIdp } from "@/components/sign-in-with-idp";
 import { Translated } from "@/components/translated";
+import { getRegistrationState } from "@/lib/server/registration-state";
 import { getServiceConfig } from "@/lib/server/service-url";
 import {
   getActiveIdentityProviders,
@@ -24,8 +25,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
   const searchParams = await props.searchParams;
+  const registrationState = await getRegistrationState();
 
-  let { firstname, lastname, email, organization, requestId } = searchParams;
+  let { organization, requestId } = searchParams;
+
+  organization = registrationState?.organization ?? organization;
+  requestId = registrationState?.requestId ?? requestId;
+
+  const firstname = registrationState?.firstName;
+  const lastname = registrationState?.lastName;
+  const email = registrationState?.email;
 
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
@@ -46,7 +55,7 @@ export default async function Page(props: { searchParams: Promise<Record<string 
 
   const identityProviders = await getActiveIdentityProviders({ serviceConfig, orgId: organization }).then((resp) => {
     return resp.identityProviders.filter((idp) => {
-      return idp.options?.isAutoCreation || idp.options?.isCreationAllowed; // check if IDP allows to create account automatically or manual creation is allowed
+      return idp.options?.isAutoCreation || idp.options?.isCreationAllowed;
     });
   });
 
@@ -110,17 +119,15 @@ export default async function Page(props: { searchParams: Promise<Record<string 
             email={email}
             requestId={requestId}
             loginSettings={loginSettings}
-          ></RegisterForm>
+          />
         )}
 
         {loginSettings?.allowExternalIdp && !!identityProviders.length && (
-          <>
-            <SignInWithIdp
-              identityProviders={identityProviders}
-              requestId={requestId}
-              organization={organization}
-            ></SignInWithIdp>
-          </>
+          <SignInWithIdp
+            identityProviders={identityProviders}
+            requestId={requestId}
+            organization={organization}
+          />
         )}
       </div>
     </DynamicTheme>

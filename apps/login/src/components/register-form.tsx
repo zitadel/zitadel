@@ -1,6 +1,6 @@
 "use client";
 
-import { registerUser } from "@/lib/actions/register";
+import { registerUser, saveRegistrationState } from "@/lib/actions/register";
 import { handleServerActionResponse } from "@/lib/client-utils";
 import { useSettledAction } from "@/lib/settled-action";
 import { LegalAndSupportSettings } from "@zitadel/proto/zitadel/settings/v2/legal_settings_pb";
@@ -73,8 +73,8 @@ export function RegisterForm({
           email: values.email,
           firstName: values.firstname,
           lastName: values.lastname,
-          organization: organization,
-          requestId: requestId,
+          organization,
+          requestId,
         }),
       );
 
@@ -89,22 +89,31 @@ export function RegisterForm({
   }
 
   async function submitAndContinue(value: Inputs, withPassword: boolean = false) {
-    const registerParams: any = value;
-
-    if (organization) {
-      registerParams.organization = organization;
-    }
-
-    if (requestId) {
-      registerParams.requestId = requestId;
-    }
-
-    // redirect user to /register/password if password is chosen
     if (withPassword) {
-      return router.push(`/register/password?` + new URLSearchParams(registerParams));
-    } else {
-      return submitAndRegister(value);
+      setLoading(true);
+
+      try {
+        await runAction(() =>
+          saveRegistrationState({
+            email: value.email,
+            firstName: value.firstname,
+            lastName: value.lastname,
+            organization,
+            requestId,
+          }),
+        );
+
+        router.push("/register/password");
+      } catch {
+        setError(t("errors.couldNotRegisterUser"));
+      } finally {
+        setLoading(false);
+      }
+
+      return;
     }
+
+    return submitAndRegister(value);
   }
 
   const { errors } = formState;

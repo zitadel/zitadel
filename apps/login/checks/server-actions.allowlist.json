@@ -38,7 +38,8 @@
   ],
   "src/lib/actions/register.ts": [
     "registerUser",
-    "registerUserAndLinkToIDP"
+    "registerUserAndLinkToIDP",
+    "saveRegistrationState"
   ],
   "src/lib/actions/session.ts": [
     "clearSession",
