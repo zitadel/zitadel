@@ -160,6 +160,50 @@ describe("OTP SMS resend cooldown timestamp", () => {
     expect(writtenSessionCookie()).not.toHaveProperty("otpSmsSentTs");
   });
 
+  test("setSessionAndUpdateCookie records when an OTP e-mail was requested, without touching the SMS timestamp", async () => {
+    await setSessionAndUpdateCookie({
+      recentCookie: { ...recentCookie, otpSmsSentTs: "999000" },
+      challenges: create(RequestChallengesSchema, { otpEmail: {} }),
+      lifetime: {} as any,
+    });
+
+    expect(writtenSessionCookie().otpEmailSentTs).toBe("1000000");
+    expect(writtenSessionCookie().otpSmsSentTs).toBe("999000");
+  });
+
+  test("setSessionAndUpdateCookie keeps the e-mail timestamp on updates without an OTP e-mail challenge", async () => {
+    await setSessionAndUpdateCookie({
+      recentCookie: { ...recentCookie, otpEmailSentTs: "999000" },
+      lifetime: {} as any,
+    });
+
+    expect(writtenSessionCookie().otpEmailSentTs).toBe("999000");
+    expect(writtenSessionCookie()).not.toHaveProperty("otpSmsSentTs");
+  });
+
+  test("setSessionAndUpdateCookie drops the e-mail timestamp once the e-mail code was verified", async () => {
+    await setSessionAndUpdateCookie({
+      recentCookie: { ...recentCookie, otpSmsSentTs: "998000", otpEmailSentTs: "999000" },
+      checks: { otpEmail: { code: "123456" } } as any,
+      lifetime: {} as any,
+    });
+
+    expect(writtenSessionCookie()).not.toHaveProperty("otpEmailSentTs");
+    expect(writtenSessionCookie().otpSmsSentTs).toBe("998000");
+  });
+
+  test("setSessionAndUpdateCookie keeps the e-mail timestamp when the code check is rejected", async () => {
+    vi.mocked(setSession).mockRejectedValue(new Error("invalid code"));
+
+    await setSessionAndUpdateCookie({
+      recentCookie: { ...recentCookie, otpEmailSentTs: "999000" },
+      checks: { otpEmail: { code: "000000" } } as any,
+      lifetime: {} as any,
+    }).catch(() => undefined);
+
+    expect(updateSessionCookie).not.toHaveBeenCalled();
+  });
+
   test("setSessionAndUpdateCookie reports a failure after the session was updated as SessionUpdatedError", async () => {
     vi.mocked(getSession).mockRejectedValue(new Error("not found"));
 
