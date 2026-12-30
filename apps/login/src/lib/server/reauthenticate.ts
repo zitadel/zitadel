@@ -1,7 +1,7 @@
 import "server-only";
 
 import { sendLoginname } from "@/lib/actions/loginname";
-import { getPendingPasswordChange } from "@/lib/server/session";
+import { getPendingPasswordChange, getPendingSecondFactor } from "@/lib/server/session";
 import { ServiceConfig } from "@/lib/server/zitadel";
 import { timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
@@ -18,6 +18,14 @@ export async function reauthenticate(
 ): Promise<{ redirect: string } | { samlData: { url: string; fields: Record<string, string> } } | undefined> {
   if (!session.factors?.user) {
     return undefined;
+  }
+
+  // Continue on this session if only its second factor is missing. Going through the login name would
+  // create a new session that replaces it, and the first factor the user already verified would be lost.
+  // This comes before the password change, which is only asked for after the second factor.
+  const secondFactor = await getPendingSecondFactor({ serviceConfig, session, requestId });
+  if (secondFactor) {
+    return secondFactor;
   }
 
   // A session that must not complete a flow because of a pending password change (see
