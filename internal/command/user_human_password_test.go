@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/zitadel/passwap"
 	"go.uber.org/mock/gomock"
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/text/language"
 
 	"github.com/zitadel/zitadel/internal/crypto"
@@ -2666,6 +2667,11 @@ func Test_convertPasswapErr(t *testing.T) {
 			name:    "no change",
 			args:    args{passwap.ErrPasswordNoChange},
 			wantErr: zerrors.ThrowPreconditionFailed(passwap.ErrPasswordNoChange, "COMMAND-Aesh5", "Errors.User.Password.NotChanged"),
+		},
+		{
+			name:    "password too long",
+			args:    args{bcrypt.ErrPasswordTooLong},
+			wantErr: zerrors.ThrowInvalidArgument(bcrypt.ErrPasswordTooLong, "COMMAND-Fk3t9", "Errors.User.Password.TooLong"),
 		},
 		{
 			name:    "other",

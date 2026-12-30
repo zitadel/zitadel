@@ -8,6 +8,7 @@ import (
 
 	"github.com/zitadel/logging"
 	"github.com/zitadel/passwap"
+	"golang.org/x/crypto/bcrypt"
 
 	commandErrors "github.com/zitadel/zitadel/internal/command/errors"
 	"github.com/zitadel/zitadel/internal/crypto"
@@ -25,6 +26,9 @@ var (
 	}
 	ErrPasswordUnchanged = func(err error) error {
 		return zerrors.ThrowPreconditionFailed(err, "COMMAND-Aesh5", "Errors.User.Password.NotChanged")
+	}
+	ErrPasswordTooLong = func(err error) error {
+		return zerrors.ThrowInvalidArgument(err, "COMMAND-Fk3t9", "Errors.User.Password.TooLong")
 	}
 )
 
@@ -505,6 +509,9 @@ func convertPasswapErr(err error) error {
 	}
 	if errors.Is(err, passwap.ErrPasswordNoChange) {
 		return ErrPasswordUnchanged(err)
+	}
+	if errors.Is(err, bcrypt.ErrPasswordTooLong) {
+		return ErrPasswordTooLong(err)
 	}
 	return zerrors.ThrowInternal(err, "COMMAND-CahN2", "Errors.Internal")
 }
