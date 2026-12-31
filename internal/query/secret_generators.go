@@ -12,6 +12,7 @@ import (
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
+	"github.com/zitadel/zitadel/internal/eventstore/handler/v2"
 	"github.com/zitadel/zitadel/internal/query/projection"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
 	"github.com/zitadel/zitadel/internal/zerrors"
@@ -106,7 +107,7 @@ func (q *Queries) InitEncryptionGenerator(ctx context.Context, generatorType dom
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
-	generatorConfig, err := q.SecretGeneratorByType(ctx, generatorType)
+	generatorConfig, err := q.SecretGeneratorByType(ctx, false, generatorType)
 	if err != nil {
 		return nil, err
 	}
@@ -121,10 +122,16 @@ func (q *Queries) InitEncryptionGenerator(ctx context.Context, generatorType dom
 	return crypto.NewEncryptionGenerator(cryptoConfig, algorithm), nil
 }
 
-func (q *Queries) SecretGeneratorByType(ctx context.Context, generatorType domain.SecretGeneratorType) (generator *SecretGenerator, err error) {
+func (q *Queries) SecretGeneratorByType(ctx context.Context, shouldTriggerBulk bool, generatorType domain.SecretGeneratorType) (generator *SecretGenerator, err error) {
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
+	if shouldTriggerBulk {
+		_, traceSpan := tracing.NewNamedSpan(ctx, "TriggerSecretGeneratorProjection")
+		ctx, err = projection.SecretGeneratorProjection.Trigger(ctx, handler.WithAwaitRunning())
+		logging.OnError(err).Debug("trigger failed")
+		traceSpan.EndWithError(err)
+	}
 	instanceID := authz.GetInstance(ctx).InstanceID()
 	stmt, scan := prepareSecretGeneratorQuery()
 	query, args, err := stmt.Where(sq.Eq{
