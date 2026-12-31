@@ -88,26 +88,30 @@ export async function getIframeOrigins(
 
 async function fetchIframeOrigins(baseUrl: string, instanceHost?: string, publicHost?: string): Promise<string[] | null> {
   const token = await resolveAuthToken();
-  const reqHeaders: Record<string, string> = {
+  // Use Headers so header names are matched case-insensitively, like the
+  // Headers object used by createServerTransport. A plain object would keep
+  // e.g. "x-zitadel-public-host" and "X-Zitadel-Public-Host" as two keys and
+  // fetch would join them into a single comma-separated value.
+  const reqHeaders = new Headers({
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
-  };
+  });
 
   // Apply instance/public host headers — same pattern as createServerTransport
   if (instanceHost) {
-    reqHeaders["x-zitadel-instance-host"] = instanceHost;
+    reqHeaders.set("x-zitadel-instance-host", instanceHost);
   }
   if (publicHost) {
-    reqHeaders["x-zitadel-public-host"] = publicHost;
+    reqHeaders.set("x-zitadel-public-host", publicHost);
   }
 
   // Apply custom headers from environment
   applyCustomHeaders({
     set: (key, value) => {
-      reqHeaders[key] = value;
+      reqHeaders.set(key, value);
     },
     remove: (key) => {
-      delete reqHeaders[key];
+      reqHeaders.delete(key);
     },
   });
 
