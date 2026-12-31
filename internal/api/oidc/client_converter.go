@@ -268,7 +268,7 @@ func isScopeAllowed(scope string, allowedScopes ...string) bool {
 	if scope == ScopeResourceOwner {
 		return true
 	}
-	if scope == ScopeProjectsRoles {
+	if scope == ScopeProjectsRoles || scope == ScopeProjectRolesFlat {
 		return true
 	}
 	if scope == ScopeCustomUserGroups || scope == ScopeUserGroups {

@@ -256,6 +256,96 @@ func Test_validateTokenExchangeScopes(t *testing.T) {
 			nil, actorScopes, false)
 		require.Error(t, err)
 	})
+
+	// a client whose project has the role keys used by the flat roles cases
+	flatClient := &Client{allowedScopes: []string{
+		ScopeProjectRolePrefix + "viewer",
+		ScopeProjectRolePrefix + "admin",
+		ScopeProjectRolePrefix + "TOKEN_EXCHANGE_IMPERSONATOR",
+	}}
+
+	t.Run("exchange: flat roles scope keeps subject role scopes", func(t *testing.T) {
+		roleViewer := ScopeProjectRolePrefix + "viewer"
+		subjectScopes := []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer}
+		got, err := validateTokenExchangeScopes(flatClient,
+			[]string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+			subjectScopes, subjectScopes, false)
+		require.NoError(t, err)
+		assert.Equal(t, []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer}, got)
+	})
+
+	t.Run("exchange: flat roles scope with narrower role scopes allowed", func(t *testing.T) {
+		roleViewer := ScopeProjectRolePrefix + "viewer"
+		roleAdmin := ScopeProjectRolePrefix + "admin"
+		subjectScopes := []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer, roleAdmin}
+		got, err := validateTokenExchangeScopes(flatClient,
+			[]string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer},
+			subjectScopes, subjectScopes, false)
+		require.NoError(t, err)
+		assert.Equal(t, []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer}, got)
+	})
+
+	t.Run("exchange: flat roles scope with role scope outside subject rejected", func(t *testing.T) {
+		subjectScopes := []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, ScopeProjectRolePrefix + "viewer"}
+		_, err := validateTokenExchangeScopes(flatClient,
+			[]string{oidc.ScopeOpenID, ScopeProjectRolesFlat, ScopeProjectRolePrefix + "admin"},
+			subjectScopes, subjectScopes, false)
+		require.Error(t, err)
+	})
+
+	t.Run("impersonation: flat roles scope keeps actor role scopes", func(t *testing.T) {
+		// own scopes: other cases share actorScopes, which op.ValidateAuthReqScopes may modify in place
+		scopes := []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, ScopeProjectRolePrefix + "TOKEN_EXCHANGE_IMPERSONATOR"}
+		got, err := validateTokenExchangeScopes(flatClient,
+			[]string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+			nil, scopes, true)
+		require.NoError(t, err)
+		assert.Equal(t, []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, ScopeProjectRolePrefix + "TOKEN_EXCHANGE_IMPERSONATOR"}, got)
+	})
+}
+
+func Test_keepRoleScopesForFlatRoles(t *testing.T) {
+	roleViewer := ScopeProjectRolePrefix + "viewer"
+	roleAdmin := ScopeProjectRolePrefix + "admin"
+	tests := []struct {
+		name      string
+		requested []string
+		ceiling   []string
+		want      []string
+	}{
+		{
+			name:      "no flat roles scope",
+			requested: []string{oidc.ScopeOpenID},
+			ceiling:   []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer},
+			want:      []string{oidc.ScopeOpenID},
+		},
+		{
+			name:      "ceiling without role scopes",
+			requested: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+			ceiling:   []string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+			want:      []string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+		},
+		{
+			name:      "role scopes dropped, kept from ceiling",
+			requested: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat},
+			ceiling:   []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer, roleAdmin, ScopeProjectsRoles},
+			want:      []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer, roleAdmin},
+		},
+		{
+			name:      "narrower role scopes requested",
+			requested: []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer},
+			ceiling:   []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer, roleAdmin},
+			want:      []string{oidc.ScopeOpenID, ScopeProjectRolesFlat, roleViewer},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requested := slices.Clone(tt.requested)
+			got := keepRoleScopesForFlatRoles(requested, tt.ceiling)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.requested, requested, "requested scopes must not be modified")
+		})
+	}
 }
 
 func Test_isTokenExchangeAuthorizationScope(t *testing.T) {
@@ -267,6 +357,7 @@ func Test_isTokenExchangeAuthorizationScope(t *testing.T) {
 		{oidc.ScopeEmail, false},
 		{oidc.ScopeOfflineAccess, true},
 		{ScopeProjectsRoles, true},
+		{ScopeProjectRolesFlat, true},
 		{ScopeProjectRolePrefix + "admin", true},
 		{domain.ProjectIDScope + "proj" + domain.AudSuffix, true},
 		{domain.OrgRoleIDScope + "388047065096336384", false},
@@ -289,6 +380,7 @@ func Test_isTokenExchangeRestrictionScope(t *testing.T) {
 		{oidc.ScopeOpenID, false},
 		{oidc.ScopeOfflineAccess, false},
 		{ScopeProjectsRoles, false},
+		{ScopeProjectRolesFlat, false},
 		{domain.OrgIDScope + "388047065096336384", false},
 		{ScopeProjectRolePrefix + "admin", false},
 	}

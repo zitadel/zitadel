@@ -119,6 +119,7 @@ func TestServer_UserInfo(t *testing.T) {
 				assertUserinfo,
 				func(t *testing.T, ui *oidc.UserInfo) {
 					assertProjectRoleClaims(t, projectID, ui.Claims, true, []string{roleFoo}, []string{Instance.DefaultOrg.Id})
+					assert.NotContains(t, ui.Claims, oidc_api.ClaimProjectRolesFlat)
 				},
 			},
 		},
@@ -132,6 +133,37 @@ func TestServer_UserInfo(t *testing.T) {
 			assertions: []func(*testing.T, *oidc.UserInfo){
 				assertUserinfo,
 				func(t *testing.T, ui *oidc.UserInfo) {
+					assertProjectRoleClaims(t, projectID, ui.Claims, true, []string{roleFoo}, []string{Instance.DefaultOrg.Id})
+				},
+			},
+		},
+		{
+			name:    "flat project roles scope",
+			prepare: getTokens,
+			scope: []string{oidc.ScopeProfile, oidc.ScopeOpenID, oidc.ScopeEmail, oidc.ScopeOfflineAccess,
+				oidc_api.ScopeProjectRolesFlat,
+			},
+			assertions: []func(*testing.T, *oidc.UserInfo){
+				assertUserinfo,
+				func(t *testing.T, ui *oidc.UserInfo) {
+					// sorted array of role keys, without the map-shaped claims
+					assert.Equal(t, []any{roleBar, roleFoo}, ui.Claims[oidc_api.ClaimProjectRolesFlat])
+					assert.NotContains(t, ui.Claims, oidc_api.ClaimProjectRoles)
+					assert.NotContains(t, ui.Claims, fmt.Sprintf(oidc_api.ClaimProjectRolesFormat, projectID))
+				},
+			},
+		},
+		{
+			name:    "flat project roles and project role scope",
+			prepare: getTokens,
+			scope: []string{oidc.ScopeProfile, oidc.ScopeOpenID, oidc.ScopeEmail, oidc.ScopeOfflineAccess,
+				oidc_api.ScopeProjectRolesFlat,
+				oidc_api.ScopeProjectRolePrefix + roleFoo,
+			},
+			assertions: []func(*testing.T, *oidc.UserInfo){
+				assertUserinfo,
+				func(t *testing.T, ui *oidc.UserInfo) {
+					assert.Equal(t, []any{roleFoo}, ui.Claims[oidc_api.ClaimProjectRolesFlat])
 					assertProjectRoleClaims(t, projectID, ui.Claims, true, []string{roleFoo}, []string{Instance.DefaultOrg.Id})
 				},
 			},
@@ -308,6 +340,64 @@ func TestServer_UserInfo_Issue6662(t *testing.T) {
 	userinfo, err := rp.Userinfo[*oidc.UserInfo](CTX, tokens.AccessToken, tokens.TokenType, user.GetUserId(), provider)
 	require.NoError(t, err)
 	assertProjectRoleClaims(t, projectID, userinfo.Claims, false, []string{roleFoo}, []string{Instance.DefaultOrg.Id})
+}
+
+// TestServer_UserInfo_FlatRoles_ClientCredentials tests the [oidc_api.ScopeProjectRolesFlat] scope
+// for a client which does not belong to a project.
+// The project is then taken from a single project audience scope.
+func TestServer_UserInfo_FlatRoles_ClientCredentials(t *testing.T) {
+	const (
+		roleFoo = "foo"
+		roleBar = "bar"
+	)
+
+	projectID := Instance.CreateProject(CTX, t, "", integration.ProjectName(), false, false).GetId()
+	otherProjectID := Instance.CreateProject(CTX, t, "", integration.ProjectName(), false, false).GetId()
+	user, _, clientID, clientSecret, err := Instance.CreateOIDCCredentialsClient(CTX)
+	require.NoError(t, err)
+	addProjectRolesGrants(t, user.GetUserId(), projectID, roleFoo, roleBar)
+	addProjectRolesGrants(t, user.GetUserId(), otherProjectID, roleFoo)
+
+	tests := []struct {
+		name  string
+		scope []string
+		want  any
+	}{
+		{
+			name: "single project audience",
+			scope: []string{oidc.ScopeOpenID, oidc_api.ScopeProjectRolesFlat,
+				domain.ProjectIDScope + projectID + domain.AudSuffix,
+			},
+			want: []any{roleBar, roleFoo},
+		},
+		{
+			name:  "no project audience, claim omitted",
+			scope: []string{oidc.ScopeOpenID, oidc_api.ScopeProjectRolesFlat},
+		},
+		{
+			name: "multiple project audiences, claim omitted",
+			scope: []string{oidc.ScopeOpenID, oidc_api.ScopeProjectRolesFlat,
+				domain.ProjectIDScope + projectID + domain.AudSuffix,
+				domain.ProjectIDScope + otherProjectID + domain.AudSuffix,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			provider, err := rp.NewRelyingPartyOIDC(CTX, Instance.OIDCIssuer(), clientID, clientSecret, redirectURI, tt.scope)
+			require.NoError(t, err)
+			tokens, err := rp.ClientCredentials(CTX, provider, nil)
+			require.NoError(t, err)
+
+			userinfo, err := rp.Userinfo[*oidc.UserInfo](CTX, tokens.AccessToken, tokens.TokenType, user.GetUserId(), provider)
+			require.NoError(t, err)
+			if tt.want == nil {
+				assert.NotContains(t, userinfo.Claims, oidc_api.ClaimProjectRolesFlat)
+				return
+			}
+			assert.Equal(t, tt.want, userinfo.Claims[oidc_api.ClaimProjectRolesFlat])
+		})
+	}
 }
 
 func addProjectRolesGrants(t *testing.T, userID, projectID string, roles ...string) {
