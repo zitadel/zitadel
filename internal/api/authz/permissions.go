@@ -46,11 +46,11 @@ func getUserPermissions(ctx context.Context, resolver MembershipsResolver, requi
 	}
 	if len(memberships) == 0 {
 		memberships, err = resolver.SearchMyMemberships(ctx, orgID, true)
-		if len(memberships) == 0 {
-			return nil, nil, zerrors.ThrowNotFound(nil, "AUTHZ-cdgFk", "membership not found")
-		}
 		if err != nil {
 			return nil, nil, err
+		}
+		if len(memberships) == 0 {
+			return nil, nil, zerrors.ThrowNotFound(nil, "AUTHZ-cdgFk", "membership not found")
 		}
 	}
 	requestedPermissions, allPermissions = mapMembershipsToPermissions(requiredPerm, memberships, roleMappings)
