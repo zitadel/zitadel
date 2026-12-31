@@ -117,6 +117,21 @@ func Test_GetUserPermissions(t *testing.T) {
 			},
 			result: []string{"project.read"},
 		},
+		{
+			name: "bulk membership lookup error is propagated",
+			args: args{
+				ctxData: CtxData{UserID: "userID", OrgID: "orgID"},
+				membershipsResolver: membershipsResolverFunc(func(ctx context.Context, orgID string, shouldTriggerBulk bool) ([]*Membership, error) {
+					if shouldTriggerBulk {
+						return nil, zerrors.ThrowInternal(nil, "TEST-bulk", "bulk failed")
+					}
+					return []*Membership{}, nil
+				}),
+				requiredPerm: "project.read",
+			},
+			wantErr: true,
+			errFunc: zerrors.IsInternal,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
