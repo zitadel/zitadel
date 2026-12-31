@@ -20,7 +20,7 @@ import (
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
 
-var supportedWebKeyAlgs = []string{
+var supportedWebKeyAlgs = append([]string{
 	string(jose.EdDSA),
 	string(jose.RS256),
 	string(jose.RS384),
@@ -28,7 +28,7 @@ var supportedWebKeyAlgs = []string{
 	string(jose.ES256),
 	string(jose.ES384),
 	string(jose.ES512),
-}
+}, mldsaWebKeyAlgs...)
 
 func supportedSigningAlgs() []string {
 	return supportedWebKeyAlgs

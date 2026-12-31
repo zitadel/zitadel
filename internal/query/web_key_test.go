@@ -1,6 +1,7 @@
 package query
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -28,6 +29,10 @@ import (
 	"github.com/zitadel/zitadel/internal/repository/webkey"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
+
+// unsupportedPublicKeyJSON is a stored public key of a type no build supports,
+// standing in for an ML-DSA key read by a binary built without ML-DSA.
+const unsupportedPublicKeyJSON = `{"kty":"XYZ","alg":"XYZ-1","kid":"key1","use":"sig","pub":"AAAA"}`
 
 func TestQueries_GetPublicWebKeyByID(t *testing.T) {
 	ctx := authz.NewMockContextWithPermissions("instance1", "org1", "user1", nil)
@@ -66,6 +71,21 @@ func TestQueries_GetPublicWebKeyByID(t *testing.T) {
 			},
 			args:    args{"key1"},
 			wantErr: zerrors.ThrowNotFound(nil, "QUERY-AiCh0", "Errors.WebKey.NotFound"),
+		},
+		{
+			name: "key of an unsupported type, not found error",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(mustUnmarshalWebkeyAddedEvent(t, ctx, "key1", unsupportedPublicKeyJSON)),
+						eventFromEventPusher(webkey.NewActivatedEvent(ctx,
+							webkey.NewAggregate("key1", "instance1"),
+						)),
+					),
+				),
+			},
+			args:    args{"key1"},
+			wantErr: zerrors.ThrowNotFound(nil, "QUERY-Ohw3u", "Errors.WebKey.NotFound"),
 		},
 		{
 			name: "removed, not found error",
@@ -361,6 +381,11 @@ func TestQueries_GetWebKeySet(t *testing.T) {
 			mock: mockQueries(expQuery, cols, expectedRows, queryArgs...),
 			want: expectedKeySet,
 		},
+		{
+			name: "key of an unsupported type is skipped",
+			mock: mockQueries(expQuery, cols, append([][]driver.Value{{[]byte(unsupportedPublicKeyJSON)}}, expectedRows...), queryArgs...),
+			want: expectedKeySet,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -376,4 +401,23 @@ func TestQueries_GetWebKeySet(t *testing.T) {
 			})
 		})
 	}
+}
+
+// mustUnmarshalWebkeyAddedEvent is an added event decoded from its stored form
+// with publicKey as the stored public key.
+func mustUnmarshalWebkeyAddedEvent(t *testing.T, ctx context.Context, keyID, publicKey string) *webkey.AddedEvent {
+	t.Helper()
+	event := mustNewWebkeyAddedEvent(ctx,
+		webkey.NewAggregate(keyID, "instance1"),
+		&crypto.CryptoValue{CryptoType: crypto.TypeEncryption, Algorithm: "alg", KeyID: "encKey", Crypted: []byte("crypted")},
+		nil,
+		&crypto.WebKeyED25519Config{},
+	)
+	stored, err := json.Marshal(event)
+	require.NoError(t, err)
+	stored = bytes.Replace(stored, []byte(`"publicKey":null`), []byte(`"publicKey":`+publicKey), 1)
+	require.NoError(t, json.Unmarshal(stored, event))
+	require.Nil(t, event.PublicKey)
+	require.JSONEq(t, publicKey, string(event.UnsupportedPublicKey))
+	return event
 }

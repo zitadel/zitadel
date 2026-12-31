@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
+	"github.com/zitadel/logging"
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/crypto"
@@ -37,6 +38,10 @@ func (q *Queries) GetPublicWebKeyByID(ctx context.Context, keyID string) (webKey
 	}
 	if model.State == domain.WebKeyStateUnspecified || model.State == domain.WebKeyStateRemoved {
 		return nil, zerrors.ThrowNotFound(nil, "QUERY-AiCh0", "Errors.WebKey.NotFound")
+	}
+	if model.PublicKey == nil {
+		// The key's type is not supported by this build (for example ML-DSA without Go 1.27).
+		return nil, zerrors.ThrowNotFound(nil, "QUERY-Ohw3u", "Errors.WebKey.NotFound")
 	}
 	return model.PublicKey, nil
 }
@@ -138,7 +143,13 @@ func (q *Queries) GetWebKeySet(ctx context.Context) (_ *jose.JSONWebKeySet, err 
 			}
 			var webKey jose.JSONWebKey
 			if err = json.Unmarshal(webKeyData, &webKey); err != nil {
-				return err
+				if !json.Valid(webKeyData) {
+					return err
+				}
+				// A key of a type this build does not support (for example ML-DSA
+				// without Go 1.27) is left out of the set rather than failing it.
+				logging.WithError(err).Warn("web key set: skipping a public key of a type this build does not support")
+				continue
 			}
 			keys = append(keys, webKey)
 		}

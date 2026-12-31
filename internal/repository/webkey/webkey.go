@@ -26,10 +26,69 @@ const (
 type AddedEvent struct {
 	*eventstore.BaseEvent `json:"-"`
 
+	PrivateKey *crypto.CryptoValue
+	// PublicKey is nil when this build cannot parse the stored key, see UnsupportedPublicKey.
+	PublicKey  *jose.JSONWebKey
+	Config     json.RawMessage
+	ConfigType crypto.WebKeyConfigType
+	// UnsupportedPublicKey is the stored public key when this build cannot parse it,
+	// for example an ML-DSA key read by a binary built without ML-DSA support.
+	// It is kept, rather than failing to decode the event, so the key's later
+	// events still apply and the key can be deactivated and removed.
+	UnsupportedPublicKey json.RawMessage
+}
+
+// addedEventPayload is the stored form of [AddedEvent].
+type addedEventPayload struct {
 	PrivateKey *crypto.CryptoValue     `json:"privateKey"`
-	PublicKey  *jose.JSONWebKey        `json:"publicKey"`
+	PublicKey  json.RawMessage         `json:"publicKey"`
 	Config     json.RawMessage         `json:"config"`
 	ConfigType crypto.WebKeyConfigType `json:"configType"`
+}
+
+func (e *AddedEvent) MarshalJSON() ([]byte, error) {
+	publicKey, err := e.PublicKeyJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(addedEventPayload{
+		PrivateKey: e.PrivateKey,
+		PublicKey:  publicKey,
+		Config:     e.Config,
+		ConfigType: e.ConfigType,
+	})
+}
+
+func (e *AddedEvent) UnmarshalJSON(data []byte) error {
+	var payload addedEventPayload
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return err
+	}
+	e.PrivateKey = payload.PrivateKey
+	e.Config = payload.Config
+	e.ConfigType = payload.ConfigType
+	e.PublicKey, e.UnsupportedPublicKey = nil, nil
+	if len(payload.PublicKey) == 0 || string(payload.PublicKey) == "null" {
+		return nil
+	}
+	publicKey := new(jose.JSONWebKey)
+	if err := json.Unmarshal(payload.PublicKey, publicKey); err != nil {
+		e.UnsupportedPublicKey = payload.PublicKey
+		return nil
+	}
+	e.PublicKey = publicKey
+	return nil
+}
+
+// PublicKeyJSON is the public key as stored, whether or not this build can parse it.
+func (e *AddedEvent) PublicKeyJSON() (json.RawMessage, error) {
+	if e.PublicKey == nil {
+		if e.UnsupportedPublicKey != nil {
+			return e.UnsupportedPublicKey, nil
+		}
+		return json.RawMessage("null"), nil
+	}
+	return json.Marshal(e.PublicKey)
 }
 
 func (e *AddedEvent) Payload() interface{} {
