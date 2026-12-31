@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/smtp"
+	"time"
 
 	"github.com/zitadel/logging"
 
@@ -15,15 +16,24 @@ import (
 
 var _ channels.NotificationChannel = (*Email)(nil)
 
+// smtpTimeout bounds every phase of an SMTP session: dial, TLS
+// handshake, greeting, STARTTLS, authentication and sending. Without
+// a deadline a server that accepts the connection but never answers
+// blocks the send indefinitely, which in turn blocks the
+// notification loops of every other instance sharing the process
+// (#13352, #13313). It is a variable so tests can shrink it.
+var smtpTimeout = 10 * time.Second
+
 type Email struct {
 	smtpClient     *smtp.Client
+	conn           net.Conn
 	senderAddress  string
 	senderName     string
 	replyToAddress string
 }
 
 func InitChannel(cfg *Config) (*Email, error) {
-	client, err := cfg.SMTP.connectToSMTP(cfg.Tls)
+	client, conn, err := cfg.SMTP.connectToSMTP(cfg.Tls)
 	if err != nil {
 		logging.New().WithError(err).Error("could not connect to smtp")
 		return nil, err
@@ -31,6 +41,7 @@ func InitChannel(cfg *Config) (*Email, error) {
 	logging.New().Debug("successfully initialized smtp email channel")
 	return &Email{
 		smtpClient:     client,
+		conn:           conn,
 		senderName:     cfg.FromName,
 		senderAddress:  cfg.From,
 		replyToAddress: cfg.ReplyToAddress,
@@ -39,6 +50,11 @@ func InitChannel(cfg *Config) (*Email, error) {
 
 func (email *Email) HandleMessage(message channels.Message) error {
 	defer email.smtpClient.Close()
+	// The connect-phase deadline may have partly elapsed before the
+	// message is handled; give the send phase its own full budget.
+	if email.conn != nil {
+		_ = email.conn.SetDeadline(time.Now().Add(smtpTimeout))
+	}
 	emailMsg, ok := message.(*messages.Email)
 	if !ok {
 		return zerrors.ThrowInternal(nil, "EMAIL-s8JLs", "Errors.SMTP.NotEmailMessage")
@@ -84,38 +100,50 @@ func (email *Email) HandleMessage(message channels.Message) error {
 	return email.smtpClient.Quit()
 }
 
-func (smtpConfig SMTP) connectToSMTP(tlsRequired bool) (client *smtp.Client, err error) {
+func (smtpConfig SMTP) connectToSMTP(tlsRequired bool) (client *smtp.Client, conn net.Conn, err error) {
 	host, _, err := net.SplitHostPort(smtpConfig.Host)
 	if err != nil {
-		return nil, zerrors.ThrowInternal(err, "EMAIL-spR56", "Errors.SMTP.CouldNotSplit")
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-spR56", "Errors.SMTP.CouldNotSplit")
 	}
 
 	if !tlsRequired {
-		client, err = smtpConfig.getSMTPClient()
+		client, conn, err = smtpConfig.getSMTPClient(host)
 	} else {
-		client, err = smtpConfig.getSMTPClientWithTls(host)
+		client, conn, err = smtpConfig.getSMTPClientWithTls(host)
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	err = smtpConfig.smtpAuth(client, host)
 	if err != nil {
-		return nil, err
+		_ = conn.Close()
+		return nil, nil, err
 	}
-	return client, nil
+	return client, conn, nil
 }
 
-func (smtpConfig SMTP) getSMTPClient() (*smtp.Client, error) {
-	client, err := smtp.Dial(smtpConfig.Host)
+func (smtpConfig SMTP) getSMTPClient(host string) (*smtp.Client, net.Conn, error) {
+	dialer := &net.Dialer{Timeout: smtpTimeout}
+	conn, err := dialer.Dial("tcp", smtpConfig.Host)
 	if err != nil {
-		return nil, zerrors.ThrowInternal(err, "EMAIL-skwos", "Errors.SMTP.CouldNotDial")
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-skwos", "Errors.SMTP.CouldNotDial")
 	}
-	return client, nil
+	// Bound the greeting read in NewClient (and, for STARTTLS, the
+	// handshake that follows) as well as the dial itself.
+	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
+	client, err := smtp.NewClient(conn, host)
+	if err != nil {
+		_ = conn.Close()
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-skwos", "Errors.SMTP.CouldNotDial")
+	}
+	return client, conn, nil
 }
 
-func (smtpConfig SMTP) getSMTPClientWithTls(host string) (*smtp.Client, error) {
-	conn, err := tls.Dial("tcp", smtpConfig.Host, &tls.Config{})
+func (smtpConfig SMTP) getSMTPClientWithTls(host string) (*smtp.Client, net.Conn, error) {
+	// DialWithDialer applies the dialer timeout to the TCP dial and
+	// the TLS handshake.
+	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: smtpTimeout}, "tcp", smtpConfig.Host, &tls.Config{})
 
 	if errors.As(err, &tls.RecordHeaderError{}) {
 		logging.OnError(err).Warn("could not connect using normal tls. trying starttls instead...")
@@ -123,28 +151,33 @@ func (smtpConfig SMTP) getSMTPClientWithTls(host string) (*smtp.Client, error) {
 	}
 
 	if err != nil {
-		return nil, zerrors.ThrowInternal(err, "EMAIL-sl39s", "Errors.SMTP.CouldNotDialTLS")
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-sl39s", "Errors.SMTP.CouldNotDialTLS")
 	}
 
+	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
 	client, err := smtp.NewClient(conn, host)
 	if err != nil {
-		return nil, zerrors.ThrowInternal(err, "EMAIL-skwi4", "Errors.SMTP.CouldNotCreateClient")
+		_ = conn.Close()
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-skwi4", "Errors.SMTP.CouldNotCreateClient")
 	}
-	return client, err
+	return client, conn, err
 }
 
-func (smtpConfig SMTP) getSMTPClientWithStartTls(host string) (*smtp.Client, error) {
-	client, err := smtpConfig.getSMTPClient()
+func (smtpConfig SMTP) getSMTPClientWithStartTls(host string) (*smtp.Client, net.Conn, error) {
+	client, conn, err := smtpConfig.getSMTPClient(host)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
+	// StartTLS runs over conn, so the deadline set in getSMTPClient
+	// bounds the handshake too.
 	if err := client.StartTLS(&tls.Config{
 		ServerName: host,
 	}); err != nil {
-		return nil, zerrors.ThrowInternal(err, "EMAIL-guvsQ", "Errors.SMTP.CouldNotStartTLS")
+		_ = conn.Close()
+		return nil, nil, zerrors.ThrowInternal(err, "EMAIL-guvsQ", "Errors.SMTP.CouldNotStartTLS")
 	}
-	return client, nil
+	return client, conn, nil
 }
 
 func (smtpConfig SMTP) smtpAuth(client *smtp.Client, host string) error {
@@ -168,12 +201,13 @@ func (smtpConfig SMTP) smtpAuth(client *smtp.Client, host string) error {
 }
 
 func TestConfiguration(cfg *Config, testEmail string) error {
-	client, err := cfg.SMTP.connectToSMTP(cfg.Tls)
+	client, conn, err := cfg.SMTP.connectToSMTP(cfg.Tls)
 	if err != nil {
 		return err
 	}
 
 	defer client.Close()
+	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
 
 	message := &messages.Email{
 		Recipients:  []string{testEmail},
