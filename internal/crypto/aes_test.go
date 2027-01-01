@@ -239,3 +239,26 @@ func TestAESCrypto_DecryptToken(t *testing.T) {
 		})
 	}
 }
+
+func TestDecryptAESString(t *testing.T) {
+	tests := []struct {
+		name    string
+		data    string
+		wantErr bool
+	}{
+		{name: "invalid base64 characters", data: "!!!not-base64!!!", wantErr: true},
+		{name: "invalid base64 padding", data: "abc", wantErr: true},
+		{name: "empty string decodes, then fails decryption", data: "", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := DecryptAESString(tt.data, "12345678901234567890123456789012")
+			if tt.wantErr && err == nil {
+				t.Errorf("DecryptAESString(%q) returned a nil error", tt.data)
+			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("DecryptAESString(%q) returned error %v", tt.data, err)
+			}
+		})
+	}
+}
