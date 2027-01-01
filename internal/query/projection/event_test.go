@@ -1,13 +1,18 @@
 package projection
 
 import (
+	"context"
 	"database/sql"
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+
+	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/eventstore/handler/v2"
 	"github.com/zitadel/zitadel/internal/eventstore/repository"
+	"github.com/zitadel/zitadel/internal/repository/user"
 )
 
 func testEvent(
@@ -56,6 +61,36 @@ func withVersion(v eventstore.Version) eventOption {
 	return func(e *repository.Event) {
 		e.Version = v
 	}
+}
+
+func withPosition(position int64) eventOption {
+	return func(e *repository.Event) {
+		e.Pos = decimal.NewFromInt(position)
+	}
+}
+
+func withInTxOrder(inTxOrder uint32) eventOption {
+	return func(e *repository.Event) {
+		e.InTx = inTxOrder
+	}
+}
+
+func eventWithPositionInTx(event *repository.Event, position int64, inTxOrder uint32) *repository.Event {
+	event.Pos = decimal.NewFromInt(position)
+	event.InTx = inTxOrder
+	return event
+}
+
+// machineAddedAtPosition returns a user creation as the eventstore returns it, with its position.
+func machineAddedAtPosition(userID, orgID string, position int64) eventstore.Event {
+	return machineAddedAtPositionInTx(userID, orgID, position, 0)
+}
+
+func machineAddedAtPositionInTx(userID, orgID string, position int64, inTxOrder uint32) eventstore.Event {
+	e := user.NewMachineAddedEvent(context.Background(), &user.NewAggregate(userID, orgID).Aggregate, "username", "name", "", false, domain.OIDCTokenTypeBearer)
+	e.Pos = decimal.NewFromInt(position)
+	e.InTx = inTxOrder
+	return e
 }
 
 func baseEvent(*testing.T) eventstore.Event {

@@ -50,6 +50,9 @@ func (c *Commands) prepareGenerateMachineSecret(a *user.Aggregate, set *Generate
 			if !isUserStateExists(writeModel.UserState) {
 				return nil, zerrors.ThrowPreconditionFailed(nil, "COMMAND-x8910n", "Errors.User.NotExisting")
 			}
+			if err := checkUserCreatedTwice(ctx, filter, a.ID); err != nil {
+				return nil, err
+			}
 			encodedHash, plain, err := c.newHashedSecret(ctx, filter)
 			if err != nil {
 				return nil, err

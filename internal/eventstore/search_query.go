@@ -30,6 +30,7 @@ type SearchQueryBuilder struct {
 	eventSortKeyAfter     *EventSortKey
 	awaitOpenTransactions bool
 	scanEventTypes        bool
+	forceCustomPlan       bool
 	creationDateAfter     time.Time
 	creationDateBefore    time.Time
 	eventSequenceGreater  uint64
@@ -99,6 +100,10 @@ func (b SearchQueryBuilder) GetScanEventTypesSeparately() bool {
 	return b.scanEventTypes
 }
 
+func (b SearchQueryBuilder) GetForceCustomPlan() bool {
+	return b.forceCustomPlan
+}
+
 func (q SearchQueryBuilder) GetEventSequenceGreater() uint64 {
 	return q.eventSequenceGreater
 }
@@ -119,12 +124,13 @@ func (b *SearchQueryBuilder) ensureInstanceID(ctx context.Context) {
 }
 
 type SearchQuery struct {
-	builder        *SearchQueryBuilder
-	aggregateTypes []AggregateType
-	aggregateIDs   []string
-	eventTypes     []EventType
-	eventData      map[string]interface{}
-	positionAfter  decimal.Decimal
+	builder         *SearchQueryBuilder
+	aggregateTypes  []AggregateType
+	aggregateIDs    []string
+	eventTypes      []EventType
+	eventData       map[string]interface{}
+	positionAfter   decimal.Decimal
+	sequenceGreater uint64
 }
 
 func (q SearchQuery) GetAggregateTypes() []AggregateType {
@@ -145,6 +151,10 @@ func (q SearchQuery) GetEventData() map[string]interface{} {
 
 func (q SearchQuery) GetPositionAfter() decimal.Decimal {
 	return q.positionAfter
+}
+
+func (q SearchQuery) GetSequenceGreater() uint64 {
+	return q.sequenceGreater
 }
 
 type ExclusionQuery struct {
@@ -340,6 +350,20 @@ func (builder *SearchQueryBuilder) ScanEventTypesSeparately() *SearchQueryBuilde
 	return builder
 }
 
+// ForceCustomPlan lets the database plan the query for its actual values on every execution,
+// instead of reusing the generic plan of a prepared statement.
+// A generic plan doesn't know the aggregate and estimates about one event for it, however many there are.
+// It therefore reads all the events of the aggregate and filters them by event type,
+// instead of using the index which includes the event type.
+//
+// Use it for queries which read a few events of an aggregate that can grow very large, e.g. a user with many logins.
+// Do not use it for queries which read the latest events of an aggregate up to a limit:
+// their generic plan stops at the limit, but a custom plan might read and sort all the matching events.
+func (builder *SearchQueryBuilder) ForceCustomPlan() *SearchQueryBuilder {
+	builder.forceCustomPlan = true
+	return builder
+}
+
 // SequenceGreater filters for events with sequence greater the requested sequence
 func (builder *SearchQueryBuilder) SequenceGreater(sequence uint64) *SearchQueryBuilder {
 	builder.eventSequenceGreater = sequence
@@ -421,6 +445,13 @@ func (query *SearchQuery) PositionAfter(position decimal.Decimal) *SearchQuery {
 	return query
 }
 
+// SequenceGreater filters for events of the sub query with a (aggregate) sequence greater than the given one.
+// It is only meaningful together with a single aggregate (see [SearchQuery.AggregateIDs]).
+func (query *SearchQuery) SequenceGreater(sequence uint64) *SearchQuery {
+	query.sequenceGreater = sequence
+	return query
+}
+
 // Builder returns the SearchQueryBuilder of the sub query
 func (query *SearchQuery) Builder() *SearchQueryBuilder {
 	return query.builder
@@ -434,6 +465,9 @@ func (query *SearchQuery) matches(command Command) bool {
 		return false
 	}
 	if ok := isEventTypes(command, query.eventTypes...); len(query.eventTypes) > 0 && !ok {
+		return false
+	}
+	if seq, ok := command.(sequencer); ok && query.sequenceGreater > 0 && seq.Sequence() <= query.sequenceGreater {
 		return false
 	}
 	return true

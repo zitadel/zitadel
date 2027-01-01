@@ -137,6 +137,12 @@ func TestCommandSide_AddUserHuman(t *testing.T) {
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
 						),
 					),
+					expectFilter(
+						eventFromEventPusher(
+							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
+						),
+					),
+					expectFilter(),
 				),
 				checkPermission: newMockPermissionCheckAllowed(),
 				loginPaths:      expectLoginPathsNoCall,
@@ -160,6 +166,91 @@ func TestCommandSide_AddUserHuman(t *testing.T) {
 				err: func(err error) bool {
 					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-7yiox1isql", "Errors.User.AlreadyExisting"))
 				},
+			},
+		},
+		{
+			name: "with id, exists in removed org, ok",
+			fields: fields{
+				eventstore: expectEventstore(
+					expectFilter(
+						eventFromEventPusher(
+							org.NewOrgAddedEvent(context.Background(), &orgAgg.Aggregate, "org1"),
+						),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 1),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 1),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org2", 2),
+					),
+					expectFilter(
+						eventFromEventPusher(
+							org.NewDomainPolicyAddedEvent(context.Background(),
+								&orgAgg.Aggregate,
+								true,
+								true,
+								true,
+							),
+						),
+					),
+					expectFilterOrganizationSettings("org1", false, false),
+					expectPush(
+						user.NewHumanAddedEvent(context.Background(),
+							&userAgg.Aggregate,
+							"username",
+							"firstname",
+							"lastname",
+							"",
+							"firstname lastname",
+							language.English,
+							domain.GenderUnspecified,
+							"email@test.ch",
+							true,
+						),
+						user.NewHumanInitialCodeAddedEvent(context.Background(),
+							&userAgg.Aggregate,
+							&crypto.CryptoValue{
+								CryptoType: crypto.TypeEncryption,
+								Algorithm:  "enc",
+								KeyID:      "id",
+								Crypted:    []byte("userinit"),
+							},
+							time.Hour*1,
+							"",
+						),
+					),
+				),
+				checkPermission: newMockPermissionCheckAllowed(),
+				newCode:         mockEncryptedCode("userinit", time.Hour),
+				loginPaths:      expectLoginPathsNoCall,
+			},
+			args: args{
+				ctx:   context.Background(),
+				orgID: "org1",
+				human: &AddHuman{
+					ID:        "user1",
+					Username:  "username",
+					FirstName: "firstname",
+					LastName:  "lastname",
+					Email: Email{
+						Address: "email@test.ch",
+					},
+					PreferredLanguage: language.English,
+				},
+				secretGenerator: GetMockSecretGenerator(t),
+				allowInitMail:   true,
+				codeAlg:         crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			res: res{
+				want: &domain.ObjectDetails{
+					Sequence:      0,
+					EventDate:     time.Time{},
+					ResourceOwner: "org1",
+				},
+				wantID: "user1",
 			},
 		},
 		{
@@ -3494,6 +3585,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, not initialized",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3533,6 +3625,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, not in complexity",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3608,6 +3701,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, not allowed",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3644,6 +3738,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, permission, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3702,6 +3797,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, old password, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3762,6 +3858,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, old password, failed",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3816,6 +3913,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, password code, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3892,6 +3990,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, password code, wrong code",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -3946,6 +4045,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password, password code, not matching policy",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -4010,6 +4110,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password encoded, password code, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),
@@ -4074,6 +4175,7 @@ func TestCommandSide_ChangeUserHuman(t *testing.T) {
 			name: "change human password encoded, old password, ok",
 			fields: fields{
 				eventstore: expectEventstore(
+					expectFilter(), // password check reset
 					expectFilter(
 						eventFromEventPusher(
 							newAddHumanEvent("$plain$x$password", true, true, "", language.English),

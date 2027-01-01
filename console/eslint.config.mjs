@@ -67,12 +67,18 @@ export default [
       "@typescript-eslint/no-wrapper-object-types": "off",
       "@typescript-eslint/no-empty-object-type": "off",
       "no-case-declarations": "off",
-      ...angularPlugin.configs.recommended.rules,
-      // Disable rules added in angular-eslint 21.x that weren't in the original 18.x config
-      "@angular-eslint/prefer-inject": "off",
-      "@angular-eslint/prefer-standalone": "off",
-      "@angular-eslint/no-conflicting-lifecycle": "off",
-      "@angular-eslint/no-host-metadata-property": "off",
+      // The @angular-eslint plugins no longer export `configs` since v22 (they moved to the
+      // `angular-eslint` package), so the recommended rules in use are listed here.
+      "@angular-eslint/contextual-lifecycle": "error",
+      "@angular-eslint/no-empty-lifecycle-method": "error",
+      "@angular-eslint/no-input-rename": "error",
+      "@angular-eslint/no-inputs-metadata-property": "error",
+      "@angular-eslint/no-output-native": "error",
+      "@angular-eslint/no-output-on-prefix": "error",
+      "@angular-eslint/no-output-rename": "error",
+      "@angular-eslint/no-outputs-metadata-property": "error",
+      "@angular-eslint/use-pipe-transform-interface": "error",
+      "@angular-eslint/use-lifecycle-interface": "warn",
       "@angular-eslint/component-selector": [
         "error",
         {
@@ -100,10 +106,8 @@ export default [
       parser: angularTemplateParser,
     },
     rules: {
-      ...angularTemplatePlugin.configs.recommended.rules,
-      // Disable rules added in angular-eslint 21.x that weren't in the original 18.x config
-      "@angular-eslint/template/prefer-control-flow": "off",
-      "@angular-eslint/template/eqeqeq": "off",
+      "@angular-eslint/template/banana-in-box": "error",
+      "@angular-eslint/template/no-negated-async": "error",
     },
   },
   prettierConfig,

@@ -26,7 +26,11 @@
   <div class="max-width-container">
     <div class="offset-content">
       <h1>{{ 'QUICKSTART.ALMOSTDONE' | translate }}</h1>
-      <p>{{ 'QUICKSTART.REVIEWCONFIGURATION_DESCRIPTION' | translate: { value: framework()?.title } }}</p>
+      <p>
+        {{
+          'QUICKSTART.REVIEWCONFIGURATION_DESCRIPTION' | translate: { value: $safeNavigationMigration(framework()?.title) }
+        }}
+      </p>
 
       <div class="grid-layout">
         <div>
@@ -44,7 +48,7 @@
 
             <div class="step top-border">
               @if (framework()) {
-                <a [href]="'https://zitadel.com' + framework()?.docsLink" target="_blank"
+                <a [href]="'https://zitadel.com' + $safeNavigationMigration(framework()?.docsLink)" target="_blank"
                   >{{ framework()?.title }} {{ 'QUICKSTART.GUIDE' | translate }}</a
                 >
               }
@@ -65,7 +69,7 @@
             }
             @if ((oidcAppRequest | async)?.toObject(); as config) {
               <cnsl-oidc-app-configuration
-                [name]="(oidcAppRequest | async)?.toObject()?.name"
+                [name]="$safeNavigationMigration((oidcAppRequest | async)?.toObject()?.name)"
                 (changeName)="editName()"
                 [configuration]="config"
               ></cnsl-oidc-app-configuration>

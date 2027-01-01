@@ -1440,7 +1440,14 @@
       },
       "ADD": {
         "TITLE": "Tambahkan Domain",
-        "DESCRIPTION": "Anda akan menambahkan domain untuk organisasi Anda. Setelah proses berhasil, domain dapat digunakan untuk penemuan domain dan sebagai akhiran bagi pengguna Anda."
+        "DESCRIPTION": "Anda akan menambahkan domain untuk organisasi Anda. Setelah proses berhasil, domain dapat digunakan untuk penemuan domain dan sebagai akhiran bagi pengguna Anda.",
+        "VERIFIED": "Tambahkan sebagai terverifikasi",
+        "VERIFIEDDESCRIPTION": "Lewati verifikasi DNS atau HTTP dan tambahkan domain sebagai terverifikasi."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Tandai sebagai terverifikasi",
+        "TITLE": "Tandai domain sebagai terverifikasi",
+        "DESCRIPTION": "Anda akan menandai domain ini sebagai terverifikasi tanpa verifikasi DNS atau HTTP."
       }
     },
     "STATE": {
@@ -1464,7 +1471,8 @@
       "SETPRIMARY": "Domain organisasi berhasil ditetapkan.",
       "DELETED": "Organisasi berhasil dihapus",
       "DEFAULTORGNOTFOUND": "Organisasi default tidak ditemukan",
-      "ORG_WAS_DELETED": "Organisasi telah dihapus."
+      "ORG_WAS_DELETED": "Organisasi telah dihapus.",
+      "DOMAINVERIFIED": "Domain ditandai sebagai terverifikasi."
     },
     "DIALOG": {
       "DEACTIVATE": {
@@ -2462,6 +2470,16 @@
     }
   },
   "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "Penyedia email yang aktif dikelola oleh operator ZITADEL dan ditujukan untuk memulai.",
+      "LIMIT": "Batas email: {{count}} dalam {{duration}}. Email berikutnya tidak dikirim.",
+      "RESERVED_DOMAINS": "Email ke domain pengujian seperti example.com atau .test tidak dikirimkan.",
+      "HTML": "HTML dalam teks pesan kustom dikurangi menjadi format sederhana. Tautan, gambar, dan gaya dihapus.",
+      "OWN_PROVIDER": "Konfigurasikan penyedia Anda sendiri untuk penggunaan produksi.",
+      "HTML_HINT": "Penyedia email yang aktif hanya mengizinkan format sederhana dalam teks pesan. Tautan, gambar, dan gaya dihapus.",
+      "HTML_HINT_LINK": "Konfigurasikan penyedia Anda sendiri",
+      "ROW_TOOLTIP": "Dikelola oleh operator ZITADEL. Pembatasan berlaku selama penyedia ini aktif."
+    },
     "LIST": {
       "TITLE": "Penyedia SMTP",
       "DESCRIPTION": "Ini adalah penyedia SMTP untuk instans Zitadel Anda. Aktifkan yang ingin Anda gunakan untuk mengirim notifikasi ke pengguna Anda.",

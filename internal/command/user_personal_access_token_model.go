@@ -42,6 +42,9 @@ func (wm *PersonalAccessTokenWriteModel) AppendEvents(events ...eventstore.Event
 			wm.WriteModel.AppendEvents(e)
 		case *user.UserRemovedEvent:
 			wm.WriteModel.AppendEvents(e)
+		// the creation sets the resource owner, the user ID can live in another organization than before
+		case *user.HumanAddedEvent, *user.HumanRegisteredEvent, *user.MachineAddedEvent:
+			wm.WriteModel.AppendEvents(e)
 		}
 	}
 }
@@ -68,10 +71,11 @@ func (wm *PersonalAccessTokenWriteModel) Query() *eventstore.SearchQueryBuilder 
 		AddQuery().
 		AggregateTypes(user.AggregateType).
 		AggregateIDs(wm.AggregateID).
-		EventTypes(
+		EventTypes(append([]eventstore.EventType{
 			user.PersonalAccessTokenAddedType,
 			user.PersonalAccessTokenRemovedType,
-			user.UserRemovedType).
+			user.UserRemovedType,
+		}, userCreatedTypes...)...).
 		Builder()
 }
 

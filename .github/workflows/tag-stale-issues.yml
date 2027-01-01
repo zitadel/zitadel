@@ -4,8 +4,10 @@ name: Tag stale issues
 # and labels + comments on them, same as the original one-time 12-month
 # cleanup sweep.
 #
-# "Activity" = a human comment, a reaction, or a cross-reference from another
-# issue/PR -- whichever is most recent. Label and other metadata changes do
+# "Activity" = a human comment, a reaction, a cross-reference from another
+# issue/PR, or the issue being reopened -- whichever is most recent. Counting
+# reopens means an issue closed by the cleanup and then reopened isn't
+# labeled again the next day. Label and other metadata changes do
 # NOT count as activity.
 #
 # Skips issues already labeled "To-be-closed" or "to-be-reviewed" -- they're
@@ -71,6 +73,9 @@ jobs:
                   crossRefs: timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:1) {
                     nodes { ... on CrossReferencedEvent { createdAt } }
                   }
+                  reopens: timelineItems(itemTypes:[REOPENED_EVENT], last:1) {
+                    nodes { ... on ReopenedEvent { createdAt } }
+                  }
                 }
               }
             }
@@ -104,9 +109,10 @@ jobs:
                 [.comments.nodes[] | select(.author == null or .author.__typename != "Bot")] | last | .createdAt // empty')
               LAST_REACTION=$(echo "$node" | jq -r '.reactions.nodes[0].createdAt // empty')
               LAST_CROSSREF=$(echo "$node" | jq -r '.crossRefs.nodes[0].createdAt // empty')
+              LAST_REOPEN=$(echo "$node" | jq -r '.reopens.nodes[0].createdAt // empty')
 
               LAST_ACTIVITY="$CREATED"
-              for d in "$LAST_HUMAN_COMMENT" "$LAST_REACTION" "$LAST_CROSSREF"; do
+              for d in "$LAST_HUMAN_COMMENT" "$LAST_REACTION" "$LAST_CROSSREF" "$LAST_REOPEN"; do
                 if [[ -n "$d" ]]; then
                   d_epoch=$(date -u -d "$d" +%s)
                   la_epoch=$(date -u -d "$LAST_ACTIVITY" +%s)

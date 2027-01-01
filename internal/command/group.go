@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zitadel/zitadel/internal/domain"
+	"github.com/zitadel/zitadel/internal/eventstore"
 	"github.com/zitadel/zitadel/internal/eventstore/v1/models"
 	repo "github.com/zitadel/zitadel/internal/repository/group"
 	"github.com/zitadel/zitadel/internal/telemetry/tracing"
@@ -62,6 +63,14 @@ func (c *Commands) CreateGroup(ctx context.Context, group *CreateGroup) (details
 	}
 	if groupWriteModel.State.Exists() {
 		return nil, zerrors.ThrowAlreadyExists(nil, "CMDGRP-shRut3", "Errors.Group.AlreadyExists")
+	}
+	// the write model only sees the caller's organization, but group IDs must be unique per instance
+	inEffect, err := creationsInEffect(ctx, c.eventstore.Filter, repo.AggregateType, group.AggregateID, repo.GroupRemovedEventType, []eventstore.EventType{repo.GroupAddedEventType}, 1) //nolint:staticcheck
+	if err != nil {
+		return nil, err
+	}
+	if inEffect > 0 {
+		return nil, zerrors.ThrowAlreadyExists(nil, "CMDGRP-kukYmy", "Errors.Group.AlreadyExists")
 	}
 
 	err = c.pushAppendAndReduce(ctx,

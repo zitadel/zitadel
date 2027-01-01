@@ -11,6 +11,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { Feedback } from '@/components/feedback';
+import { getDocsTree, getFooterItems } from '@/lib/docs-tree';
 
 export default async function Page(props: any) {
   const params = await props.params;
@@ -20,7 +21,13 @@ export default async function Page(props: any) {
   const MDX = page.data.body;
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      toc={page.data.toc}
+      full={page.data.full}
+      // The sidebar tree has no descriptions (lib/docs-tree.ts), so the
+      // footer's previous and next pages come from the full tree here.
+      footer={{ items: getFooterItems(getDocsTree(params.slug), page.url) }}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsBody>
         <MDX

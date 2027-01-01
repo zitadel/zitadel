@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
@@ -26,6 +26,7 @@ export interface WebAuthNOptions {
   selector: 'cnsl-auth-passwordless',
   templateUrl: './auth-passwordless.component.html',
   styleUrls: ['./auth-passwordless.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AuthPasswordlessComponent implements OnInit, OnDestroy {

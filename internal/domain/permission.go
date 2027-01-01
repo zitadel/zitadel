@@ -40,6 +40,7 @@ const (
 	PermissionOrgRead                   = "org.read"
 	PermissionOrganizationWrite         = "org.write"
 	PermissionOrganizationDelete        = "org.delete"
+	PermissionOrgDomainVerify           = "org.domain.verify"
 	PermissionIDPRead                   = "iam.idp.read"
 	PermissionOrgIDPRead                = "org.idp.read"
 	PermissionProjectCreate             = "project.create"

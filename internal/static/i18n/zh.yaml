@@ -78,6 +78,7 @@ Errors:
     NotFound: "找不到用户"
     AlreadyExists: "用户已存在"
     NotFoundOnOrg: "在所选组织中找不到用户"
+    IDAmbiguous: "用户 ID 已被多次创建。在此问题解决之前，无法颁发新的凭据"
     NotAllowedOrg: "用户不是所需组织的成员"
     UserIDMissing: "缺少用户 ID"
     UserIDWrong: "请求用户不等于经过身份验证的用户"
@@ -531,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "不包含映射属性或具有多个值"
     SuccessURLMissing: "请求中缺少成功URL"
     FailureURLMissing: "请求中缺少失败的URL"
+    RedirectURLNotAllowed: "成功 URL 和失败 URL 必须是位于实例域名或其受信任域名上的绝对 http 或 https URL"
     StateMissing: "请求中缺少状态参数"
     NotStarted: "意图没有开始或已经结束"
     NotSucceeded: "意图不成功"
@@ -543,6 +545,7 @@ Errors:
     NotExisting: "AuthRequest不存在"
     WrongLoginClient: "其他登录客户端创建的AuthRequest"
     AlreadyHandled: "身份验证请求已被处理"
+    NotAuthenticated: "用户未认证"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token 无效"
     Token:
@@ -655,6 +658,8 @@ EventTypes:
     removed: "目标已删除"
   user:
     added: "已添加用户"
+    notification:
+      rejected: "通知已拒绝"
     selfregistered: "自注册用户"
     initialization:
       code:

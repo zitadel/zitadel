@@ -68,7 +68,7 @@ func (c *Commands) ChangeUserGrant(ctx context.Context, userGrant *domain.UserGr
 	if userGrant.AggregateID == "" {
 		return nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-3M0sd", "Errors.UserGrant.Invalid")
 	}
-	existingUserGrant, err := c.userGrantWriteModelByID(ctx, userGrant.AggregateID, "")
+	existingUserGrant, err := c.userGrantWriteModelByID(ctx, userGrant.AggregateID, userGrant.ResourceOwner)
 	if err != nil {
 		return nil, err
 	}
@@ -333,12 +333,34 @@ func (c *Commands) checkUserGrantPreCondition(ctx context.Context, usergrant *do
 		}
 		owners.projectResourceOwner = projectOwner
 	}
-	if owners.projectResourceOwner == "" {
-		owners.projectResourceOwner = usergrant.ResourceOwner
-	}
-	existingRoleKeys, err := c.searchUserGrantPreConditionState(ctx, usergrant)
+	existingRoleKeys, projectResourceOwner, err := c.searchUserGrantPreConditionState(ctx, usergrant)
 	if err != nil {
 		return userGrantOwners{}, err
+	}
+	// A direct user grant (no project grant) may only be created by the org that
+	// owns the project. If the project belongs to another org, the caller's org
+	// must hold a project grant for it; otherwise an org could assign roles on a
+	// project that was never delegated to it. This resolves the delegating grant
+	// for callers that omit its id (e.g. the v2 CreateAuthorization API).
+	if usergrant.ProjectGrantID == "" && projectResourceOwner != "" && projectResourceOwner != usergrant.ResourceOwner {
+		_, grantID, err := c.searchProjectOwnerAndGrantID(ctx, usergrant.ProjectID, usergrant.ResourceOwner)
+		if err != nil {
+			return userGrantOwners{}, err
+		}
+		if grantID == "" {
+			return userGrantOwners{}, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Ohj6r", "Errors.Project.Grant.NotFound")
+		}
+		usergrant.ProjectGrantID = grantID
+		existingRoleKeys, _, err = c.searchUserGrantPreConditionState(ctx, usergrant)
+		if err != nil {
+			return userGrantOwners{}, err
+		}
+	}
+	if owners.projectResourceOwner == "" {
+		owners.projectResourceOwner = projectResourceOwner
+	}
+	if owners.projectResourceOwner == "" {
+		owners.projectResourceOwner = usergrant.ResourceOwner
 	}
 	if usergrant.HasInvalidRoles(existingRoleKeys) {
 		return userGrantOwners{}, zerrors.ThrowPreconditionFailed(err, "COMMAND-mm9F4", "Errors.Project.Role.NotFound")
@@ -358,7 +380,7 @@ func (c *Commands) checkUserGrantPreCondition(ctx context.Context, usergrant *do
 // this code needs to be rewritten anyways as soon as we improved the fields handling
 //
 //nolint:gocognit
-func (c *Commands) searchUserGrantPreConditionState(ctx context.Context, userGrant *domain.UserGrant) (existingRoleKeys []string, err error) {
+func (c *Commands) searchUserGrantPreConditionState(ctx context.Context, userGrant *domain.UserGrant) (existingRoleKeys []string, projectResourceOwner string, err error) {
 	criteria := []map[eventstore.FieldType]any{
 		// project state query
 		{
@@ -392,7 +414,7 @@ func (c *Commands) searchUserGrantPreConditionState(ctx context.Context, userGra
 	}
 	results, err := c.eventstore.Search(ctx, criteria...)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	var (
@@ -407,65 +429,66 @@ func (c *Commands) searchUserGrantPreConditionState(ctx context.Context, userGra
 			var role string
 			err := result.Value.Unmarshal(&role)
 			if err != nil {
-				return nil, err
+				return nil, "", err
 			}
 			existingRoleKeys = append(existingRoleKeys, role)
 		case org.OrgSearchType:
 			var state domain.OrgState
 			err := result.Value.Unmarshal(&state)
 			if err != nil {
-				return nil, err
+				return nil, "", err
 			}
 			existsGrantedOrg = state.Valid() && state != domain.OrgStateRemoved
 		case project.ProjectSearchType:
 			var state domain.ProjectState
 			err := result.Value.Unmarshal(&state)
 			if err != nil {
-				return nil, err
+				return nil, "", err
 			}
 			existsProject = state.Valid() && state != domain.ProjectStateRemoved
+			projectResourceOwner = result.Aggregate.ResourceOwner
 		case project.ProjectGrantSearchType:
 			switch result.FieldName {
 			case project.ProjectGrantGrantedOrgIDSearchField:
 				var orgID string
 				err := result.Value.Unmarshal(&orgID)
 				if err != nil || orgID != userGrant.ResourceOwner {
-					return nil, zerrors.ThrowPreconditionFailed(err, "COMMAND-3m9gg", "Errors.Org.NotFound")
+					return nil, "", zerrors.ThrowPreconditionFailed(err, "COMMAND-3m9gg", "Errors.Org.NotFound")
 				}
 			case project.ProjectGrantStateSearchField:
 				var state domain.ProjectGrantState
 				err := result.Value.Unmarshal(&state)
 				if err != nil {
-					return nil, err
+					return nil, "", err
 				}
 				existsGrant = state.Valid() && state != domain.ProjectGrantStateRemoved
 			case project.ProjectGrantRoleKeySearchField:
 				var role string
 				err := result.Value.Unmarshal(&role)
 				if err != nil {
-					return nil, err
+					return nil, "", err
 				}
 				existingRoleKeys = append(existingRoleKeys, role)
 			case project.ProjectGrantGrantIDSearchField:
 				var grantID string
 				err := result.Value.Unmarshal(&grantID)
 				if err != nil || grantID != userGrant.ProjectGrantID {
-					return nil, zerrors.ThrowPreconditionFailed(err, "COMMAND-huvKF", "Errors.Project.Grant.NotFound")
+					return nil, "", zerrors.ThrowPreconditionFailed(err, "COMMAND-huvKF", "Errors.Project.Grant.NotFound")
 				}
 			}
 		}
 	}
 
 	if !existsProject {
-		return nil, zerrors.ThrowPreconditionFailed(err, "COMMAND-m9gsd", "Errors.Project.NotFound")
+		return nil, "", zerrors.ThrowPreconditionFailed(err, "COMMAND-m9gsd", "Errors.Project.NotFound")
 	}
 	if !existsGrantedOrg {
-		return nil, zerrors.ThrowPreconditionFailed(err, "COMMAND-3m9gg", "Errors.Org.NotFound")
+		return nil, "", zerrors.ThrowPreconditionFailed(err, "COMMAND-3m9gg", "Errors.Org.NotFound")
 	}
 	if userGrant.ProjectGrantID != "" && !existsGrant {
-		return nil, zerrors.ThrowPreconditionFailed(err, "COMMAND-huvKF", "Errors.Project.Grant.NotFound")
+		return nil, "", zerrors.ThrowPreconditionFailed(err, "COMMAND-huvKF", "Errors.Project.Grant.NotFound")
 	}
-	return existingRoleKeys, nil
+	return existingRoleKeys, projectResourceOwner, nil
 }
 
 func (c *Commands) checkUserGrantPreConditionOld(ctx context.Context, usergrant *domain.UserGrant, check UserGrantPermissionCheck) (owners userGrantOwners, err error) {

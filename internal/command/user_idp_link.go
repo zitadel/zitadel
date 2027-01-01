@@ -36,6 +36,11 @@ func (c *Commands) AddUserIDPLink(ctx context.Context, userID, resourceOwner str
 	if err := c.checkPermission(ctx, domain.PermissionUserWrite, existingUser.ResourceOwner, existingUser.AggregateID); err != nil {
 		return nil, err
 	}
+	// after the permission check, so a caller without permission does not learn that the ID is duplicated
+	//nolint:staticcheck
+	if err := checkUserCreatedTwice(ctx, c.eventstore.Filter, existingUser.AggregateID); err != nil {
+		return nil, err
+	}
 	//nolint:staticcheck
 	event, err := addLink(ctx, c.eventstore.Filter, user.NewAggregate(existingUser.AggregateID, existingUser.ResourceOwner), link)
 	if err != nil {

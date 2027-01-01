@@ -150,6 +150,36 @@ func Test_MapMembershipToPermissions(t *testing.T) {
 		allPerms     []string
 	}{
 		{
+			name: "project membership with non-project roles, ignored",
+			args: args{
+				requiredPerm: "iam.write",
+				membership: []*Membership{
+					{
+						AggregateID: "org1",
+						ObjectID:    "project1",
+						MemberType:  MemberTypeProject,
+						Roles:       []string{"IAM_OWNER", "SYSTEM_OWNER", "PROJECT_OWNER"},
+					},
+					{
+						AggregateID: "org1",
+						ObjectID:    "grant1",
+						MemberType:  MemberTypeProjectGrant,
+						Roles:       []string{"IAM_OWNER", "PROJECT_GRANT_OWNER"},
+					},
+				},
+				authConfig: Config{
+					RolePermissionMappings: []RoleMapping{
+						{Role: "IAM_OWNER", Permissions: []string{"iam.write"}},
+						{Role: "SYSTEM_OWNER", Permissions: []string{"iam.write"}},
+						{Role: "PROJECT_OWNER", Permissions: []string{"project.write"}},
+						{Role: "PROJECT_GRANT_OWNER", Permissions: []string{"project.grant.write"}},
+					},
+				},
+			},
+			requestPerms: []string{},
+			allPerms:     []string{"project.write:project1", "project.grant.write:grant1"},
+		},
+		{
 			name: "One Role existing perm",
 			args: args{
 				requiredPerm: "project.read",

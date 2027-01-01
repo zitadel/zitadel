@@ -64,6 +64,7 @@ func TestCommandSide_EnsureDCRProject(t *testing.T) {
 			eventstore: expectEventstore(
 				expectFilter(), // lookup: no DCR project yet
 				expectFilter(), // project write model for the new id
+				expectFilter(), // creations of the new id in the instance
 				expectPush(
 					project.NewProjectAddedEvent(
 						context.Background(),
@@ -92,6 +93,7 @@ func TestCommandSide_EnsureDCRProject(t *testing.T) {
 			eventstore: expectEventstore(
 				expectFilter(), // lookup: no DCR project yet
 				expectFilter(), // project write model for the new id
+				expectFilter(), // creations of the new id in the instance
 				expectPushFailed(
 					zerrors.ThrowAlreadyExists(nil, "id", "project name already taken"),
 					project.NewProjectAddedEvent(
@@ -113,6 +115,31 @@ func TestCommandSide_EnsureDCRProject(t *testing.T) {
 		projectID, err := c.EnsureDCRProject(authz.WithInstanceID(context.Background(), "instanceID"), "org1")
 		assert.NoError(t, err)
 		assert.Equal(t, "winner", projectID)
+	})
+
+	t.Run("generated id in use in another organization, already exists", func(t *testing.T) {
+		t.Parallel()
+		c := &Commands{
+			eventstore: expectEventstore(
+				expectFilter(), // lookup: no DCR project yet
+				expectFilter(), // project write model for the new id
+				expectFilter( // creations of the new id in the instance
+					eventFromEventPusherWithPosition(
+						project.NewProjectAddedEvent(context.Background(),
+							&project.NewAggregate("project1", "org2").Aggregate,
+							"project", false, false, false,
+							domain.PrivateLabelingSettingUnspecified),
+						1,
+					),
+				),
+				expectFilter(), // removed organizations
+			)(t),
+			idGenerator:     id_mock.NewIDGeneratorExpectIDs(t, "project1"),
+			checkPermission: newMockPermissionCheckNotAllowed(),
+		}
+		c.setMilestonesCompletedForTest("instanceID")
+		_, err := c.EnsureDCRProject(authz.WithInstanceID(context.Background(), "instanceID"), "org1")
+		assert.True(t, zerrors.IsErrorAlreadyExists(err), "got: %v", err)
 	})
 }
 

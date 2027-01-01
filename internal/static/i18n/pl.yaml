@@ -77,6 +77,7 @@ Errors:
     NotFound: "Nie znaleziono użytkownika"
     AlreadyExists: "Użytkownik już istnieje"
     NotFoundOnOrg: "Użytkownik nie został znaleziony w wybranej organizacji"
+    IDAmbiguous: "Identyfikator użytkownika został utworzony więcej niż raz. Do czasu uporządkowania tego nie można wydać nowych danych uwierzytelniających"
     NotAllowedOrg: "Użytkownik nie jest członkiem wymaganej organizacji"
     UserIDMissing: "Brakuje ID użytkownika"
     UserIDWrong: "Żądanie użytkownika nie jest równe uwierzytelnionemu użytkownikowi"
@@ -530,6 +531,7 @@ Errors:
     MissingSingleMappingAttribute: "Nie zawiera atrybutu mapowania lub ma więcej niż jedną wartość"
     SuccessURLMissing: "Brak adresu URL powodzenia w żądaniu"
     FailureURLMissing: "Brak adresu URL niepowodzenia w żądaniu"
+    RedirectURLNotAllowed: "Adresy URL sukcesu i błędu muszą być bezwzględnymi adresami URL http lub https w domenie instancji lub jednej z jej zaufanych domen"
     StateMissing: "Brak parametru stanu w żądaniu"
     NotStarted: "Intencja nie została rozpoczęta lub już się zakończyła"
     NotSucceeded: "intencja nie powiodła się"
@@ -542,6 +544,7 @@ Errors:
     NotExisting: "Auth Request nie istnieje"
     WrongLoginClient: "Auth Request utworzony przez innego klienta logowania"
     AlreadyHandled: "Żądanie uwierzytelnienia zostało już obsłużone"
+    NotAuthenticated: "Użytkownik nie jest uwierzytelniony"
   OIDCSession:
     RefreshTokenInvalid: "Refresh Token jest nieprawidłowy"
     Token:
@@ -654,6 +657,8 @@ EventTypes:
     removed: "Cel usunięty"
   user:
     added: "Użytkownik dodany"
+    notification:
+      rejected: "Powiadomienie odrzucone"
     selfregistered: "Użytkownik zarejestrował się"
     initialization:
       code:

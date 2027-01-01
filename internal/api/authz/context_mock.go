@@ -35,6 +35,13 @@ func WithMockProjectID(projectID string) MockContextInstanceOpts {
 	}
 }
 
+func WithMockDomains(instanceDomains, trustedDomains []string) MockContextInstanceOpts {
+	return func(i *instance) {
+		i.domains = instanceDomains
+		i.trustedDomains = trustedDomains
+	}
+}
+
 func NewMockContext(instanceID, orgID, userID string, opts ...MockContextInstanceOpts) context.Context {
 	ctx := context.WithValue(context.Background(), dataKey, CtxData{UserID: userID, OrgID: orgID})
 

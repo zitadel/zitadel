@@ -78,6 +78,7 @@ Errors:
     NotFound: "تعذر العثور على المستخدم"
     AlreadyExists: "المستخدم موجود بالفعل"
     NotFoundOnOrg: "تعذر العثور على المستخدم في المنظمة المختارة"
+    IDAmbiguous: "تم إنشاء معرف المستخدم أكثر من مرة. لا يمكن إصدار بيانات اعتماد جديدة حتى يتم حل ذلك"
     NotAllowedOrg: "المستخدم ليس عضواً في المنظمة المطلوبة"
     UserIDMissing: "معرف المستخدم مفقود"
     UserIDWrong: "المستخدم الطالب لا يساوي المستخدم الموثق"
@@ -531,6 +532,7 @@ Errors:
     MissingSingleMappingAttribute: "استجابة IDP لا تحتوي على سمة التعيين أو تحتوي على أكثر من قيمة واحدة"
     SuccessURLMissing: "عنوان URL للنجاح مفقود في الطلب"
     FailureURLMissing: "عنوان URL للفشل مفقود في الطلب"
+    RedirectURLNotAllowed: "يجب أن يكون عنوانا URL للنجاح والفشل عنوانين مطلقين من نوع http أو https على نطاق تابع للمثيل أو أحد نطاقاته الموثوقة"
     StateMissing: "معلمة الحالة مفقودة في الطلب"
     NotStarted: "النية (Intent) لم تبدأ أو تم إنهاؤها بالفعل"
     NotSucceeded: "النية لم تنجح"
@@ -543,6 +545,7 @@ Errors:
     NotExisting: "طلب المصادقة غير موجود"
     WrongLoginClient: "تم إنشاء طلب المصادقة بواسطة عميل تسجيل دخول آخر"
     AlreadyHandled: "تم التعامل مع طلب المصادقة بالفعل"
+    NotAuthenticated: "المستخدم غير مصادق عليه"
   OIDCSession:
     RefreshTokenInvalid: "رمز التحديث غير صالح"
     Token:
@@ -650,6 +653,8 @@ EventTypes:
     removed: "تم حذف الهدف"
   user:
     added: "تمت إضافة المستخدم"
+    notification:
+      rejected: "تم رفض الإشعار"
     selfregistered: "قام المستخدم بالتسجيل بنفسه"
     initialization:
       code:

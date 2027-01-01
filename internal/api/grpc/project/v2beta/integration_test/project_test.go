@@ -10,6 +10,7 @@ import (
 	"github.com/muhlemmer/gu"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 
 	"github.com/zitadel/zitadel/internal/domain"
 	"github.com/zitadel/zitadel/internal/integration"
@@ -89,6 +90,59 @@ func TestServer_CreateProject(t *testing.T) {
 			assertCreateProjectResponse(t, creationDate, changeDate, tt.want.creationDate, tt.want.id, got)
 		})
 	}
+}
+
+func TestServer_CreateProject_IDOfOtherOrganization(t *testing.T) {
+	t.Parallel()
+	iamOwnerCtx := instance.WithAuthorizationToken(CTX, integration.UserTypeIAMOwner)
+
+	// organization A, with an owner who has no rights in organization B
+	orgA := instance.CreateOrganization(iamOwnerCtx, integration.OrganizationName(), integration.Email())
+	ownerA := instance.CreateUserTypeMachine(iamOwnerCtx, orgA.GetOrganizationId())
+	instance.CreateOrgMembership(t, iamOwnerCtx, orgA.GetOrganizationId(), ownerA.GetId())
+	ownerACtx := integration.WithAuthorizationToken(CTX, instance.CreatePersonalAccessToken(iamOwnerCtx, ownerA.GetId()).Token)
+	// organization B is the default organization, owned by the organization owner
+	ownerBCtx := instance.WithAuthorizationToken(CTX, integration.UserTypeOrgOwner)
+	orgBID := instance.DefaultOrg.GetId()
+
+	t.Run("project ID in use, already exists", func(t *testing.T) {
+		projectID := instance.CreateProject(iamOwnerCtx, t, orgA.GetOrganizationId(), integration.ProjectName(), false, false).GetId()
+
+		_, err := instance.Client.Projectv2Beta.CreateProject(ownerBCtx, &project.CreateProjectRequest{
+			OrganizationId: orgBID,
+			Id:             gu.Ptr(projectID),
+			Name:           integration.ProjectName(),
+		})
+		integration.AssertGrpcStatus(t, codes.AlreadyExists, err)
+
+		_, err = instance.Client.Projectv2Beta.UpdateProject(ownerBCtx, &project.UpdateProjectRequest{
+			Id:   projectID,
+			Name: gu.Ptr(integration.ProjectName()),
+		})
+		integration.AssertGrpcStatus(t, codes.NotFound, err)
+
+		retryDuration, tick := integration.WaitForAndTickWithMaxDuration(ownerACtx, time.Minute)
+		require.EventuallyWithT(t, func(ttt *assert.CollectT) {
+			_, err := instance.Client.Projectv2Beta.UpdateProject(ownerACtx, &project.UpdateProjectRequest{
+				Id:   projectID,
+				Name: gu.Ptr(integration.ProjectName()),
+			})
+			assert.NoError(ttt, err)
+		}, retryDuration, tick)
+	})
+
+	t.Run("project ID of deleted project, ok", func(t *testing.T) {
+		projectID := instance.CreateProject(iamOwnerCtx, t, orgA.GetOrganizationId(), integration.ProjectName(), false, false).GetId()
+		instance.DeleteProject(iamOwnerCtx, t, projectID)
+
+		got, err := instance.Client.Projectv2Beta.CreateProject(ownerBCtx, &project.CreateProjectRequest{
+			OrganizationId: orgBID,
+			Id:             gu.Ptr(projectID),
+			Name:           integration.ProjectName(),
+		})
+		require.NoError(t, err)
+		assert.Equal(t, projectID, got.GetId())
+	})
 }
 
 func TestServer_CreateProject_Permission(t *testing.T) {

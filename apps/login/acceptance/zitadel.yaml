@@ -44,8 +44,8 @@ DefaultInstance:
     SecondFactorCheckLifetime: 18h # ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_SECONDFACTORCHECKLIFETIME
     MultiFactorCheckLifetime: 12h # ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_MULTIFACTORCHECKLIFETIME
   PrivacyPolicy:
-    TOSLink: "https://zitadel.com/docs/legal/terms-of-service"
-    PrivacyLink: "https://zitadel.com/docs/legal/policies/privacy-policy"
+    TOSLink: "https://zitadel.com/legal/terms-of-service"
+    PrivacyLink: "https://zitadel.com/legal/privacy-policy"
     HelpLink: "https://zitadel.com/docs"
     SupportEmail: "support@zitadel.com"
     DocsLink: "https://zitadel.com/docs"
