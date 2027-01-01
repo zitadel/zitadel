@@ -104,7 +104,7 @@
     "globals": "^17.6.0",
     "jsdom": "^26.1.0",
     "lint-staged": "^16.4.0",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "postcss": "^8.5.14",
     "prettier": "^3.8.3",
     "prettier-plugin-organize-imports": "^4.3.0",
