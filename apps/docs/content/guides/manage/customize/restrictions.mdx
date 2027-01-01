@@ -3,8 +3,10 @@ title: Feature Restrictions
 description: "Configure feature restrictions on ZITADEL instances using the Feature Restrictions Admin API or DefaultInstance settings"
 ---
 
-New self-hosted and [ZITADEL Cloud instances](https://zitadel.com/admin) are unrestricted by default.
-Self-hosters can change this default using the DefaultInstance.Restrictions settings section.
+New instances disallow public organization registrations by default. All supported languages are allowed.
+Instances that were created with an earlier ZITADEL version keep their current setting. If the restriction was never set on such an instance, public organization registrations stay allowed until a user with the role IAM_OWNER disallows them.
+Self-hosters can change the default for new instances using the DefaultInstance.Restrictions settings section.
+If the key is missing or has no value, public organization registrations are disallowed. Set `DisallowPublicOrgRegistration` to `false` to allow public organization registrations on new instances.
 Users with the role IAM_OWNER can change the restrictions of their instance using the [Feature Restrictions Admin API](/reference/api/admin).
 Currently, the following restrictions are available:
 

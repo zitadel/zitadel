@@ -54,6 +54,7 @@ func TestHumanPasswordWriteModel_Query(t *testing.T) {
 			assert.True(t, checks.GetPositionAfter().IsZero(), "positions can disagree with the sequence order of historical events")
 
 			assert.Equal(t, "org1", query.GetResourceOwner())
+			assert.True(t, query.GetForceCustomPlan(), "a generic plan reads all the events of the user")
 		})
 	}
 }
@@ -158,6 +159,7 @@ func Test_lastHumanPasswordLoadBounds(t *testing.T) {
 		require.Len(t, query.GetQueries(), 1)
 		assert.Equal(t, []string{"user1"}, query.GetQueries()[0].GetAggregateIDs())
 		assert.ElementsMatch(t, humanPasswordCheckResetEventTypes, query.GetQueries()[0].GetEventTypes())
+		assert.False(t, query.GetForceCustomPlan(), "a custom plan can read all the resets of the user instead of stopping at the limit")
 	}
 	withSequence := func(event *repository.Event, sequence uint64) *repository.Event {
 		event.Seq = sequence

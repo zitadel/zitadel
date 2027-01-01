@@ -2608,6 +2608,8 @@ service ManagementService {
     // Deprecated: use [organization service v2 AddOrganizationDomain](apis/resources/org_service_v2/zitadel-org-v-2-organization-service-add-organization-domain.api.mdx) instead.
     //
     // Add a new domain to an organization. The domains are used to identify to which organization a user belongs.
+    // Set `is_verified` to add the domain as verified without DNS or HTTP verification,
+    // or to mark an already added, pending domain as verified. This additionally requires the `org.domain.verify` permission.
     rpc AddOrgDomain(AddOrgDomainRequest) returns (AddOrgDomainResponse) {
         option (google.api.http) = {
             post: "/orgs/me/domains"
@@ -9690,6 +9692,19 @@ message AddOrgDomainRequest {
             min_length: 1;
             max_length: 200;
             example: "\"testdomain.com\"";
+        }
+    ];
+    // Adds the domain as verified, without the need of a DNS or HTTP verification
+    // and regardless of the organization's domain settings.
+    // If the domain was already added to the organization, but is not verified yet,
+    // the domain is marked as verified instead of returning an error.
+    // An error is only returned if the domain is already verified.
+    // In that case, the returned details are the ones of the verification.
+    // Requires the `org.domain.verify` permission, which is granted to the instance roles
+    // IAM_OWNER and IAM_ORG_MANAGER by default.
+    bool is_verified = 2 [
+        (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+            description: "Adds the domain as verified without DNS or HTTP verification, or marks an already added, pending domain as verified instead of returning an error. In that case, the returned details are the ones of the verification. Requires the `org.domain.verify` permission.";
         }
     ];
 }

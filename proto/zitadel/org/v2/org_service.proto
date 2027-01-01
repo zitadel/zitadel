@@ -346,8 +346,12 @@ service OrganizationService {
   //
   // Add a new domain to an organization. The domains are used to identify to which organization a user belongs.
   //
+  // Set `is_verified` to add the domain as verified without DNS or HTTP verification,
+  // or to mark an already added, pending domain as verified.
+  //
   // Required permission:
   //  - `org.write`
+  //  - `org.domain.verify` (only if `is_verified` is set)
   rpc AddOrganizationDomain(AddOrganizationDomainRequest) returns (AddOrganizationDomainResponse) {
     option (google.api.http) = {
       post: "/v2/organizations/{organization_id}/domains"
@@ -749,10 +753,21 @@ message AddOrganizationDomainRequest {
       example: "\"testdomain.com\"";
     }
   ];
+
+  // IsVerified adds the domain as verified, without the need of a DNS or HTTP verification
+  // and regardless of the organization's domain settings.
+  // If the domain was already added to the organization, but is not verified yet,
+  // the domain is marked as verified instead of returning an error.
+  // An error is only returned if the domain is already verified.
+  // Requires the `org.domain.verify` permission, which is granted to the instance roles
+  // IAM_OWNER and IAM_ORG_MANAGER by default.
+  bool is_verified = 3;
 }
 
 message AddOrganizationDomainResponse {
   // CreationDate is the timestamp when the Organization Domain was created.
+  // If a pending domain was marked as verified (see `is_verified`), it is the timestamp
+  // of the verification, not of when the domain was first added.
   google.protobuf.Timestamp creation_date = 1 [
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
       example: "\"2024-12-18T07:50:47.492Z\"";

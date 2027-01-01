@@ -412,7 +412,8 @@ func successfulIntentHandler(cmd *command.Commands, createIntent func(ctx contex
 }
 
 func createIntent(ctx context.Context, cmd *command.Commands, instanceID, idpID string) (string, error) {
-	writeModel, _, err := cmd.CreateIntent(ctx, "", idpID, "https://example.com/success", "https://example.com/failure", instanceID, "", nil)
+	// the intent is succeeded directly and never redirected, so it needs no URLs
+	writeModel, _, err := cmd.CreateIntent(ctx, "", idpID, "", "", instanceID, "", nil)
 	if err != nil {
 		return "", err
 	}

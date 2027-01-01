@@ -1440,7 +1440,14 @@
       },
       "ADD": {
         "TITLE": "Tambahkan Domain",
-        "DESCRIPTION": "Anda akan menambahkan domain untuk organisasi Anda. Setelah proses berhasil, domain dapat digunakan untuk penemuan domain dan sebagai akhiran bagi pengguna Anda."
+        "DESCRIPTION": "Anda akan menambahkan domain untuk organisasi Anda. Setelah proses berhasil, domain dapat digunakan untuk penemuan domain dan sebagai akhiran bagi pengguna Anda.",
+        "VERIFIED": "Tambahkan sebagai terverifikasi",
+        "VERIFIEDDESCRIPTION": "Lewati verifikasi DNS atau HTTP dan tambahkan domain sebagai terverifikasi."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Tandai sebagai terverifikasi",
+        "TITLE": "Tandai domain sebagai terverifikasi",
+        "DESCRIPTION": "Anda akan menandai domain ini sebagai terverifikasi tanpa verifikasi DNS atau HTTP."
       }
     },
     "STATE": {
@@ -1464,7 +1471,8 @@
       "SETPRIMARY": "Domain organisasi berhasil ditetapkan.",
       "DELETED": "Organisasi berhasil dihapus",
       "DEFAULTORGNOTFOUND": "Organisasi default tidak ditemukan",
-      "ORG_WAS_DELETED": "Organisasi telah dihapus."
+      "ORG_WAS_DELETED": "Organisasi telah dihapus.",
+      "DOMAINVERIFIED": "Domain ditandai sebagai terverifikasi."
     },
     "DIALOG": {
       "DEACTIVATE": {

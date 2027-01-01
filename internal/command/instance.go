@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/muhlemmer/gu"
 	"github.com/zitadel/logging"
 	"golang.org/x/text/language"
 
@@ -421,9 +422,16 @@ func setupLimits(commands *Commands, validations *[]preparation.Validation, limi
 }
 
 func setupRestrictions(commands *Commands, validations *[]preparation.Validation, restrictionsAgg *restrictions.Aggregate, setRestrictions *SetRestrictions) {
+	// Work on a copy, because the caller's struct can be shared between instances.
+	var set SetRestrictions
 	if setRestrictions != nil {
-		*validations = append(*validations, commands.SetRestrictionsCommand(restrictionsAgg, &restrictionsWriteModel{}, setRestrictions))
+		set = *setRestrictions
 	}
+	// An unset value must not leave the public org registration open, so only an explicit false allows it.
+	if set.DisallowPublicOrgRegistration == nil {
+		set.DisallowPublicOrgRegistration = gu.Ptr(true)
+	}
+	*validations = append(*validations, commands.SetRestrictionsCommand(restrictionsAgg, &restrictionsWriteModel{}, &set))
 }
 
 func setupQuotas(commands *Commands, validations *[]preparation.Validation, setQuotas *SetQuotas, instanceID string) error {

@@ -1,5 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, computed, EventEmitter, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, computed, EventEmitter, OnInit, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable } from 'rxjs';
@@ -23,6 +23,7 @@ import { SmtpTestDialogComponent } from '../smtp-test-dialog/smtp-test-dialog.co
   selector: 'cnsl-smtp-table',
   templateUrl: './smtp-table.component.html',
   styleUrls: ['./smtp-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class SMTPTableComponent implements OnInit {

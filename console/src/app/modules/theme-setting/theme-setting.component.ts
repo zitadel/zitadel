@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { ThemeService } from 'src/app/services/theme.service';
 
@@ -6,6 +6,7 @@ import { ThemeService } from 'src/app/services/theme.service';
   selector: 'cnsl-theme-setting',
   templateUrl: './theme-setting.component.html',
   styleUrls: ['./theme-setting.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ThemeSettingComponent implements OnDestroy {

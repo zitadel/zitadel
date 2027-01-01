@@ -11,7 +11,8 @@ vi.mock("@/lib/server/cookies", () => ({
 }));
 
 vi.mock("@/lib/server/session", () => ({
-  isSessionValid: vi.fn(),
+  getSessionValidity: vi.fn(),
+  getPendingPasswordChange: vi.fn(),
   loadSession: vi.fn(),
 }));
 
@@ -53,7 +54,8 @@ describe("device authorization actions", () => {
   let getDeviceAuthorizationRequest: any;
   let loadSession: any;
   let getSessionCookieById: any;
-  let isSessionValid: any;
+  let getSessionValidity: any;
+  let getPendingPasswordChange: any;
   let sendLoginname: any;
   let checkDeviceCodeCheckCookie: any;
   let deleteDeviceCodeCheckCookie: any;
@@ -70,7 +72,8 @@ describe("device authorization actions", () => {
     getDeviceAuthorizationRequest = vi.mocked(zitadel.getDeviceAuthorizationRequest);
     loadSession = vi.mocked(sessionLib.loadSession);
     getSessionCookieById = vi.mocked(cookies.getSessionCookieById);
-    isSessionValid = vi.mocked(sessionLib.isSessionValid);
+    getSessionValidity = vi.mocked(sessionLib.getSessionValidity);
+    getPendingPasswordChange = vi.mocked(sessionLib.getPendingPasswordChange);
     sendLoginname = vi.mocked(loginname.sendLoginname);
     checkDeviceCodeCheckCookie = vi.mocked(deviceCodeCheck.checkDeviceCodeCheckCookie);
     deleteDeviceCodeCheckCookie = vi.mocked(deviceCodeCheck.deleteDeviceCodeCheckCookie);
@@ -78,7 +81,7 @@ describe("device authorization actions", () => {
     getSessionCookieById.mockResolvedValue(cookie);
     loadSession.mockResolvedValue(session);
     checkDeviceCodeCheckCookie.mockResolvedValue(true);
-    isSessionValid.mockResolvedValue(true);
+    getSessionValidity.mockResolvedValue({ valid: true });
     getDeviceAuthorizationRequest.mockResolvedValue({
       deviceAuthorizationRequest: { id: "device-request-1", appName: "My Device" },
     });
@@ -151,7 +154,7 @@ describe("device authorization actions", () => {
     });
 
     test("returns a redirect into the login funnel and does not approve when the session is not valid", async () => {
-      isSessionValid.mockResolvedValue(false);
+      getSessionValidity.mockResolvedValue({ valid: false });
       sendLoginname.mockResolvedValue({ redirect: "/password?loginName=user%40example.com" });
 
       const res = await approveDeviceAuthorization({ userCode: "ABCD-1234", sessionId: "session-1" });
@@ -162,6 +165,41 @@ describe("device authorization actions", () => {
         requestId: "device_ABCD-1234",
       });
       expect(res).toEqual({ redirect: "/password?loginName=user%40example.com" });
+      expect(authorizeOrDenyDeviceAuthorization).not.toHaveBeenCalled();
+    });
+    test("asks for a required password change after a recent second factor, without approving", async () => {
+      getSessionValidity.mockResolvedValue({ valid: false, passwordChange: true });
+
+      const res = (await approveDeviceAuthorization({ userCode: "ABCD-1234", sessionId: "session-1" })) as {
+        redirect: string;
+      };
+
+      expect(res.redirect).toMatch(/^\/password\/change\?/);
+      expect(new URLSearchParams(res.redirect.split("?")[1]).get("requestId")).toBe("device_ABCD-1234");
+      expect(sendLoginname).not.toHaveBeenCalled();
+      expect(authorizeOrDenyDeviceAuthorization).not.toHaveBeenCalled();
+    });
+
+    test("sends a required password change with an old second factor through the login funnel", async () => {
+      getSessionValidity.mockResolvedValue({ valid: false, passwordChange: false });
+      sendLoginname.mockResolvedValue({ redirect: "/password?loginName=user%40example.com" });
+
+      const res = await approveDeviceAuthorization({ userCode: "ABCD-1234", sessionId: "session-1" });
+
+      expect(res).toEqual({ redirect: "/password?loginName=user%40example.com" });
+    });
+
+    test("sends the user to change the password when a password change is pending", async () => {
+      getSessionValidity.mockResolvedValue({ valid: false });
+      getPendingPasswordChange.mockResolvedValueOnce({ redirect: "/password/change?loginName=user%40example.com" });
+
+      const res = await approveDeviceAuthorization({ userCode: "ABCD-1234", sessionId: "session-1" });
+
+      expect(getPendingPasswordChange).toHaveBeenCalledWith(
+        expect.objectContaining({ session, requestId: "device_ABCD-1234" }),
+      );
+      expect(res).toEqual({ redirect: "/password/change?loginName=user%40example.com" });
+      expect(sendLoginname).not.toHaveBeenCalled();
       expect(authorizeOrDenyDeviceAuthorization).not.toHaveBeenCalled();
     });
   });

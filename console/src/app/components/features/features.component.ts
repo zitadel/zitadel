@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -65,6 +65,7 @@ export type ToggleStateKeys = keyof ToggleStates;
   ],
   selector: 'cnsl-features',
   templateUrl: './features.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./features.component.scss'],
 })
 export class FeaturesComponent {

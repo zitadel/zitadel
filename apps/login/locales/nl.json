@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Het huidige wachtwoord is onjuist.",
         "couldNotChangePassword": "Kon wachtwoord niet wijzigen",
-        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren",
-        "unknownError": "Onbekende fout"
+        "couldNotVerifyPassword": "Kon wachtwoord niet verifiëren"
       }
     },
     "complexity": {
@@ -401,6 +400,7 @@
   "signedin": {
     "title": "Welkom {user}!",
     "description": "U bent aangemeld.",
+    "appDescription": "U wordt automatisch teruggeleid naar uw toepassing. Zo niet, klik dan op de onderstaande knop. U mag het venster daarna sluiten.",
     "continue": "Verder",
     "error": {
       "title": "Fout",

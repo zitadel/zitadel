@@ -120,8 +120,7 @@
       "errors": {
         "currentPasswordInvalid": "Aktualne hasło jest nieprawidłowe.",
         "couldNotChangePassword": "Nie można zmienić hasła",
-        "couldNotVerifyPassword": "Nie można zweryfikować hasła",
-        "unknownError": "Nieznany błąd"
+        "couldNotVerifyPassword": "Nie można zweryfikować hasła"
       }
     },
     "complexity": {
@@ -401,6 +400,7 @@
   "signedin": {
     "title": "Witaj {user}!",
     "description": "Jesteś zalogowany.",
+    "appDescription": "Zostaniesz automatycznie przekierowany do swojej aplikacji. Jeśli nie, kliknij przycisk poniżej. Możesz teraz zamknąć to okno.",
     "continue": "Kontynuuj",
     "error": {
       "title": "Błąd",

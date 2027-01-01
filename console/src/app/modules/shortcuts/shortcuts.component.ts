@@ -1,5 +1,5 @@
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { distinctUntilChanged, EMPTY, from, map, startWith, Subject, switchMap, takeUntil } from 'rxjs';
 import { Org } from 'src/app/proto/generated/zitadel/org_pb';
 import { Project, ProjectState } from 'src/app/proto/generated/zitadel/project_pb';
@@ -83,6 +83,7 @@ const CREATE_USER: ShortcutItem = {
   selector: 'cnsl-shortcuts',
   templateUrl: './shortcuts.component.html',
   styleUrls: ['./shortcuts.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ShortcutsComponent implements OnDestroy {

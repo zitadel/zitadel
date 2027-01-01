@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, Injector, Type } from '@angular/core';
+import { Component, Injector, Type, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Duration } from 'google-protobuf/google/protobuf/duration_pb';
@@ -28,6 +28,7 @@ import { ProviderNextService } from '../provider-next/provider-next.service';
 @Component({
   selector: 'cnsl-provider-ldap',
   templateUrl: './provider-ldap.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProviderLDAPComponent {

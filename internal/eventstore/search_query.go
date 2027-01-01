@@ -30,6 +30,7 @@ type SearchQueryBuilder struct {
 	eventSortKeyAfter     *EventSortKey
 	awaitOpenTransactions bool
 	scanEventTypes        bool
+	forceCustomPlan       bool
 	creationDateAfter     time.Time
 	creationDateBefore    time.Time
 	eventSequenceGreater  uint64
@@ -97,6 +98,10 @@ func (b SearchQueryBuilder) GetAwaitOpenTransactions() bool {
 
 func (b SearchQueryBuilder) GetScanEventTypesSeparately() bool {
 	return b.scanEventTypes
+}
+
+func (b SearchQueryBuilder) GetForceCustomPlan() bool {
+	return b.forceCustomPlan
 }
 
 func (q SearchQueryBuilder) GetEventSequenceGreater() uint64 {
@@ -342,6 +347,20 @@ func (builder *SearchQueryBuilder) AwaitOpenTransactions() *SearchQueryBuilder {
 // whose sub queries filter by aggregate types and event types only. Other queries ignore it.
 func (builder *SearchQueryBuilder) ScanEventTypesSeparately() *SearchQueryBuilder {
 	builder.scanEventTypes = true
+	return builder
+}
+
+// ForceCustomPlan lets the database plan the query for its actual values on every execution,
+// instead of reusing the generic plan of a prepared statement.
+// A generic plan doesn't know the aggregate and estimates about one event for it, however many there are.
+// It therefore reads all the events of the aggregate and filters them by event type,
+// instead of using the index which includes the event type.
+//
+// Use it for queries which read a few events of an aggregate that can grow very large, e.g. a user with many logins.
+// Do not use it for queries which read the latest events of an aggregate up to a limit:
+// their generic plan stops at the limit, but a custom plan might read and sort all the matching events.
+func (builder *SearchQueryBuilder) ForceCustomPlan() *SearchQueryBuilder {
+	builder.forceCustomPlan = true
 	return builder
 }
 
