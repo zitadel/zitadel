@@ -170,7 +170,13 @@ func PublicKeyToBytes(pub *rsa.PublicKey) ([]byte, error) {
 }
 
 func BytesToPrivateKey(priv []byte) (*rsa.PrivateKey, error) {
+	if len(priv) == 0 {
+		return nil, ErrEmpty
+	}
 	block, _ := pem.Decode(priv)
+	if block == nil {
+		return nil, ErrEmpty
+	}
 	enc := x509.IsEncryptedPEMBlock(block)
 	b := block.Bytes
 	var err error
