@@ -122,15 +122,12 @@ func (q *Queries) OrgByID(ctx context.Context, id string) (org *Org, err error) 
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
-	if org, ok := q.caches.org.Get(ctx, orgIndexByID, orgCacheKey(authz.GetInstance(ctx).InstanceID(), id)); ok {
-		return org, nil
-	}
-	defer func() {
-		if err == nil && org != nil {
-			q.caches.org.Set(ctx, org)
-		}
-	}()
+	return q.caches.org.Get(ctx, orgIndexByID, orgCacheKey(authz.GetInstance(ctx).InstanceID(), id), func(ctx context.Context) (*Org, error) {
+		return q.loadOrgByID(ctx, id)
+	})
+}
 
+func (q *Queries) loadOrgByID(ctx context.Context, id string) (*Org, error) {
 	foundOrg := readmodel.NewOrg(id)
 	eventCount, err := q.eventStoreV4.Query(
 		ctx,
@@ -165,11 +162,12 @@ func (q *Queries) OrgByPrimaryDomain(ctx context.Context, domain string) (org *O
 	ctx, span := tracing.NewSpan(ctx)
 	defer func() { span.EndWithError(err) }()
 
-	org, ok := q.caches.org.Get(ctx, orgIndexByPrimaryDomain, orgCacheKey(authz.GetInstance(ctx).InstanceID(), domain))
-	if ok {
-		return org, nil
-	}
+	return q.caches.org.Get(ctx, orgIndexByPrimaryDomain, orgCacheKey(authz.GetInstance(ctx).InstanceID(), domain), func(ctx context.Context) (*Org, error) {
+		return q.loadOrgByPrimaryDomain(ctx, domain)
+	})
+}
 
+func (q *Queries) loadOrgByPrimaryDomain(ctx context.Context, domain string) (org *Org, err error) {
 	stmt, scan := prepareOrgQuery()
 	query, args, err := stmt.Where(sq.Eq{
 		OrgColumnDomain.identifier():     domain,
@@ -184,9 +182,6 @@ func (q *Queries) OrgByPrimaryDomain(ctx context.Context, domain string) (org *O
 		org, err = scan(row)
 		return err
 	}, query, args...)
-	if err == nil {
-		q.caches.org.Set(ctx, org)
-	}
 	return org, err
 }
 

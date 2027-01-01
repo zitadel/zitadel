@@ -24,6 +24,7 @@ import (
 	"github.com/zitadel/zitadel/internal/repository/milestone"
 	"github.com/zitadel/zitadel/internal/repository/org"
 	"github.com/zitadel/zitadel/internal/repository/project"
+	"github.com/zitadel/zitadel/internal/repository/restrictions"
 	"github.com/zitadel/zitadel/internal/repository/user"
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
@@ -37,6 +38,7 @@ func instanceSetupZitadelIDs() ZitadelConfig {
 		authAppID:              "auth-id",
 		mgmtAppID:              "mgmt-id",
 		adminAppID:             "admin-id",
+		restrictionsID:         "RESTRICTIONS",
 	}
 }
 
@@ -148,8 +150,7 @@ func orgFilters(orgID string, machine, human, loginClient bool) []expect {
 		filters = append(filters, adminMemberFilters(orgID, "USER")...)
 	}
 	if loginClient {
-		filters = append(filters, loginClientFilters(orgID, true)...)
-		filters = append(filters, instanceMemberFilters(orgID, "USER-LOGIN-CLIENT")...)
+		filters = append(filters, loginClientFilters(orgID, "USER-LOGIN-CLIENT", true)...)
 	}
 
 	return append(filters,
@@ -393,6 +394,10 @@ func setupInstanceEvents(
 		orgEvents(ctx, instanceID, orgID, orgName, projectID, domain, externalSecure, true, true, true),
 		generatedDomainEvents(ctx, instanceID, orgID, projectID, appID, domain),
 		generatedTrustedDomainEvents(ctx, instanceID, trustedDomains),
+		[]eventstore.Command{restrictions.NewSetEvent(
+			eventstore.NewBaseEventForPush(ctx, &restrictions.NewAggregate("RESTRICTIONS", instanceID, instanceID).Aggregate, restrictions.SetEventType),
+			restrictions.ChangeDisallowPublicOrgRegistration(true),
+		)},
 		instanceCreatedMilestoneEvent(ctx, instanceID),
 	)
 }
@@ -557,6 +562,7 @@ func machineFilters(orgID string, pat bool) []expect {
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -584,7 +590,7 @@ func instanceSetupMachineConfig() *AddMachine {
 	}
 }
 
-func loginClientFilters(orgID string, pat bool) []expect {
+func loginClientFilters(orgID, userID string, pat bool) []expect {
 	filters := []expect{
 		expectFilter(),
 		expectFilter(
@@ -598,9 +604,12 @@ func loginClientFilters(orgID string, pat bool) []expect {
 		),
 		expectFilterOrganizationSettings("org1", false, false),
 	}
+	// the instance member is added before the personal access token
+	filters = append(filters, instanceMemberFilters(orgID, userID)...)
 	if pat {
 		filters = append(filters,
 			expectFilter(),
+			expectFilter(), // user created twice check
 			expectFilter(),
 		)
 	}
@@ -1005,8 +1014,7 @@ func TestCommandSide_setupAdmins(t *testing.T) {
 						adminMemberFilters("ORG", "USER-MACHINE"),
 						humanFilters("ORG"),
 						adminMemberFilters("ORG", "USER"),
-						loginClientFilters("ORG", true),
-						instanceMemberFilters("ORG", "USER-LOGIN-CLIENT"),
+						loginClientFilters("ORG", "USER-LOGIN-CLIENT", true),
 						[]expect{
 							expectPush(
 								slices.Concat(

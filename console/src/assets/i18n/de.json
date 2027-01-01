@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Domain hinzufügen",
-        "DESCRIPTION": "Du bist im Begriff, Deiner Organisation eine Domain hinzuzufügen. Die Domain kann für Domain Discovery genutzt werden und als Suffix für deine Benutzernamen."
+        "DESCRIPTION": "Du bist im Begriff, Deiner Organisation eine Domain hinzuzufügen. Die Domain kann für Domain Discovery genutzt werden und als Suffix für deine Benutzernamen.",
+        "VERIFIED": "Als verifiziert hinzufügen",
+        "VERIFIEDDESCRIPTION": "Die DNS- oder HTTP-Verifizierung überspringen und die Domain als verifiziert hinzufügen."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Als verifiziert markieren",
+        "TITLE": "Domain als verifiziert markieren",
+        "DESCRIPTION": "Du bist im Begriff, diese Domain ohne DNS- oder HTTP-Verifizierung als verifiziert zu markieren."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Organisationsdomäne wurde erfolgreich festgelegt.",
       "DELETED": "Organisation erfolgreich gelöscht",
       "DEFAULTORGNOTFOUND": "Die Standardorganisation wurde nicht gefunden",
-      "ORG_WAS_DELETED": "Organisation wurde gelöscht."
+      "ORG_WAS_DELETED": "Organisation wurde gelöscht.",
+      "DOMAINVERIFIED": "Domain als verifiziert markiert."
     },
     "DIALOG": {
       "DEACTIVATE": {
@@ -2443,6 +2451,16 @@
     }
   },
   "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "Der aktive E-Mail-Provider wird vom ZITADEL-Betreiber verwaltet und ist für den Einstieg gedacht.",
+      "LIMIT": "E-Mail-Limit: {{count}} innerhalb von {{duration}}. Weitere E-Mails werden nicht versendet.",
+      "RESERVED_DOMAINS": "E-Mails an Testdomains wie example.com oder .test werden nicht zugestellt.",
+      "HTML": "HTML in benutzerdefinierten Nachrichtentexten wird auf einfache Formatierung reduziert. Links, Bilder und Styles werden entfernt.",
+      "OWN_PROVIDER": "Konfiguriere für den produktiven Einsatz einen eigenen Provider.",
+      "HTML_HINT": "Der aktive E-Mail-Provider erlaubt in Nachrichtentexten nur einfache Formatierung. Links, Bilder und Styles werden entfernt.",
+      "HTML_HINT_LINK": "Eigenen Provider konfigurieren",
+      "ROW_TOOLTIP": "Vom ZITADEL-Betreiber verwaltet. Solange dieser Provider aktiv ist, gelten Einschränkungen."
+    },
     "LIST": {
       "TITLE": "SMTP-Anbieter",
       "DESCRIPTION": "Dies sind die SMTP-Anbieter für diese Zitadel-Instanz. Aktiviere diejenige, die du zum Senden von Benachrichtigungen an deine Benutzer verwenden möchtest.",

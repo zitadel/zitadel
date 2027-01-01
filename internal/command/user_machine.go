@@ -35,7 +35,7 @@ func (m *Machine) IsZero() bool {
 
 func AddMachineCommand(a *user.Aggregate, machine *Machine) preparation.Validation {
 	return func() (_ preparation.CreateCommands, err error) {
-		if a.ResourceOwner == "" && machine.PermissionCheck == nil {
+		if a.ResourceOwner == "" {
 			return nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-xiown3", "Errors.ResourceOwnerMissing")
 		}
 		if a.ID == "" {
@@ -49,11 +49,11 @@ func AddMachineCommand(a *user.Aggregate, machine *Machine) preparation.Validati
 			ctx, span := tracing.NewSpan(ctx)
 			defer func() { span.EndWithError(err) }()
 
-			writeModel, err := getMachineWriteModel(ctx, a.ID, a.ResourceOwner, filter, machine.PermissionCheck)
+			exists, err := userExistsInInstance(ctx, filter, a.ID)
 			if err != nil {
 				return nil, err
 			}
-			if isUserStateExists(writeModel.UserState) {
+			if exists {
 				return nil, zerrors.ThrowPreconditionFailed(nil, "COMMAND-k2una", "Errors.User.AlreadyExisting")
 			}
 			domainPolicy, err := domainPolicyWriteModel(ctx, filter, a.ResourceOwner)

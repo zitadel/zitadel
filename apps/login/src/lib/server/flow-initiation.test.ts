@@ -1,14 +1,16 @@
-import type { Cookie } from "@/lib/cookies";
+import type { Cookie } from "@/lib/server/cookies";
+import { createIdpFlowProof, isIdpFlowProofValid } from "@/lib/server/idp-flow-proof";
+import { Prompt } from "@zitadel/proto/zitadel/oidc/v2/authorization_pb";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FlowInitiationParams, handleOIDCFlowInitiation } from "./flow-initiation";
 
-vi.mock("@/lib/cookies", () => ({
+vi.mock("@/lib/server/cookies", () => ({
   getLanguageCookie: vi.fn(),
   setLanguageCookie: vi.fn(),
 }));
 
-vi.mock("@/lib/auth-utils", () => ({
+vi.mock("@/lib/server/auth-utils", () => ({
   getValidLocaleFromUILocales: vi.fn(),
 }));
 
@@ -16,19 +18,23 @@ vi.mock("@/lib/idp", () => ({
   idpTypeToSlug: vi.fn(),
 }));
 
-vi.mock("@/lib/server/loginname", () => ({
+vi.mock("@/lib/server/fingerprint", () => ({
+  addIdpFlowProof: vi.fn(),
+}));
+
+vi.mock("@/lib/actions/loginname", () => ({
   sendLoginname: vi.fn(),
 }));
 
-vi.mock("@/lib/service-url", () => ({
+vi.mock("@/lib/server/service-url", () => ({
   constructUrl: vi.fn(),
 }));
 
-vi.mock("@/lib/session", () => ({
+vi.mock("@/lib/server/session", () => ({
   findValidSession: vi.fn(),
 }));
 
-vi.mock("@/lib/zitadel", () => ({
+vi.mock("@/lib/server/zitadel", () => ({
   createCallback: vi.fn(),
   createResponse: vi.fn(),
   getActiveIdentityProviders: vi.fn(),
@@ -42,6 +48,11 @@ vi.mock("@/lib/zitadel", () => ({
 
 vi.mock("@zitadel/client", () => ({
   create: vi.fn(),
+}));
+
+vi.mock("@/lib/server/app-success-page", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/app-success-page")>()),
+  needsAppSuccessPageForClient: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock("escape-html", () => ({
@@ -79,11 +90,11 @@ describe("handleOIDCFlowInitiation — locale / cookie handling", () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
 
-    const cookies = await import("@/lib/cookies");
-    const authUtils = await import("@/lib/auth-utils");
-    const zitadel = await import("@/lib/zitadel");
-    const serviceUrl = await import("@/lib/service-url");
-    const session = await import("@/lib/session");
+    const cookies = await import("@/lib/server/cookies");
+    const authUtils = await import("@/lib/server/auth-utils");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const session = await import("@/lib/server/session");
 
     mockGetLanguageCookie = vi.mocked(cookies.getLanguageCookie);
     mockSetLanguageCookie = vi.mocked(cookies.setLanguageCookie);
@@ -206,11 +217,11 @@ describe("handleOIDCFlowInitiation — org-scoped session filtering", () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
 
-    const zitadel = await import("@/lib/zitadel");
-    const serviceUrl = await import("@/lib/service-url");
-    const session = await import("@/lib/session");
-    const authUtils = await import("@/lib/auth-utils");
-    const loginname = await import("@/lib/server/loginname");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const session = await import("@/lib/server/session");
+    const authUtils = await import("@/lib/server/auth-utils");
+    const loginname = await import("@/lib/actions/loginname");
 
     mockGetAuthRequest = vi.mocked(zitadel.getAuthRequest);
     mockConstructUrl = vi.mocked(serviceUrl.constructUrl);
@@ -683,11 +694,11 @@ describe("handleOIDCFlowInitiation — stale session cookie fallback (#12252)", 
     vi.clearAllMocks();
     vi.unstubAllEnvs();
 
-    const zitadel = await import("@/lib/zitadel");
-    const serviceUrl = await import("@/lib/service-url");
-    const session = await import("@/lib/session");
-    const authUtils = await import("@/lib/auth-utils");
-    const loginname = await import("@/lib/server/loginname");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const session = await import("@/lib/server/session");
+    const authUtils = await import("@/lib/server/auth-utils");
+    const loginname = await import("@/lib/actions/loginname");
 
     mockGetAuthRequest = vi.mocked(zitadel.getAuthRequest);
     mockConstructUrl = vi.mocked(serviceUrl.constructUrl);
@@ -850,10 +861,10 @@ describe("handleOIDCFlowInitiation — Prompt.LOGIN + loginHint requestId prefix
     vi.clearAllMocks();
     vi.unstubAllEnvs();
 
-    const zitadel = await import("@/lib/zitadel");
-    const serviceUrl = await import("@/lib/service-url");
-    const authUtils = await import("@/lib/auth-utils");
-    const loginname = await import("@/lib/server/loginname");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const authUtils = await import("@/lib/server/auth-utils");
+    const loginname = await import("@/lib/actions/loginname");
 
     mockGetAuthRequest = vi.mocked(zitadel.getAuthRequest);
     mockConstructUrl = vi.mocked(serviceUrl.constructUrl);
@@ -947,9 +958,9 @@ describe("handleOIDCFlowInitiation — idp scope (urn:zitadel:iam:org:idp:id)", 
     vi.clearAllMocks();
     vi.unstubAllEnvs();
 
-    const zitadel = await import("@/lib/zitadel");
-    const serviceUrl = await import("@/lib/service-url");
-    const authUtils = await import("@/lib/auth-utils");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const authUtils = await import("@/lib/server/auth-utils");
     const idpLib = await import("@/lib/idp");
 
     mockGetAuthRequest = vi.mocked(zitadel.getAuthRequest);
@@ -963,6 +974,13 @@ describe("handleOIDCFlowInitiation — idp scope (urn:zitadel:iam:org:idp:id)", 
       return new URL(`https://example.com${path}`);
     });
     mockIdpTypeToSlug.mockReturnValue("azure");
+
+    vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
+    const fingerprint = await import("@/lib/server/fingerprint");
+    // the real helper reads the binding id cookie, here the browser binding id is "fp123"
+    vi.mocked(fingerprint.addIdpFlowProof).mockImplementation(async (params, linkToSessionId) => {
+      params.set("flowFingerprint", createIdpFlowProof("fp123", linkToSessionId));
+    });
   });
 
   afterEach(() => {
@@ -1090,5 +1108,116 @@ describe("handleOIDCFlowInitiation — idp scope (urn:zitadel:iam:org:idp:id)", 
         urls: expect.objectContaining({ loginHint: "user@example.com" }),
       }),
     );
+  });
+
+  test("should bind the scoped IdP flow to this browser with a flowFingerprint in the success URL", async () => {
+    const { IdentityProviderType } = await import("@zitadel/proto/zitadel/settings/v2/login_settings_pb");
+
+    mockGetAuthRequest.mockResolvedValue({
+      authRequest: {
+        id: "abc123",
+        uiLocales: [],
+        scope: ["urn:zitadel:iam:org:idp:id:idp-1"],
+        prompt: [],
+        loginHint: undefined,
+      },
+    });
+
+    mockGetActiveIdentityProviders.mockResolvedValue({
+      identityProviders: [{ id: "idp-1", type: IdentityProviderType.AZURE_AD }],
+    });
+
+    mockStartIdentityProviderFlow.mockResolvedValue({
+      url: "https://login.microsoftonline.com/tenant/oauth2/v2.0/authorize?client_id=xyz",
+    });
+
+    await handleOIDCFlowInitiation(makeBaseParams({ sessions: [] }));
+
+    const successUrl = new URL(mockStartIdentityProviderFlow.mock.calls[0][0].urls.successUrl);
+    expect(successUrl.pathname).toBe("/idp/azure/process");
+    expect(successUrl.searchParams.get("requestId")).toBe("oidc_abc123");
+    expect(isIdpFlowProofValid(successUrl.searchParams.get("flowFingerprint") ?? undefined, "fp123")).toBe(true);
+    expect(isIdpFlowProofValid(successUrl.searchParams.get("flowFingerprint") ?? undefined, "other-fp")).toBe(false);
+  });
+});
+
+describe("handleOIDCFlowInitiation — native app success page", () => {
+  const session = {
+    id: "session-1",
+    factors: { user: { id: "user-1", loginName: "user@example.com", organizationId: "org-1" } },
+  } as any;
+
+  async function setup(prompt: number[]) {
+    vi.clearAllMocks();
+    vi.stubEnv("ZITADEL_SESSION_COOKIE_SECRET", "test-session-cookie-secret-at-least-32-chars");
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/ui/v2/login");
+    const zitadel = await import("@/lib/server/zitadel");
+    const serviceUrl = await import("@/lib/server/service-url");
+    const sessionModule = await import("@/lib/server/session");
+    const appSuccess = await import("@/lib/server/app-success-page");
+
+    vi.mocked(zitadel.getAuthRequest).mockResolvedValue({
+      authRequest: { id: "abc123", clientId: "client-1", uiLocales: [], scope: [], prompt, loginHint: undefined },
+    } as any);
+    vi.mocked(zitadel.createCallback).mockResolvedValue({ callbackUrl: "com.example.app://callback?code=abc" } as any);
+    vi.mocked(serviceUrl.constructUrl).mockImplementation(
+      (_req: any, path: string) => new URL(`https://example.com/ui/v2/login${path}`),
+    );
+    vi.mocked(sessionModule.findValidSession).mockResolvedValue(session);
+
+    return { zitadel, appSuccess };
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function params() {
+    return makeBaseParams({ sessions: [session], sessionCookies: [makeCookie("session-1")] });
+  }
+
+  test("completes the request and sends a native app with an existing session to the success page", async () => {
+    const { zitadel, appSuccess } = await setup([]);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://example.com/ui/v2/login/signedin?requestId=oidc_abc123&sessionId=session-1&organization=org-1",
+    );
+    expect(appSuccess.needsAppSuccessPageForClient).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" }));
+    expect(zitadel.createCallback).toHaveBeenCalled();
+    const cookie = response.cookies.get("zitadel.app-redirect.oidc_abc123");
+    expect(cookie?.path).toBe("/ui/v2/login/signedin");
+    expect(appSuccess.readAppRedirectCookieValue(cookie?.value, { requestId: "oidc_abc123", sessionId: "session-1" })).toBe(
+      "com.example.app://callback?code=abc",
+    );
+  });
+
+  test.each([
+    ["an existing session", []],
+    ["prompt=none", [Prompt.NONE]],
+  ])("redirects other apps with %s directly", async (_, prompt) => {
+    const { zitadel, appSuccess } = await setup(prompt);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(false);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
+    expect(zitadel.createCallback).toHaveBeenCalled();
+    expect(response.cookies.get("zitadel.app-redirect.oidc_abc123")).toBeUndefined();
+  });
+
+  test("redirects a native app with prompt=none directly, without any UI", async () => {
+    const { zitadel, appSuccess } = await setup([Prompt.NONE]);
+    vi.mocked(appSuccess.needsAppSuccessPageForClient).mockResolvedValue(true);
+
+    const response = await handleOIDCFlowInitiation(params());
+
+    expect(response.headers.get("location")).toBe("com.example.app://callback?code=abc");
+    expect(zitadel.createCallback).toHaveBeenCalled();
+    expect(appSuccess.needsAppSuccessPageForClient).not.toHaveBeenCalled();
+    expect(response.cookies.get("zitadel.app-redirect.oidc_abc123")).toBeUndefined();
   });
 });

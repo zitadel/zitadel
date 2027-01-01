@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import {
   APIAuthMethodType,
   OIDCAuthMethodType,
@@ -25,6 +25,7 @@ export interface RadioItemAuthType {
   selector: 'cnsl-auth-method-radio',
   templateUrl: './app-auth-method-radio.component.html',
   styleUrls: ['./app-auth-method-radio.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AppAuthMethodRadioComponent {

@@ -1441,7 +1441,14 @@
       },
       "ADD": {
         "TITLE": "Ajouter un domaine",
-        "DESCRIPTION": "Vous êtes sur le point d'ajouter un domaine pour votre organisation. Une fois le processus réussi, vos utilisateurs pourront utiliser le domaine pour leur connexion."
+        "DESCRIPTION": "Vous êtes sur le point d'ajouter un domaine pour votre organisation. Une fois le processus réussi, vos utilisateurs pourront utiliser le domaine pour leur connexion.",
+        "VERIFIED": "Ajouter comme vérifié",
+        "VERIFIEDDESCRIPTION": "Ignorer la vérification DNS ou HTTP et ajouter le domaine comme vérifié."
+      },
+      "MARKVERIFIED": {
+        "ACTION": "Marquer comme vérifié",
+        "TITLE": "Marquer le domaine comme vérifié",
+        "DESCRIPTION": "Vous êtes sur le point de marquer ce domaine comme vérifié sans vérification DNS ou HTTP."
       }
     },
     "STATE": {
@@ -1465,7 +1472,8 @@
       "SETPRIMARY": "Le domaine de l'organisation a été défini avec succès.",
       "DELETED": "Organisation supprimée avec succès",
       "DEFAULTORGNOTFOUND": "L'organisation par défaut est introuvable",
-      "ORG_WAS_DELETED": "L'organisation a été supprimée"
+      "ORG_WAS_DELETED": "L'organisation a été supprimée",
+      "DOMAINVERIFIED": "Domaine marqué comme vérifié."
     },
     "DIALOG": {
       "DEACTIVATE": {
@@ -2444,6 +2452,16 @@
     }
   },
   "SMTP": {
+    "RESTRICTIONS": {
+      "MANAGED": "Le fournisseur d'e-mails actif est géré par l'opérateur de ZITADEL et est destiné à la prise en main.",
+      "LIMIT": "Limite d'e-mails : {{count}} en {{duration}}. Les e-mails supplémentaires ne sont pas envoyés.",
+      "RESERVED_DOMAINS": "Les e-mails vers des domaines de test comme example.com ou .test ne sont pas distribués.",
+      "HTML": "Le HTML des textes de message personnalisés est réduit à une mise en forme simple. Les liens, images et styles sont supprimés.",
+      "OWN_PROVIDER": "Configurez votre propre fournisseur pour une utilisation en production.",
+      "HTML_HINT": "Le fournisseur d'e-mails actif n'autorise qu'une mise en forme simple dans les textes de message. Les liens, images et styles sont supprimés.",
+      "HTML_HINT_LINK": "Configurer votre propre fournisseur",
+      "ROW_TOOLTIP": "Géré par l'opérateur de ZITADEL. Des restrictions s'appliquent tant que ce fournisseur est actif."
+    },
     "LIST": {
       "TITLE": "Fournisseur SMTP",
       "DESCRIPTION": "Ce sont les fournisseurs SMTP de votre instance Zitadel. Activez celui que vous souhaitez utiliser pour envoyer des notifications à vos utilisateurs.",

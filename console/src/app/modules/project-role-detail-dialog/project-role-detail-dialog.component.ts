@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ManagementService } from 'src/app/services/mgmt.service';
@@ -9,6 +9,7 @@ import { requiredValidator } from '../form-field/validators/validators';
   selector: 'cnsl-project-role-detail-dialog',
   templateUrl: './project-role-detail-dialog.component.html',
   styleUrls: ['./project-role-detail-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProjectRoleDetailDialogComponent {

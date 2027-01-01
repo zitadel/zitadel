@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -174,6 +175,18 @@ func TestCommands_AddPersonalAccessToken(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
 					expectPush(
 						user.NewPersonalAccessTokenAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -222,6 +235,18 @@ func TestCommands_AddPersonalAccessToken(t *testing.T) {
 						),
 					),
 					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
 					expectPush(
 						user.NewPersonalAccessTokenAddedEvent(context.Background(),
 							&user.NewAggregate("user1", "org1").Aggregate,
@@ -249,6 +274,428 @@ func TestCommands_AddPersonalAccessToken(t *testing.T) {
 			res{
 				want: &domain.ObjectDetails{
 					ResourceOwner: "org1",
+				},
+				token: "token1:user1",
+			},
+		},
+		{
+			"user created again in another organization, error",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				err: func(err error) bool {
+					return errors.Is(err, zerrors.ThrowPreconditionFailed(nil, "COMMAND-Pq7xd", "Errors.User.IDAmbiguous"))
+				},
+			},
+		},
+		{
+			"user created again in another organization, no permission",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+					// a check of the duplicate before the permission check would fail on these events
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 2),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID: "user1",
+					},
+					PermissionCheck: func(_, _ string) error {
+						return zerrors.ThrowPermissionDenied(nil, "TEST-perm", "Errors.PermissionDenied")
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				err: zerrors.IsPermissionDenied,
+			},
+		},
+		{
+			"user removed and created again in another organization, permission checked on the new organization",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						eventFromEventPusherWithPosition(
+							user.NewUserRemovedEvent(context.Background(), &user.NewAggregate("user1", "org1").Aggregate, "username", nil, true),
+							2,
+						),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						eventFromEventPusherWithPosition(
+							user.NewUserRemovedEvent(context.Background(), &user.NewAggregate("user1", "org1").Aggregate, "username", nil, true),
+							2,
+						),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID: "user1",
+					},
+					// the caller has permissions in org1 only
+					PermissionCheck: func(resourceOwner, _ string) error {
+						if resourceOwner != "org1" {
+							return zerrors.ThrowPermissionDenied(nil, "TEST-perm", "Errors.PermissionDenied")
+						}
+						return nil
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				err: zerrors.IsPermissionDenied,
+			},
+		},
+		{
+			"user created again after the first organization was removed, permission checked on the new organization",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+					),
+					expectPush(
+						user.NewPersonalAccessTokenAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"token1",
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]string{"openid"},
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID: "user1",
+					},
+					// the caller has permissions in org2 only
+					PermissionCheck: func(resourceOwner, _ string) error {
+						if resourceOwner != "org2" {
+							return zerrors.ThrowPermissionDenied(nil, "TEST-perm", "Errors.PermissionDenied")
+						}
+						return nil
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
+				},
+				token: "token1:user1",
+			},
+		},
+		{
+			"user created again in another organization after the first organization was removed, token added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+					),
+					expectPush(
+						user.NewPersonalAccessTokenAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"token1",
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]string{"openid"},
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
+				},
+				token: "token1:user1",
+			},
+		},
+		{
+			"user created in four organizations and the first three removed, all at one position, token added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						withInTxOrder(machineAddedEventWithPosition("user1", "org4", 1), 7),
+					),
+					expectFilter(),
+					expectFilter(
+						withInTxOrder(machineAddedEventWithPosition("user1", "org1", 1), 1),
+						withInTxOrder(machineAddedEventWithPosition("user1", "org2", 1), 3),
+						withInTxOrder(machineAddedEventWithPosition("user1", "org3", 1), 5),
+						withInTxOrder(machineAddedEventWithPosition("user1", "org4", 1), 7),
+					),
+					expectFilter(
+						withInTxOrder(orgRemovedEventWithPosition("org1", 1), 2),
+						withInTxOrder(orgRemovedEventWithPosition("org2", 1), 4),
+						withInTxOrder(orgRemovedEventWithPosition("org3", 1), 6),
+					),
+					expectPush(
+						user.NewPersonalAccessTokenAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org4").Aggregate,
+							"token1",
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]string{"openid"},
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org4",
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org4",
+				},
+				token: "token1:user1",
+			},
+		},
+		{
+			"user created in four organizations and the first three removed, token added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(),
+					expectFilter(
+						machineAddedEventWithPosition("user1", "org1", 1),
+						machineAddedEventWithPosition("user1", "org2", 3),
+						machineAddedEventWithPosition("user1", "org3", 5),
+						machineAddedEventWithPosition("user1", "org4", 7),
+					),
+					expectFilter(
+						orgRemovedEventWithPosition("org1", 2),
+						orgRemovedEventWithPosition("org2", 4),
+						orgRemovedEventWithPosition("org3", 6),
+					),
+					expectPush(
+						user.NewPersonalAccessTokenAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org4").Aggregate,
+							"token1",
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]string{"openid"},
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org4",
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org4",
+				},
+				token: "token1:user1",
+			},
+		},
+		{
+			"user removed and created again in another organization, token added",
+			fields{
+				eventstore: eventstoreExpect(t,
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectFilter(),
+					expectFilter(
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+						eventFromEventPusher(
+							user.NewUserRemovedEvent(context.Background(),
+								&user.NewAggregate("user1", "org1").Aggregate,
+								"machine",
+								nil,
+								true,
+							),
+						),
+						eventFromEventPusher(
+							user.NewMachineAddedEvent(context.Background(),
+								&user.NewAggregate("user1", "org2").Aggregate,
+								"machine",
+								"Machine",
+								"",
+								true,
+								domain.OIDCTokenTypeBearer,
+							),
+						),
+					),
+					expectPush(
+						user.NewPersonalAccessTokenAddedEvent(context.Background(),
+							&user.NewAggregate("user1", "org2").Aggregate,
+							"token1",
+							time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
+							[]string{"openid"},
+						),
+					),
+				),
+				idGenerator:  id_mock.NewIDGeneratorExpectIDs(t, "token1"),
+				keyAlgorithm: crypto.CreateMockEncryptionAlg(gomock.NewController(t)),
+			},
+			args{
+				ctx: context.Background(),
+				pat: &PersonalAccessToken{
+					ObjectRoot: models.ObjectRoot{
+						AggregateID:   "user1",
+						ResourceOwner: "org2",
+					},
+					Scopes:          []string{"openid"},
+					ExpirationDate:  time.Time{},
+					AllowedUserType: domain.UserTypeMachine,
+				},
+			},
+			res{
+				want: &domain.ObjectDetails{
+					ResourceOwner: "org2",
 				},
 				token: "token1:user1",
 			},

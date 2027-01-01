@@ -115,15 +115,21 @@ var (
 )
 
 func Create(ctx context.Context, sqlClient *database.DB, es handler.EventStore, config Config, keyEncryptionAlgorithm crypto.EncryptionAlgorithm, certEncryptionAlgorithm crypto.EncryptionAlgorithm, systemUsers map[string]*internal_authz.SystemAPIUser) error {
+	filterOffsetIsCursor, err := filterOffsetIsCursorFromEventstore(ctx, es)
+	if err != nil {
+		return fmt.Errorf("unable to detect projection cursor compatibility: %w", err)
+	}
+
 	projectionConfig = handler.Config{
-		Client:              sqlClient,
-		Eventstore:          es,
-		BulkLimit:           uint16(config.BulkLimit),
-		RequeueEvery:        config.RequeueEvery,
-		MaxFailureCount:     config.MaxFailureCount,
-		RetryFailedAfter:    config.RetryFailedAfter,
-		TransactionDuration: config.TransactionDuration,
-		ActiveInstancer:     config.ActiveInstancer,
+		Client:               sqlClient,
+		Eventstore:           es,
+		BulkLimit:            uint16(config.BulkLimit),
+		RequeueEvery:         config.RequeueEvery,
+		MaxFailureCount:      config.MaxFailureCount,
+		RetryFailedAfter:     config.RetryFailedAfter,
+		TransactionDuration:  config.TransactionDuration,
+		ActiveInstancer:      config.ActiveInstancer,
+		FilterOffsetIsCursor: filterOffsetIsCursor,
 	}
 
 	if config.MaxParallelTriggers == 0 {
@@ -250,9 +256,7 @@ func ProjectInstance(ctx context.Context) error {
 			if err == nil {
 				break
 			}
-			var pgErr *pgconn.PgError
-			errors.As(err, &pgErr)
-			if pgErr.Code != database.PgUniqueConstraintErrorCode {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != database.PgUniqueConstraintErrorCode {
 				return err
 			}
 			logging.WithFields("name", projection.ProjectionName(), "instance", internal_authz.GetInstance(ctx).InstanceID()).WithError(err).Debug("projection failed because of unique constraint, retrying")
@@ -270,9 +274,7 @@ func ProjectInstanceFields(ctx context.Context) error {
 			if err == nil {
 				break
 			}
-			var pgErr *pgconn.PgError
-			errors.As(err, &pgErr)
-			if pgErr.Code != database.PgUniqueConstraintErrorCode {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != database.PgUniqueConstraintErrorCode {
 				return err
 			}
 			logging.WithFields("name", fieldProjection.ProjectionName(), "instance", internal_authz.GetInstance(ctx).InstanceID()).WithError(err).Debug("fields projection failed because of unique constraint, retrying")
@@ -284,6 +286,21 @@ func ProjectInstanceFields(ctx context.Context) error {
 
 func ApplyCustomConfig(customConfig CustomConfig) handler.Config {
 	return applyCustomConfig(projectionConfig, customConfig)
+}
+
+// FilterOffsetIsCursor reports whether setup 77 is stored as done (filter_offset holds events2.in_tx_order).
+func FilterOffsetIsCursor() bool {
+	return projectionConfig.FilterOffsetIsCursor
+}
+
+// FilterOffsetIsCursorFromEventstore reports whether setup 77 is stored as done
+// without relying on Create having filled the package-global config.
+func FilterOffsetIsCursorFromEventstore(ctx context.Context, es handler.EventStore) (bool, error) {
+	return migration.IsStepDone(ctx, es, migration.EventstorePositionClockTimestampStep)
+}
+
+func filterOffsetIsCursorFromEventstore(ctx context.Context, es handler.EventStore) (bool, error) {
+	return FilterOffsetIsCursorFromEventstore(ctx, es)
 }
 
 func applyCustomConfig(config handler.Config, customConfig CustomConfig) handler.Config {

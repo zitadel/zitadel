@@ -99,7 +99,7 @@ We currently allow all token types, except refresh tokens, to be used as subject
 
 The actor parameters are optional and enable impersonation and delegation. At ZITADEL we don't make any distinction between the two concepts, so we call both cases impersonation from this point.The `actor_token` and `actor_token_type` come in a pair. If the actor token is provided, the actor token type must also be specified.
 
-Currently only a valid access token or ID token are allowed as actor token. The user represented by the actor token must have the [impersonation permission](#impersonation-permissions) set, or else the request will be rejected and an error returned.
+Currently only a valid access token or ID token are allowed as actor token. The user represented by the actor token must have the [impersonation permission](#impersonation-permissions) set, or else the request will be rejected and an error returned. Note that `*_END_USER_IMPERSONATOR` roles can only impersonate users without memberships. To impersonate a user with any administrative membership, or for a machine user impersonating itself, an admin impersonator role such as `ORG_ADMIN_IMPERSONATOR` or `IAM_ADMIN_IMPERSONATOR` is required.
 
 #### Requested token type
 
@@ -460,7 +460,9 @@ Next, we need to configure which users are allowed to impersonate other users. Z
 | Org Admin Impersonator | ORG_ADMIN_IMPERSONATOR    | Allow impersonation of admin and end users from the organization  |
 | Org Impersonator       | ORG_END_USER_IMPERSONATOR | Allow impersonation of end users from the organization            |
 
- In this example we will assign the `ORG_END_USER_IMPERSONATOR` role to a user:
+The `*_END_USER_IMPERSONATOR` roles only work for users who have no memberships. If the impersonated user has any administrative membership, you must use an admin impersonator role instead, such as `ORG_ADMIN_IMPERSONATOR` or `IAM_ADMIN_IMPERSONATOR`. The same applies when a machine user impersonates itself: use an admin impersonator role.
+
+In this example we will assign the `ORG_END_USER_IMPERSONATOR` role to a user:
 
 ![](../../../public/img/guides/token-exchange/org-role-end-user-impersonator.png)
 
@@ -577,10 +579,6 @@ In the access token [claims](/apis/openidoauth/claims) we can see that the subje
 The previous example required us to have an active token of the user we want to impersonate. There are situations where this requirement cannot be met. For example, the user does not have an active session and we still need to impersonate them.
 
 ZITADEL allows passing a user ID as the `subject_token`, along with a valid `actor_token`. This is an addition to enable this specific use-case.
-
-<Callout>
-User ID as subject token is an experimental addition and is provided pending evaluation of our community. This method might be considered insecure and trust is fully placed into the app making the request. This might be removed in the future.
-</Callout>
 
 In the following example we are again requesting a JWT access token. Instead of a token, we use the user ID of the end-user in the `subject_token` field and adjust the `subject_token_type` accordingly. As the user ID does not carry any scope and the impersonator / actor does not have a profile, we need to add some scopes to the request in order to receive an ID token with profile and email information.
 
@@ -877,8 +875,3 @@ In the [instance event list](/concepts/eventstore/overview) the `User impersonat
   "applicationId": "259297773508165634@portal",
 }
 ```
-
-## Finishing notes
-
-The current implementation of the Token Exchange grant was our first iteration on the subject.
-We love to hear feedback from our users! This is a [GitHub discussion](https://github.com/zitadel/zitadel/discussions/7624) opened specifically for this purpose.

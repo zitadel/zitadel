@@ -5,10 +5,14 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"net/url"
+	"slices"
+	"strings"
 
 	"github.com/crewjam/saml/samlsp"
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 
+	"github.com/zitadel/zitadel/internal/api/authz"
+	http_util "github.com/zitadel/zitadel/internal/api/http"
 	"github.com/zitadel/zitadel/internal/command/preparation"
 	"github.com/zitadel/zitadel/internal/crypto"
 	"github.com/zitadel/zitadel/internal/domain"
@@ -40,6 +44,10 @@ func (c *Commands) prepareCreateIntent(writeModel *IDPIntentWriteModel, idpID, s
 			return nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-x8j4bk", "Errors.Intent.FailureURLMissing")
 		}
 		return func(ctx context.Context, filter preparation.FilterToQueryReducer) ([]eventstore.Command, error) {
+			trustedRedirectURLs, err := c.checkIntentRedirectURLs(ctx, successURL, failureURL)
+			if err != nil {
+				return nil, err
+			}
 			err = getIDPIntentWriteModel(ctx, writeModel, filter)
 			if err != nil {
 				return nil, err
@@ -56,10 +64,72 @@ func (c *Commands) prepareCreateIntent(writeModel *IDPIntentWriteModel, idpID, s
 					idpID,
 					loginHint,
 					idpArguments,
+					trustedRedirectURLs,
 				),
 			}, nil
 		}, nil
 	}
+}
+
+// checkIntentRedirectURLs decides where the browser may be sent at the end of an IdP intent, with the intent token.
+// Any authenticated user can start an intent. Without a limit, the intent token of whoever signs in
+// would be sent to a URL of the caller's choice.
+//
+// Callers with session.write on the instance (login clients, custom login UIs, instance owners) already create sessions
+// for any user and may use any URL, including the custom scheme or app link of a native app.
+// They are responsible for checking it against the redirect URIs of the app the flow belongs to.
+// This is reported as trusted and stored on the intent, as the URLs are checked again before the redirect.
+// All other callers are limited to the domains of the instance, see [isInstanceRedirectURL].
+func (c *Commands) checkIntentRedirectURLs(ctx context.Context, redirectURLs ...*url.URL) (trusted bool, err error) {
+	// intents without a redirect (LDAP) have no URLs
+	if !slices.ContainsFunc(redirectURLs, func(redirectURL *url.URL) bool { return *redirectURL != (url.URL{}) }) {
+		return false, nil
+	}
+	// With the instance as resource owner, only a membership on the instance grants the permission, not one on an organization.
+	if c.checkPermission(ctx, domain.PermissionSessionWrite, authz.GetInstance(ctx).InstanceID(), "") == nil {
+		return true, nil
+	}
+	for _, redirectURL := range redirectURLs {
+		if !isInstanceRedirectURL(ctx, redirectURL) {
+			return false, zerrors.ThrowInvalidArgument(nil, "COMMAND-Kp7dW", "Errors.Intent.RedirectURLNotAllowed")
+		}
+	}
+	return false, nil
+}
+
+// isInstanceRedirectURL reports whether a URL can only lead to a domain of the instance or one of its trusted domains.
+// That is either a relative URL, which resolves to the host of the IdP callback,
+// or an absolute http(s) URL with a plain host (the same rule as for the origin of a notification),
+// so the host that is checked against the domains is the host a browser navigates to.
+// The domains are the ones of the (cached) instance in the context.
+func isInstanceRedirectURL(ctx context.Context, redirectURL *url.URL) bool {
+	if redirectURL == nil || redirectURL.User != nil {
+		return false
+	}
+	// "//other.example" has a host and is checked as an absolute URL
+	if redirectURL.Scheme == "" && redirectURL.Host == "" {
+		return true
+	}
+	if redirectURL.Scheme != "http" && redirectURL.Scheme != "https" {
+		return false
+	}
+	if _, err := http_util.ValidateHost(redirectURL.Host); err != nil {
+		return false
+	}
+	instance := authz.GetInstance(ctx)
+	isHost := func(domain string) bool { return strings.EqualFold(domain, redirectURL.Hostname()) }
+	return slices.ContainsFunc(instance.InstanceDomains(), isHost) || slices.ContainsFunc(instance.InstanceTrustedDomains(), isHost)
+}
+
+// CheckRedirectURL must be called before the browser is redirected to the success or failure URL of the intent.
+// The URLs were checked when the intent was started, but an intent started before that check existed
+// still holds the URLs it was given. Such an intent has no TrustedRedirectURLs
+// and is therefore only redirected to a domain of the instance.
+func (wm *IDPIntentWriteModel) CheckRedirectURL(ctx context.Context, redirectURL *url.URL) error {
+	if wm.TrustedRedirectURLs || isInstanceRedirectURL(ctx, redirectURL) {
+		return nil
+	}
+	return zerrors.ThrowPreconditionFailed(nil, "COMMAND-Ty4nR", "Errors.Intent.RedirectURLNotAllowed")
 }
 
 func (c *Commands) CreateIntent(ctx context.Context, intentID, idpID, successURL, failureURL, resourceOwner, loginHint string, idpArguments map[string]any) (*IDPIntentWriteModel, *domain.ObjectDetails, error) {

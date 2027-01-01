@@ -28,6 +28,10 @@ type StartedEvent struct {
 	IDPID        string         `json:"idpId"`
 	LoginHint    string         `json:"loginHint"`
 	IDPArguments map[string]any `json:"idpArguments,omitempty"`
+	// TrustedRedirectURLs is set if the intent was started by a caller with session.write on the instance.
+	// Only then the success and failure URL may be outside of the domains of the instance.
+	// Intents started before the flag existed do not have it.
+	TrustedRedirectURLs bool `json:"trustedRedirectURLs,omitempty"`
 }
 
 func NewStartedEvent(
@@ -38,6 +42,7 @@ func NewStartedEvent(
 	idpID string,
 	loginHint string,
 	idpArguments map[string]any,
+	trustedRedirectURLs bool,
 ) *StartedEvent {
 	return &StartedEvent{
 		BaseEvent: *eventstore.NewBaseEventForPush(
@@ -50,6 +55,8 @@ func NewStartedEvent(
 		IDPID:        idpID,
 		LoginHint:    loginHint,
 		IDPArguments: idpArguments,
+
+		TrustedRedirectURLs: trustedRedirectURLs,
 	}
 }
 
