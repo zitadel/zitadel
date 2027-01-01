@@ -102,6 +102,24 @@ func TestBytesToPublicKey_InvalidPEM(t *testing.T) {
 	}
 }
 
+func TestBytesToPrivateKey_Empty(t *testing.T) {
+	_, err := BytesToPrivateKey(nil)
+	if !errors.Is(err, ErrEmpty) {
+		t.Fatalf("expected ErrEmpty, got %v", err)
+	}
+	_, err = BytesToPrivateKey([]byte{})
+	if !errors.Is(err, ErrEmpty) {
+		t.Fatalf("expected ErrEmpty, got %v", err)
+	}
+}
+
+func TestBytesToPrivateKey_InvalidPEM(t *testing.T) {
+	_, err := BytesToPrivateKey([]byte("not a PEM block"))
+	if !errors.Is(err, ErrEmpty) {
+		t.Fatalf("expected ErrEmpty for non-PEM data, got %v", err)
+	}
+}
+
 func TestBytesToPublicKey_MalformedDER(t *testing.T) {
 	malformed := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: []byte("invalid DER data")})
 	_, err := BytesToPublicKey(malformed)
