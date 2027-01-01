@@ -7,11 +7,11 @@
     "clean:all": "pnpm run clean && rm -rf .nx node_modules"
   },
   "devDependencies": {
-    "@bufbuild/buf": "^1.69.0",
+    "@bufbuild/buf": "^1.76.0",
     "@changesets/cli": "^2.31.1",
-    "nx": "24.1.1",
-    "sass": "^1.99.0",
+    "nx": "24.2.1",
+    "sass": "^1.109.0",
     "shiki": "^3.23.0",
-    "wait-on": "^9.1.0"
+    "wait-on": "^9.5.1"
   }
 }
