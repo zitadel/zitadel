@@ -7,6 +7,7 @@ import (
 
 	"github.com/zitadel/zitadel/internal/api/authz"
 	"github.com/zitadel/zitadel/internal/notification/channels"
+	"github.com/zitadel/zitadel/internal/notification/channels/farazsms"
 	"github.com/zitadel/zitadel/internal/notification/channels/fs"
 	"github.com/zitadel/zitadel/internal/notification/channels/instrumenting"
 	"github.com/zitadel/zitadel/internal/notification/channels/log"
@@ -15,7 +16,10 @@ import (
 	"github.com/zitadel/zitadel/internal/notification/channels/webhook"
 )
 
-const twilioSpanName = "twilio.NotificationChannel"
+const (
+	twilioSpanName   = "twilio.NotificationChannel"
+	farazsmsSpanName = "farazsms.NotificationChannel"
+)
 
 func SMSChannels(
 	ctx context.Context,
@@ -25,7 +29,7 @@ func SMSChannels(
 	successMetricName,
 	failureMetricName string,
 ) (chain *Chain, err error) {
-	channels := make([]channels.NotificationChannel, 0, 3)
+	channels := make([]channels.NotificationChannel, 0, 4)
 	if smsConfig.TwilioConfig != nil {
 		channels = append(
 			channels,
@@ -33,6 +37,18 @@ func SMSChannels(
 				ctx,
 				twilio.InitChannel(*smsConfig.TwilioConfig),
 				twilioSpanName,
+				successMetricName,
+				failureMetricName,
+			),
+		)
+	}
+	if smsConfig.FarazSMSConfig != nil {
+		channels = append(
+			channels,
+			instrumenting.Wrap(
+				ctx,
+				farazsms.InitChannel(*smsConfig.FarazSMSConfig),
+				farazsmsSpanName,
 				successMetricName,
 				failureMetricName,
 			),
