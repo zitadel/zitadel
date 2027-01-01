@@ -194,7 +194,7 @@ func EncryptAES(plainText []byte, key string) ([]byte, error) {
 func DecryptAESString(data string, key string) (string, error) {
 	text, err := base64.URLEncoding.DecodeString(data)
 	if err != nil {
-		return "", nil
+		return "", zerrors.ThrowPreconditionFailed(err, "CRYPT-7fKp2", "malformed encrypted value")
 	}
 	decrypted, err := DecryptAES(text, key)
 	if err != nil {
