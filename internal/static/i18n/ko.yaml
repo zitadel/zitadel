@@ -155,6 +155,7 @@ Errors:
       Invalid: "비밀번호가 잘못되었습니다"
       NotSet: "사용자가 비밀번호를 설정하지 않았습니다"
       NotChanged: "새 비밀번호는 현재 비밀번호와 다르지 않아야 합니다"
+      TooLong: "비밀번호가 너무 깁니다 (최대 72바이트)"
       NotSupported: "비밀번호 해시 인코딩이 지원되지 않습니다. 자세한 내용은 https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets를 참조하세요"
     PasswordComplexityPolicy:
       NotFound: "비밀번호 정책을 찾을 수 없습니다"

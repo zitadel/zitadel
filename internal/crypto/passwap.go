@@ -20,6 +20,7 @@ import (
 	"github.com/zitadel/passwap/scrypt"
 	"github.com/zitadel/passwap/sha2"
 	"github.com/zitadel/passwap/verifier"
+	gobcrypt "golang.org/x/crypto/bcrypt"
 
 	"github.com/zitadel/zitadel/internal/zerrors"
 )
@@ -65,6 +66,35 @@ func (h *Hasher) ValidateEncodedHash(encoded string) error {
 		return zerrors.ThrowInvalidArgument(err, "CRYPT-5uV9n", "Errors.User.Password.Invalid")
 	}
 	return zerrors.ThrowInvalidArgument(err, "CRYPT-r8Qm2", "Errors.User.Password.Invalid")
+}
+
+// ErrPasswordTooLong is the cause of the invalid argument error which [Hasher.Hash] and [Hasher.VerifyAndUpdate]
+// return if a password is longer than the hash algorithm supports (72 bytes for bcrypt).
+var ErrPasswordTooLong = gobcrypt.ErrPasswordTooLong
+
+// Hash returns a new encoded hash of password, using the configured hasher.
+// If the password is longer than the hash algorithm supports,
+// an invalid argument error caused by [ErrPasswordTooLong] is returned.
+func (h *Hasher) Hash(password string) (string, error) {
+	encoded, err := h.Swapper.Hash(password)
+	return encoded, passwordTooLongErr(err)
+}
+
+// VerifyAndUpdate behaves like [passwap.Swapper.VerifyAndUpdate].
+// If newPassword is longer than the hash algorithm supports,
+// an invalid argument error caused by [ErrPasswordTooLong] is returned.
+// As the hash of newPassword is only created after oldPassword was verified,
+// this error also means that oldPassword is correct.
+func (h *Hasher) VerifyAndUpdate(encoded, oldPassword, newPassword string) (string, error) {
+	updated, err := h.Swapper.VerifyAndUpdate(encoded, oldPassword, newPassword)
+	return updated, passwordTooLongErr(err)
+}
+
+func passwordTooLongErr(err error) error {
+	if errors.Is(err, ErrPasswordTooLong) {
+		return zerrors.ThrowInvalidArgument(err, "CRYPT-Lo9pe", "Errors.User.Password.TooLong")
+	}
+	return err
 }
 
 type HashName string

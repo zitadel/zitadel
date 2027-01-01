@@ -154,6 +154,7 @@ Errors:
       Invalid: "Hasło jest nieprawidłowe"
       NotSet: "Użytkownik nie ustawił hasła"
       NotChanged: "Nowe hasło nie może być takie samo jak Twoje obecne hasło"
+      TooLong: "Hasło jest zbyt długie (maksymalnie 72 bajty)"
       NotSupported: "Kodowanie skrótu hasła nie jest obsługiwane. Sprawdź https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Polityka hasła nie znaleziona"

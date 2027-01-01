@@ -154,6 +154,7 @@ Errors:
       Invalid: "Неверный пароль"
       NotSet: "Пароль не установлен пользователем"
       NotChanged: "Пароль не изменен"
+      TooLong: "Пароль слишком длинный (максимум 72 байта)"
       NotSupported: "Кодировка хэша пароля не поддерживается. Проверьте https://zitadel.com/docs/concepts/architecture/secrets#hashed-secrets"
     PasswordComplexityPolicy:
       NotFound: "Политика паролей не найдена"
