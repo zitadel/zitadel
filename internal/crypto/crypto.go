@@ -66,13 +66,17 @@ func (c *CryptoValue) Value() (driver.Value, error) {
 }
 
 func (c *CryptoValue) Scan(src any) error {
+	if src == nil {
+		*c = CryptoValue{}
+		return nil
+	}
 	if b, ok := src.([]byte); ok {
 		return json.Unmarshal(b, c)
 	}
 	if s, ok := src.(string); ok {
 		return json.Unmarshal([]byte(s), c)
 	}
-	return nil
+	return zerrors.ThrowInvalidArgument(nil, "CRYPT-4kR8wN", "unsupported source type for CryptoValue scan")
 }
 
 type CryptoType int

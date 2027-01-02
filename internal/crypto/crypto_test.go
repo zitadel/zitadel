@@ -224,3 +224,52 @@ func TestDecryptString(t *testing.T) {
 		})
 	}
 }
+
+func TestCryptoValue_Scan(t *testing.T) {
+	stale := CryptoValue{Algorithm: "enc", KeyID: "keyID", Crypted: []byte("secret")}
+	tests := []struct {
+		name    string
+		initial CryptoValue
+		src     any
+		want    CryptoValue
+		wantErr bool
+	}{
+		{
+			name:    "bytes source",
+			initial: CryptoValue{},
+			src:     []byte(`{"CryptoType":0,"Algorithm":"enc","KeyID":"keyID","Crypted":"c2VjcmV0"}`),
+			want:    stale,
+		},
+		{
+			name:    "string source",
+			initial: CryptoValue{},
+			src:     `{"CryptoType":0,"Algorithm":"enc","KeyID":"keyID","Crypted":"c2VjcmV0"}`,
+			want:    stale,
+		},
+		{
+			name:    "nil source clears the receiver",
+			initial: stale,
+			src:     nil,
+			want:    CryptoValue{},
+		},
+		{
+			name:    "unsupported source type",
+			initial: stale,
+			src:     int64(1),
+			want:    stale,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tt.initial
+			err := got.Scan(tt.src)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("Scan() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("Scan() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
