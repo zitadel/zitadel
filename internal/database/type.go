@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"time"
@@ -212,7 +213,15 @@ func (m *Map[V]) Scan(src any) error {
 		return nil
 	}
 
-	bytes := src.([]byte)
+	var bytes []byte
+	switch v := src.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan type %T into Map", src)
+	}
 	if len(bytes) == 0 {
 		return nil
 	}
@@ -300,7 +309,15 @@ func (a *JSONArray[T]) Scan(src any) error {
 		return nil
 	}
 
-	bytes := src.([]byte)
+	var bytes []byte
+	switch v := src.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan type %T into JSONArray", src)
+	}
 	if len(bytes) == 0 {
 		*a = nil
 		return nil
