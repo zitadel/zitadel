@@ -372,11 +372,11 @@ ExternalNotFound:
   NoOptionAvailable: Inget konto som matchar din externa användare hittades och inget nytt konto kan skapas. Kontakta din administratör eller supporten.
   LinkButtonText: Koppla ihop
   AutoRegisterButtonText: Registrera nytt
+  TosAndPrivacyLabel: Användarvillkor
   TosConfirm: Jag accepterar
   TosLinkText: Användarvillkoren
   PrivacyConfirm: Jag accepterar
   PrivacyLinkText: personuppgiftspolicyn
-  SaveButtonText: Skapa organisation
   German: Deutsch
   English: English
   Italian: Italiano
@@ -453,7 +453,7 @@ Errors:
       FirstNameEmpty: Förnamn i profilen är tomt
       LastNameEmpty: Efternamn i profilen är tomt
       IDMissing: Profile ID saknas
-    E-Post:
+    Email:
       NotFound: E-Post finns inte
       Invalid: E-Post är felaktig
       AlreadyVerified: E-Posten är redan bekräftad
@@ -469,11 +469,11 @@ Errors:
     Address:
       NotFound: Adress saknas
       NotChanged: Adress oförändrad
-    Användarnamn:
+    Username:
       AlreadyExists: Användarnamnet finns redan
       Reserved: Användarnamnet är upptaget
       Empty: Användarnamnet är tomt
-    Lösenord:
+    Password:
       ConfirmationWrong: Lösenorden stämmer inte överens
       Empty: Lösenordet är tomt
       Invalid: Lösenordet är ogiltigt
