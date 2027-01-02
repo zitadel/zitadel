@@ -653,7 +653,7 @@ func (h *Handler) processEvents(ctx context.Context, config *triggerConfig) (add
 	}()
 
 	if len(statements) == 0 {
-		err = h.setState(ctx, tx, currentState)
+		err = h.setUnchangedState(ctx, tx, currentState)
 		return additionalIteration, err
 	}
 

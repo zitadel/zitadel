@@ -154,7 +154,7 @@ func (h *FieldHandler) processEvents(ctx context.Context, config *triggerConfig)
 		return additionalIteration, err
 	}
 	if len(events) == 0 {
-		err = h.setState(ctx, tx, currentState)
+		err = h.setUnchangedState(ctx, tx, currentState)
 		return additionalIteration, err
 	}
 

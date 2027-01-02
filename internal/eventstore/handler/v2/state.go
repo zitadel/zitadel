@@ -21,6 +21,8 @@ type state struct {
 	cursor         eventstore.EventSortKey
 	offset         uint32
 	inTxOrderSet   bool
+	// stored is true if the state was read from the database.
+	stored bool
 }
 
 var (
@@ -59,6 +61,7 @@ func (h *Handler) currentState(ctx context.Context, tx *sql.Tx) (currentState *s
 		logging.WithError(ctx, err).Debug("unable to query current state")
 		return nil, err
 	}
+	currentState.stored = err == nil
 
 	currentState.eventTimestamp = timestamp.Time
 	currentState.cursor = eventstore.EventSortKey{
@@ -94,6 +97,17 @@ func (h *Handler) storedOffsets(s *state) (filterOffset any, inTxOrder any) {
 		return s.cursor.InTxOrder, inTx
 	}
 	return s.offset, inTx
+}
+
+// setUnchangedState stores the state of an iteration without events.
+// If no state is stored yet, there is nothing to store: writing the empty state would create a row
+// for every instance the handler is triggered for, even for instances without any events,
+// e.g. purged instances which are still in the cache of active instances.
+func (h *Handler) setUnchangedState(ctx context.Context, tx *sql.Tx, currentState *state) error {
+	if !currentState.stored {
+		return nil
+	}
+	return h.setState(ctx, tx, currentState)
 }
 
 func (h *Handler) setState(ctx context.Context, tx *sql.Tx, updatedState *state) error {

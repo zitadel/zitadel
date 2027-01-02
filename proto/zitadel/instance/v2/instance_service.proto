@@ -37,6 +37,26 @@ service InstanceService {
     };
   }
 
+  // Purge Instance
+  //
+  // Irreversibly erases all data of an instance, including all its events.
+  // If the instance is not deleted yet, it is deleted first.
+  // The data is erased asynchronously once all handlers have processed the deletion.
+  // Only a minimal record with the ID of the instance and the date of the purge is kept.
+  // Calling this method for an instance which is already purged or whose purge is pending has no effect.
+  //
+  // This method requires system level permissions and cannot be called from an instance context.
+  //
+  // Required permissions:
+  //   - `system.instance.purge`
+  rpc PurgeInstance(PurgeInstanceRequest) returns (PurgeInstanceResponse) {
+    option (zitadel.protoc_gen_zitadel.v2.options) = {
+      auth_option: {
+        permission: "system.instance.purge"
+      }
+    };
+  }
+
   // Get Instance
   //
   // Returns the instance in the current context or by its ID.
@@ -229,6 +249,29 @@ message DeleteInstanceRequest {
 message DeleteInstanceResponse {
   // DeletionDate is the timestamp when the instance was deleted.
   google.protobuf.Timestamp deletion_date = 1 [
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+      example: "\"2025-01-23T10:34:18.051Z\"";
+    }
+  ];
+}
+
+message PurgeInstanceRequest {
+  // InstanceID is the unique ID of the instance to be purged.
+  string instance_id = 1 [
+    (validate.rules).string = {min_len: 1, max_len: 200},
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+      min_length: 1;
+      max_length: 200;
+      example: "\"222430354126975533\"";
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message PurgeInstanceResponse {
+  // PurgeRequestDate is the timestamp when the purge was requested.
+  // The data is erased asynchronously after this date.
+  google.protobuf.Timestamp purge_request_date = 1 [
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
       example: "\"2025-01-23T10:34:18.051Z\"";
     }

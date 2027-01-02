@@ -104,6 +104,7 @@ import (
 	"github.com/zitadel/zitadel/internal/execution"
 	"github.com/zitadel/zitadel/internal/i18n"
 	"github.com/zitadel/zitadel/internal/id"
+	"github.com/zitadel/zitadel/internal/instancepurge"
 	"github.com/zitadel/zitadel/internal/integration/sink"
 	"github.com/zitadel/zitadel/internal/logstore"
 	"github.com/zitadel/zitadel/internal/logstore/emitters/access"
@@ -373,12 +374,18 @@ func startZitadel(ctx context.Context, config *Config, masterKey string, server 
 		return err
 	}
 
+	// the instance purge worker needs to be registered before starting the queue
+	instancepurge.Register(ctx, q, eventstoreClient, dbClient, config.InstancePurge)
+
 	if err = q.Start(ctx); err != nil {
 		return err
 	}
 
 	// the scheduler / periodic jobs need to be started after the queue already runs
 	if err = serviceping.Start(ctx, config.ServicePing, q); err != nil {
+		return err
+	}
+	if err = instancepurge.Start(ctx, q, config.InstancePurge); err != nil {
 		return err
 	}
 

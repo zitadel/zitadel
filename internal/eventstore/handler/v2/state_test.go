@@ -275,6 +275,7 @@ func TestHandler_currentState(t *testing.T) {
 						AggregateID:   "aggregate id",
 						Sequence:      42,
 					},
+					stored: true,
 				},
 			},
 		},
@@ -444,6 +445,7 @@ func TestHandler_currentState_offsetMode(t *testing.T) {
 			eventTimestamp: testTime,
 			offset:         3,
 			inTxOrderSet:   true,
+			stored:         true,
 			cursor: eventstore.EventSortKey{
 				Position:      decimal.NewFromInt(42),
 				InTxOrder:     9,
