@@ -17,12 +17,28 @@ import (
 var _ channels.NotificationChannel = (*Email)(nil)
 
 // smtpTimeout bounds every phase of an SMTP session: dial, TLS
-// handshake, greeting, STARTTLS, authentication and sending. Without
-// a deadline a server that accepts the connection but never answers
-// blocks the send indefinitely, which in turn blocks the
-// notification loops of every other instance sharing the process
-// (#13352, #13313). It is a variable so tests can shrink it.
+// handshake, greeting, STARTTLS, authentication and sending. Each
+// phase gets its own budget — the deadline is refreshed before
+// authentication and before each send step (MAIL FROM, each RCPT TO,
+// DATA, the body write and the final acknowledgement) — so a slow
+// but responsive server with many recipients or a large body is not
+// cut off mid-send, while no single phase can stall for longer than
+// smtpTimeout. Without a deadline a server that accepts the
+// connection but never answers blocks the send indefinitely, which
+// in turn blocks the notification loops of every other instance
+// sharing the process (#13352, #13313). It is a variable so tests
+// can shrink it.
 var smtpTimeout = 10 * time.Second
+
+// refreshDeadline gives the next SMTP phase its own smtpTimeout
+// budget. SetDeadline is a single point in time for reads and
+// writes, not a per-operation timeout, so phases that share one
+// deadline also share one budget.
+func refreshDeadline(conn net.Conn) {
+	if conn != nil {
+		_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
+	}
+}
 
 type Email struct {
 	smtpClient     *smtp.Client
@@ -50,11 +66,6 @@ func InitChannel(cfg *Config) (*Email, error) {
 
 func (email *Email) HandleMessage(message channels.Message) error {
 	defer email.smtpClient.Close()
-	// The connect-phase deadline may have partly elapsed before the
-	// message is handled; give the send phase its own full budget.
-	if email.conn != nil {
-		_ = email.conn.SetDeadline(time.Now().Add(smtpTimeout))
-	}
 	emailMsg, ok := message.(*messages.Email)
 	if !ok {
 		return zerrors.ThrowInternal(nil, "EMAIL-s8JLs", "Errors.SMTP.NotEmailMessage")
@@ -66,17 +77,21 @@ func (email *Email) HandleMessage(message channels.Message) error {
 	emailMsg.SenderEmail = email.senderAddress
 	emailMsg.SenderName = email.senderName
 	emailMsg.ReplyToAddress = email.replyToAddress
-	// To && From
+	// To && From. Each step refreshes the deadline so it gets its
+	// own budget instead of sharing one across the whole send.
+	refreshDeadline(email.conn)
 	if err := email.smtpClient.Mail(emailMsg.SenderEmail); err != nil {
 		return zerrors.ThrowInternal(err, "EMAIL-s3is3", "Errors.SMTP.CouldNotSetSender")
 	}
 	for _, recp := range append(append(emailMsg.Recipients, emailMsg.CC...), emailMsg.BCC...) {
+		refreshDeadline(email.conn)
 		if err := email.smtpClient.Rcpt(recp); err != nil {
 			return zerrors.ThrowInternal(err, "EMAIL-s4is4", "Errors.SMTP.CouldNotSetRecipient")
 		}
 	}
 
 	// Data
+	refreshDeadline(email.conn)
 	w, err := email.smtpClient.Data()
 	if err != nil {
 		return err
@@ -87,16 +102,20 @@ func (email *Email) HandleMessage(message channels.Message) error {
 		return err
 	}
 
+	refreshDeadline(email.conn)
 	_, err = w.Write([]byte(content))
 	if err != nil {
 		return err
 	}
 
+	// Close waits for the server to acknowledge the message.
+	refreshDeadline(email.conn)
 	err = w.Close()
 	if err != nil {
 		return err
 	}
 
+	refreshDeadline(email.conn)
 	return email.smtpClient.Quit()
 }
 
@@ -115,6 +134,9 @@ func (smtpConfig SMTP) connectToSMTP(tlsRequired bool) (client *smtp.Client, con
 		return nil, nil, err
 	}
 
+	// Authentication gets its own budget, not whatever is left of
+	// the greeting/STARTTLS deadline.
+	refreshDeadline(conn)
 	err = smtpConfig.smtpAuth(client, host)
 	if err != nil {
 		_ = conn.Close()
@@ -207,7 +229,6 @@ func TestConfiguration(cfg *Config, testEmail string) error {
 	}
 
 	defer client.Close()
-	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
 
 	message := &messages.Email{
 		Recipients:  []string{testEmail},
@@ -217,15 +238,18 @@ func TestConfiguration(cfg *Config, testEmail string) error {
 		SenderName:  cfg.FromName,
 	}
 
+	refreshDeadline(conn)
 	if err := client.Mail(cfg.From); err != nil {
 		return zerrors.ThrowInternal(err, "EMAIL-s5is5", "Errors.SMTP.CouldNotSetSender")
 	}
 
+	refreshDeadline(conn)
 	if err := client.Rcpt(testEmail); err != nil {
 		return zerrors.ThrowInternal(err, "EMAIL-s6is6", "Errors.SMTP.CouldNotSetRecipient")
 	}
 
 	// Open data connection
+	refreshDeadline(conn)
 	w, err := client.Data()
 	if err != nil {
 		return err
@@ -236,16 +260,19 @@ func TestConfiguration(cfg *Config, testEmail string) error {
 	if err != nil {
 		return err
 	}
+	refreshDeadline(conn)
 	_, err = w.Write([]byte(content))
 	if err != nil {
 		return err
 	}
 
 	// Close IO and quit smtp connection
+	refreshDeadline(conn)
 	err = w.Close()
 	if err != nil {
 		return err
 	}
 
+	refreshDeadline(conn)
 	return client.Quit()
 }
