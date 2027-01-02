@@ -12,7 +12,7 @@ import (
 
 func TestMap_Scan(t *testing.T) {
 	type args struct {
-		src []byte
+		src any
 	}
 	type res[V any] struct {
 		want Map[V]
@@ -67,6 +67,25 @@ func TestMap_Scan(t *testing.T) {
 				want: Map[string]{
 					"key": "value",
 				},
+			},
+		},
+		{
+			"string source",
+			Map[string]{},
+			args{src: `{"key": "value"}`},
+			res[string]{
+				want: Map[string]{
+					"key": "value",
+				},
+			},
+		},
+		{
+			"unsupported source type",
+			Map[string]{},
+			args{src: int64(1)},
+			res[string]{
+				want: Map[string]{},
+				err:  true,
 			},
 		},
 	}
@@ -502,6 +521,18 @@ func TestJSONArray_Scan(t *testing.T) {
 		{
 			name:    "json error",
 			args:    args{src: []byte("{\"a\": \"b\"}")},
+			want:    new(JSONArray[string]),
+			wantErr: true,
+		},
+		{
+			name:    "string source",
+			args:    args{src: `["a", "b"]`},
+			want:    gu.Ptr(JSONArray[string]{"a", "b"}),
+			wantErr: false,
+		},
+		{
+			name:    "unsupported source type",
+			args:    args{src: int64(1)},
 			want:    new(JSONArray[string]),
 			wantErr: true,
 		},
